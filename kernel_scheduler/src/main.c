@@ -1,6 +1,36 @@
-#include <utils/hello.h>
+#include <utils/utils.h>
+#include <commons/>
 
-int main(int argc, char* argv[]) {
-    saludar("kernel_scheduler");
-    return 0;
+int main(int argc, char* argv[]) 
+{
+
+    t_log* logger = log_create("scheduler.log", "SCHEDULER", 1, LOG_LEVEL_INFO);
+    
+    // 1. PRIMERO: Actuar como CLIENTE (Conectarse a la Memory)
+    // Usamos el puerto 8001 que definiste para la Memory
+    int conexion_memoria = crear_conexion("127.0.0.1", "8001");
+    if (conexion_memoria != -1) {
+        log_info(logger, "Conectado a Kernel Memory con éxito");
+    }
+
+    // 2. SEGUNDO: Actuar como SERVIDOR (Esperar a la CPU)
+    // Usamos un puerto distinto para el Scheduler, por ejemplo 8002
+    int servidor_fd = iniciar_servidor("8002");
+    log_info(logger, "Kernel Scheduler escuchando en puerto 8002...");
+
+    // Esperamos a la CPU
+    int fd_cpu = esperar_cliente(servidor_fd);
+    if (fd_cpu != -1) {
+        log_info(logger, "¡La CPU se ha conectado!");
+    }
+
+    // 3. SEGUIR ESPERANDO (Esperar a un módulo de I/O)
+    log_info(logger, "Esperando conexión de módulo I/O...");
+    int fd_io = esperar_cliente(servidor_fd);
+    if (fd_io != -1) {
+        log_info(logger, "¡Un módulo de I/O se ha conectado!");
+    }
+
 }
+
+
