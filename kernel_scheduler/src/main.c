@@ -1,5 +1,7 @@
 #include <utils/utils.h>
-#include <commons/>
+#include <commons/log.h>    // Para usar el logger
+#include <commons/config.h> // Para leer el archivo .config
+#include <commons/string.h> // Si vas a manipular textos
 
 int main(int argc, char* argv[]) 
 {
