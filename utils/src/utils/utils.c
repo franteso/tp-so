@@ -38,13 +38,14 @@ int esperar_cliente(int socket_servidor)
     return socket_cliente;
 }
 int crear_conexion(char *ip, char *puerto)
-{
+{   
+    int errores;
     struct addrinfo hints, *servinfo;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
 
-    getaddrinfo(ip, puerto, &hints, &servinfo);
+    errores = getaddrinfo(ip, puerto, &hints, &servinfo);
 
     // Creamos el socket del cliente
     int socket_cliente = socket(servinfo->ai_family,
