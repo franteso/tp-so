@@ -55,3 +55,14 @@ int crear_conexion(char* ip, char* puerto) // Agregados los *
     freeaddrinfo(servinfo);
     return socket_cliente;
 }
+
+int conectar_a_modulo(char* ip, char* puerto, t_log* logger, char* modulo) {
+    log_info(logger, "Intentando conectar al %s en %s:%s...", modulo, ip, puerto);
+
+    int socket = crear_conexion(ip, puerto);
+
+    if (socket == -1) log_error(logger, "Falló la conexión con el %s.", modulo);
+    else log_info(logger, "Conectado al %s (Socket: %d)", modulo, socket);
+
+    return socket;
+}
