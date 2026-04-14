@@ -1,5 +1,5 @@
-#ifndef UTILS_H_
-#define UTILS_H_
+#ifndef UTILSH
+#define UTILSH
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,4 +15,4 @@ int iniciar_servidor(char* puerto);
 int esperar_cliente(int socket_servidor);
 int crear_conexion(char* ip, char* puerto);
 
-#endif 
+#endif
