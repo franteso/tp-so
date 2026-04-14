@@ -33,7 +33,7 @@ int iniciar_servidor(char *puerto)
 
 int esperar_cliente(int socket_servidor)
 {
-    // Aceptamos una nueva conexión (Accept)
+    // Aceptamos una nueva conexión
     int socket_cliente = accept(socket_servidor, NULL, NULL);
     return socket_cliente;
 }

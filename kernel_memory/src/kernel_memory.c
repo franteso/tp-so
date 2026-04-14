@@ -29,11 +29,7 @@ int main(int argc, char* argv[])
 {
     inicializar_gestor();
 
-    printf("¡iniciando servidor!\n");
-    int servidor = iniciar_servidor(PUERTO_ESCUCHA);
-    printf("¡esperando cliente!\n");
-    int cliente = esperar_cliente(servidor);
-    if (cliente >= 0) printf("¡Alguien se conectó!\n");
+    iniciar_servidor_memoria();
 
 
 }
