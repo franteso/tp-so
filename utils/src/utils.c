@@ -1,14 +1,9 @@
-#include <sys/socket.h>
-#include <netdb.h>
-#include <commons/log.h>
-#include <string.h>
-#include <stdlib.h>
+#include "utils.h"
 
-int iniciar_servidor(char *puerto)
+int iniciar_servidor(char* puerto) // Agregado el *
 {
     int socket_servidor;
-    int err;
-    struct addrinfo hints, *servinfo;
+    struct addrinfo hints, *servinfo; // Agregado el * a servinfo
 
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;       // IPV4
@@ -24,6 +19,7 @@ int iniciar_servidor(char *puerto)
 
     // Asociamos el socket al puerto (Bind)
     bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
+    
     // Escuchamos conexiones (Listen)
     listen(socket_servidor, SOMAXCONN);
 
@@ -37,15 +33,16 @@ int esperar_cliente(int socket_servidor)
     int socket_cliente = accept(socket_servidor, NULL, NULL);
     return socket_cliente;
 }
-int crear_conexion(char *ip, char *puerto)
-{   
-    int errores;
+
+int crear_conexion(char* ip, char* puerto) // Agregados los *
+{
     struct addrinfo hints, *servinfo;
+    
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
 
-    errores = getaddrinfo(ip, puerto, &hints, &servinfo);
+    getaddrinfo(ip, puerto, &hints, &servinfo);
 
     // Creamos el socket del cliente
     int socket_cliente = socket(servinfo->ai_family,

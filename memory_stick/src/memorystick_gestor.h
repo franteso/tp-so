@@ -1,22 +1,15 @@
-#ifndef MEMORYSTICK_GESTOR_H_
-#define MEMORYSTICK_GESTOR_H_
+#ifndef MEMORY_STICK_GESTOR_H_
+#define MEMORY_STICK_GESTOR_H_
 
-// --- INCLUDES GLOBALES ---
-#include <stdio.h>
-#include <stdlib.h>
 #include <commons/log.h>
 #include <commons/config.h>
-#include <utils/utils.h>
 
-// --- HERRAMIENTAS GLOBALES ---
-extern t_log* memorystick_logger;
-extern t_config* memorystick_config;
+extern t_log* logger;
+extern t_config* config;
 
-// --- VARIABLES DE CONFIGURACIÓN ---
-extern char* PUERTO_ESCUCHA;
-extern char* IP_MEMORIA;
-extern char* PUERTO_MEMORIA;
-extern int RETARDO_ACCESO;
-extern int BLOCK_SIZE;
+extern char* puerto_escucha;
+// 👇 Agregamos las variables para ser clientes de la Memoria
+extern char* ip_memoria;
+extern char* puerto_memoria;
 
-#endif
+#endif /* MEMORY_STICK_GESTOR_H_ */
