@@ -1,22 +1,22 @@
 #ifndef SCHEDULER_GESTOR_H_
 #define SCHEDULER_GESTOR_H_
 
-// --- INCLUDES GLOBALES 
-#include <stdio.h>
-#include <stdlib.h>
 #include <commons/log.h>
 #include <commons/config.h>
-#include <utils/utils.h> 
 
-// --- HERRAMIENTAS GLOBALES ---
-extern t_log* scheduler_logger;
-extern t_config* scheduler_config;
+// ==============================================================================
+// VARIABLES GLOBALES DE INFRAESTRUCTURA
+// ==============================================================================
+extern t_log* logger;
+extern t_config* config;
 
-// --- VARIABLES DE RED Y PLANIFICACIÓN ---
-extern char* PUERTO_ESCUCHA;
-extern char* IP_MEMORIA;
-extern char* PUERTO_MEMORIA;
-extern char* ALGORITMO_PLANIFICACION;
-extern int QUANTUM;
+// ==============================================================================
+// VARIABLES GLOBALES DE CONFIGURACIÓN (.config)
+// ==============================================================================
+extern char* puerto_escucha;
+extern char* ip_memoria;
+extern char* puerto_memoria;
+extern char* algoritmo_planificacion;
+extern int quantum;
 
-#endif
+#endif /* SCHEDULER_GESTOR_H_ */
