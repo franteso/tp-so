@@ -7,8 +7,8 @@
 // ==============================================================================
 // VARIABLES GLOBALES DE INFRAESTRUCTURA
 // ==============================================================================
-extern t_log* logger;
-extern t_config* config;
+extern t_log* logger_scheduler;
+extern t_config* config_scheduler;
 
 // ==============================================================================
 // VARIABLES GLOBALES DE CONFIGURACIÓN (.config)
