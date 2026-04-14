@@ -24,6 +24,7 @@ void inicializar_gestor() {
     memory_logger = log_create("memory.log", "MEMORY", 1, LOG_LEVEL_INFO);
 }
 
+
 int main(int argc, char* argv[]) 
 {
     inicializar_gestor();
