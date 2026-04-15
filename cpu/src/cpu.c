@@ -13,8 +13,8 @@ char* ip_memoria;
 char* puerto_memoria;
 char* ip_scheduler;
 char* puerto_scheduler;
-char* ip_memory_stick;     // 👇
-char* puerto_memory_stick; // 👇
+char* ip_memory_stick;     
+char* puerto_memory_stick;
 
 // 2. INICIALIZAMOS EL GESTOR
 void inicializar_gestor(void) {
@@ -31,8 +31,6 @@ void inicializar_gestor(void) {
     puerto_memoria      = config_get_string_value(config_cpu, "PUERTO_MEMORIA");
     ip_scheduler        = config_get_string_value(config_cpu, "IP_SCHEDULER");
     puerto_scheduler    = config_get_string_value(config_cpu, "PUERTO_SCHEDULER");
-    
-    //Leemos las nuevas claves del archivo (Asegurate de que estén en tu cpu.config)
     ip_memory_stick     = config_get_string_value(config_cpu, "IP_MEMORY_STICK");
     puerto_memory_stick = config_get_string_value(config_cpu, "PUERTO_MEMORY_STICK");
 

@@ -4,7 +4,7 @@
 // Inicia la conexión como CLIENTE hacia Kernel Memory
 // int conectar_a_memoria(void);
 
-// Inicia el SERVIDOR del Scheduler para escuchar a la CPU y a I/O
+// Inicia el servidor del Scheduler para escuchar a la CPU y a I/O
 void* atender_cliente_scheduler(void* arg);
 
-#endif /* CONEXIONES_H_ */
+#endif 

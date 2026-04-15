@@ -10,4 +10,4 @@ extern t_config* config;
 extern char* ip_memoria;
 extern char* puerto_memoria;
 
-#endif /* SWAP_GESTOR_H_ */
+#endif 

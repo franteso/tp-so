@@ -6,10 +6,9 @@
 #include "conexiones.h"
 #include "utils.h"
 
-// ==============================================================================
-// 1. DEFINICIÓN DE VARIABLES GLOBALES
-// Estas son las variables reales. En scheduler_gestor.h solo dijimos que existían (extern).
-// ==============================================================================
+
+// DEFINICIÓN DE VARIABLES GLOBALES
+
 t_log* logger_scheduler;
 t_config* config_scheduler;
 
@@ -19,22 +18,21 @@ char* puerto_memoria;
 char* algoritmo_planificacion;
 int quantum;
 
-// ==============================================================================
-// 2. INICIALIZACIÓN DEL GESTOR (Logger y Configuración)
-// ==============================================================================
+// INICIALIZACIÓN DEL GESTOR 
+
 void inicializar_gestor(void) {
-    // A. Iniciamos el logger PRIMERO (Mostramos todo en consola y guardamos en archivo)
+    // iniciamos el logger PRIMERO (Mostramos todo en consola y guardamos en archivo)
     logger_scheduler = log_create("scheduler.log", "SCHEDULER", 1, LOG_LEVEL_INFO);
     log_info(logger_scheduler, "Iniciando Kernel Scheduler...");
 
-    // B. Leemos el archivo de configuración
+    // leemos el archivo de configuración
     config_scheduler = config_create("scheduler.config");
     if (config_scheduler == NULL) {
         log_error(logger_scheduler, "Error Fatal: No se encontró el archivo scheduler.config");
         exit(EXIT_FAILURE); 
     }
 
-    // C. Cargamos las variables globales
+    // crgamos las variables globales
     puerto_escucha          = config_get_string_value(config_scheduler, "PUERTO_ESCUCHA");
     ip_memoria              = config_get_string_value(config_scheduler, "IP_MEMORIA");
     puerto_memoria          = config_get_string_value(config_scheduler, "PUERTO_MEMORIA");
@@ -45,9 +43,8 @@ void inicializar_gestor(void) {
     log_info(logger_scheduler, "Algoritmo: %s | Quantum: %d", algoritmo_planificacion, quantum);
 }
 
-// ==============================================================================
-// 3. RUTINA DE ATENCIÓN DE CLIENTES (Lo que ejecuta cada Hilo)
-// ==============================================================================
+
+
 void* manejar_cliente(void* void_socket) {
     // Recuperamos el número de socket y liberamos la memoria dinámica
     int socket_cliente = *(int*)void_socket;
@@ -55,12 +52,11 @@ void* manejar_cliente(void* void_socket) {
 
     log_info(logger_scheduler, "Atendiendo nuevo cliente en el socket: %d", socket_cliente);
 
-    // Acá adentro va a ir tu lógica de recibir paquetes. 
-    // Por ahora lo dejamos en un bucle infinito de prueba simulando la conexión viva.
+
     while(1) {
-        // Ejemplo de lo que vendrá después:
+
         // int cod_op = recibir_operacion(socket_cliente); 
-        // if (cod_op == -1) break; // Si se desconecta, salimos del while
+        // if (cod_op == -1) break; // si se desconecta salimos del while
         
         break; // Borrar break cuando se implemente la recepción de mensajes reales
     }
@@ -69,9 +65,6 @@ void* manejar_cliente(void* void_socket) {
     return NULL;
 }
  
-// ==============================================================================
-// 4. MAIN - PUNTO DE ENTRADA
-// ==============================================================================
 int main(int argc, char* argv[]) {
     // 1. Cargamos las variables del .config
     inicializar_gestor();

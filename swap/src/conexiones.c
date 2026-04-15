@@ -8,9 +8,9 @@ int conectar_a_memoria(void) {
     int socket_memoria = crear_conexion(ip_memoria, puerto_memoria);
     
     if (socket_memoria == -1) {
-        log_error(logger, "❌ Falló la conexión con Kernel Memory. ¿Está prendida?");
+        log_error(logger, "Falló la conexión con Kernel Memory. ¿Está prendida?");
     } else {
-        log_info(logger, "✅ Conectado a Kernel Memory exitosamente (Socket: %d)", socket_memoria);
+        log_info(logger, "Conectado a Kernel Memory exitosamente (Socket: %d)", socket_memoria);
     }
     
     return socket_memoria;

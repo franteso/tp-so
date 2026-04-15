@@ -1,9 +1,9 @@
 #include "utils.h"
 
-int iniciar_servidor(char* puerto) // Agregado el *
+int iniciar_servidor(char* puerto) 
 {
     int socket_servidor;
-    struct addrinfo hints, *servinfo; // Agregado el * a servinfo
+    struct addrinfo hints, *servinfo; 
 
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;       // IPV4
@@ -12,15 +12,15 @@ int iniciar_servidor(char* puerto) // Agregado el *
 
     getaddrinfo(NULL, puerto, &hints, &servinfo);
 
-    // Creamos el socket
+ 
     socket_servidor = socket(servinfo->ai_family,
                              servinfo->ai_socktype,
                              servinfo->ai_protocol);
 
-    // Asociamos el socket al puerto (Bind)
+    // Asociamos el socket al puerto 
     bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
     
-    // Escuchamos conexiones (Listen)
+    // Escuchamos conexiones 
     listen(socket_servidor, SOMAXCONN);
 
     freeaddrinfo(servinfo);
@@ -44,30 +44,28 @@ int crear_conexion(char* ip, char* puerto)
 
     getaddrinfo(ip, puerto, &hints, &servinfo);
 
-    // 1. Creamos el socket del cliente
+    // Creamos el socket del cliente
     int socket_cliente = socket(servinfo->ai_family,
                                 servinfo->ai_socktype,
                                 servinfo->ai_protocol);
 
-    // Validación de seguridad: si falló la creación del socket, salimos
+    // si falló la creación del socket, salimos
     if (socket_cliente == -1) {
         freeaddrinfo(servinfo);
         return -1;
     }
 
-    // 2. Nos conectamos al servidor (Connect) y GUARDAMOS el resultado
+    // Nos conectamos al servidor (Connect) y GUARDAMOS el resultado
     int err = connect(socket_cliente, servinfo->ai_addr, servinfo->ai_addrlen);
 
-    freeaddrinfo(servinfo); // Ya podemos liberar servinfo
+    freeaddrinfo(servinfo); 
 
-    // 3. Verificamos si la conexión falló
+    //  Verificamos si fallo
     if (err == -1) {
-        // MUY IMPORTANTE: Cerramos el socket creado para evitar fugas (memory leaks de file descriptors)
         close(socket_cliente);
-        return -1; // Le avisamos a la función de arriba que falló
+        return -1; 
     }
 
-    // Si llegamos acá, la conexión fue un éxito
     return socket_cliente;
 }
 
@@ -110,7 +108,7 @@ int iniciar_servidor_modulo(char* puerto, t_log* logger, char* modulo, void* (*f
             // Para que el hilo se limpie solo cuando termine
             pthread_detach(hilo_cliente); 
         } else {
-            // Si hubo un error en accept(), liberamos la memoria 
+            // Si hubo un error en accept, liberamos la memoria 
             free(socket_cliente);
             log_error(logger, "Error al aceptar una nueva conexión");
         }

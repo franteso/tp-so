@@ -3,4 +3,4 @@
 
 int conectar_a_memoria(void);
 
-#endif /* CONEXIONES_H_ */
+#endif 

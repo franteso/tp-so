@@ -5,14 +5,14 @@
 #include "conexiones.h"
 #include "utils.h"
 
-// 1. VARIABLES GLOBALES
+// VARIABLES GLOBALES
 t_log* logger;
 t_config* config;
 
 char* ip_memoria;
 char* puerto_memoria;
 
-// 2. INICIALIZAMOS EL GESTOR
+// INICIALIZAMOS EL GESTOR
 void inicializar_gestor(void) {
     logger = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);
     log_info(logger, "Iniciando módulo SWAP...");
@@ -29,7 +29,7 @@ void inicializar_gestor(void) {
     log_info(logger, "Configuración cargada correctamente.");
 }
 
-// 3. MAIN
+
 int main(int argc, char* argv[]) {
     inicializar_gestor();
     
@@ -37,13 +37,13 @@ int main(int argc, char* argv[]) {
     int socket_memoria = conectar_a_memoria();
 
     if (socket_memoria != -1) {
-        log_info(logger, "🚀 SWAP iniciado y conectado. Esperando instrucciones de la Memoria...");
+        log_info(logger, "SWAP iniciado y conectado. Esperando instrucciones de la Memoria...");
     } else {
-        log_error(logger, "❌ No se puede operar sin conexión a Memoria. Abortando.");
+        log_error(logger, "No se puede operar sin conexión a Memoria. Abortando.");
         return EXIT_FAILURE; // Si no hay memoria, el Swap no sirve de nada, mejor apagarlo.
     }
 
-    // Bucle de comunicación con la Memoria
+   
     while (1) {
         // Acá se va a quedar bloqueado esperando que la Memoria le mande un paquete
         // int operacion = recibir_operacion(socket_memoria);

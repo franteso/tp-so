@@ -10,6 +10,5 @@ extern t_config* config;
 extern char* ip_kernel;
 extern char* puerto_kernel;
 
-// (Si tu io.config tiene más cosas como TIPO_INTERFAZ, ponelas acá abajo con extern)
 
 #endif /* IO_GESTOR_H_ */

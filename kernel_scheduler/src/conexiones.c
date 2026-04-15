@@ -1,6 +1,6 @@
 #include "conexiones.h"
-#include "scheduler_gestor.h"      // Incluimos tu gestor para tener ip, puertos y el logger
-#include "utils.h" // Incluimos las herramientas del cartero
+#include "scheduler_gestor.h"      
+#include "utils.h" 
 
 #include <stdlib.h>
 
