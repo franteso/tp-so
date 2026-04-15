@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <commons/log.h>
 #include <commons/config.h>
-#include <utils/utils.h>
+#include "./utils.h"
 
 // --- HERRAMIENTAS GLOBALES ---
 extern t_log* memory_logger;

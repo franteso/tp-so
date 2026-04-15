@@ -1,4 +1,5 @@
-#include <utils/utils.h>
+#include "./utils.h"
+#include "conexion.h"
 #include "memory_gestor.h"
 
 
@@ -29,7 +30,7 @@ int main(int argc, char* argv[])
 {
     inicializar_gestor();
 
-    iniciar_servidor_memoria();
+    iniciar_servidor_modulo(PUERTO_ESCUCHA, memory_logger, "Kernel Memory", atender_cliente_memoria);
 
 
 }
