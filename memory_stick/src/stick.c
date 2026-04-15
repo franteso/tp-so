@@ -20,7 +20,7 @@ void inicializar_gestor(void) {
 
     config = config_create("memory_stick.config");
     if (config == NULL) {
-        log_error(logger, "❌ No se encontró el archivo memory_stick.config");
+        log_error(logger, "No se encontró el archivo memory_stick.config");
         exit(EXIT_FAILURE); 
     }
 
@@ -52,34 +52,19 @@ int main(int argc, char* argv[]) {
     inicializar_gestor();
     
     // 👇 PASO 1: Actuar como CLIENTE (Conectarse a Memoria)
-    int socket_memoria = conectar_a_memoria();
-
-    // 👇 PASO 2: Actuar como SERVIDOR (Escuchar a la CPU)
-    int socket_servidor = arrancar_servidor_memory_stick();
-
-    log_info(logger, "🚀 Memory Stick listo y esperando conexiones...");
-
-    // Bucle infinito para aceptar clientes
-    while (1) {
-        int socket_cliente = esperar_cliente(socket_servidor);
-        
-        if (socket_cliente != -1) {
-            log_info(logger, "🤝 ¡Nueva conexión recibida! Creando hilo de atención...");
-
-            int* socket_para_hilo = malloc(sizeof(int));
-            if (socket_para_hilo == NULL) continue;
-            
-            *socket_para_hilo = socket_cliente;
-
-            pthread_t hilo_cliente;
-            if (pthread_create(&hilo_cliente, NULL, manejar_cliente, (void*)socket_para_hilo) != 0) {
-                log_error(logger, "❌ No se pudo crear el hilo para el cliente");
-                free(socket_para_hilo);
-            } else {
-                pthread_detach(hilo_cliente);
-            }
-        }
+    // 2. Actuar como CLIENTE (Conectarse a Kernel Memory)
+    int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger, "Kernel Memory");
+    
+    if (socket_memoria == -1) {
+        log_error(logger, "No se pudo conectar a Kernel Memory. Cerrando Memory Stick...");
+        exit(EXIT_FAILURE);
     }
+    
+    // Log obligatorio estricto de la cátedra
+    log_info(logger, "## Conectado a Kernel Memory"); 
+
+    // 3. Actuar como SERVIDOR (Escuchar a las CPUs) usando Utils
+    iniciar_servidor_modulo(puerto_escucha, logger, "Memory Stick", atender_cliente_memory_stick);
 
     return 0;
 }

@@ -2,27 +2,18 @@
 #include "memorystick_gestor.h"
 #include "utils.h" 
 
-int arrancar_servidor_memory_stick(void) {
-    log_info(logger, "Levantando servidor del Memory Stick en el puerto %s...", puerto_escucha);
-    int socket_servidor = iniciar_servidor(puerto_escucha);
-    
-    if (socket_servidor == -1) {
-        log_error(logger, "❌ No se pudo iniciar el servidor. ¿El puerto %s está ocupado?", puerto_escucha);
-    } else {
-        log_info(logger, "✅ Servidor del Memory Stick escuchando correctamente.");
-    }
-    return socket_servidor;
-}
+void* atender_cliente_memory_stick(void* arg) {
+    int socket_cliente = *(int*)arg;
+    free(arg); 
 
-// 👇 La función para conectarse como cliente
-int conectar_a_memoria(void) {
-    log_info(logger, "Intentando conectar a Kernel Memory en %s:%s...", ip_memoria, puerto_memoria);
-    int socket_memoria = crear_conexion(ip_memoria, puerto_memoria);
-    
-    if (socket_memoria == -1) {
-        log_error(logger, "❌ Falló la conexión con Kernel Memory.");
-    } else {
-        log_info(logger, "✅ Conectado a Kernel Memory exitosamente (Socket: %d)", socket_memoria);
+    log_info(logger, "Atendiendo nuevo cliente (CPU) en el socket: %d", socket_cliente);
+
+    while(1) {
+        // Acá el Memory Stick recibirá peticiones de LECTURA/ESCRITURA de la CPU
+        break; 
     }
-    return socket_memoria;
+
+    log_info(logger, "Finalizando atención del cliente en socket %d", socket_cliente);
+    // close(socket_cliente);
+    return NULL;
 }
