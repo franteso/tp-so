@@ -68,7 +68,7 @@ void* manejar_cliente(void* void_socket) {
     log_info(logger_scheduler, "Finalizando atención del cliente en socket %d", socket_cliente);
     return NULL;
 }
-
+ 
 // ==============================================================================
 // 4. MAIN - PUNTO DE ENTRADA
 // ==============================================================================
@@ -79,38 +79,16 @@ int main(int argc, char* argv[]) {
     // 2. Actuamos como CLIENTE conectándonos a la Memoria
     int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "Kernel Memory");
 
-    // 3. Actuamos como SERVIDOR prendiendo el nuestro
-    int socket_servidor = arrancar_servidor_scheduler();
-
-    log_info(logger_scheduler, "🚀 Scheduler listo y esperando conexiones (Modo Multihilo)...");
-
-    // 4. BUCLE INFINITO DE ACEPTACIÓN DE CLIENTES
-    while (1) {
-        // Nos quedamos bloqueados acá hasta que la CPU o el I/O toquen la puerta
-        int socket_cliente = esperar_cliente(socket_servidor);
-        
-        if (socket_cliente != -1) {
-            log_info(logger_scheduler, "¡Nueva conexión recibida! Creando hilo de atención...");
-
-            // Reservamos memoria para pasarle el socket al hilo sin que se pise con el siguiente
-            int* socket_para_hilo = malloc(sizeof(int));
-            if (socket_para_hilo == NULL) {
-                log_error(logger_scheduler, "Error al reservar memoria para el socket del hilo");
-                continue;
-            }
-            *socket_para_hilo = socket_cliente;
-
-            // Creamos el hilo
-            pthread_t hilo_cliente;
-            if (pthread_create(&hilo_cliente, NULL, manejar_cliente, (void*)socket_para_hilo) != 0) {
-                log_error(logger_scheduler, "No se pudo crear el hilo para el cliente");
-                free(socket_para_hilo);
-            } else {
-                // detach para que el sistema libere los recursos del hilo cuando termine
-                pthread_detach(hilo_cliente);
-            }
-        }
+    if (socket_memoria == -1) {
+        log_error(logger_scheduler, "No se pudo conectar a Kernel Memory. Cerrando Scheduler...");
+        // Dependiendo de tu diseño, podés hacer un exit o reintentar
+        exit(EXIT_FAILURE);
     }
+
+    log_info(logger_scheduler, "## Conectado a Kernel Memory"); // Log obligatorio del TP
+
+    // 3. Actuamos como SERVIDOR prendiendo el nuestro
+    iniciar_servidor_modulo(puerto_escucha, logger_scheduler, "Kernel Scheduler", atender_cliente_scheduler);
 
     return 0;
 }

@@ -5,6 +5,6 @@
 // int conectar_a_memoria(void);
 
 // Inicia el SERVIDOR del Scheduler para escuchar a la CPU y a I/O
-int arrancar_servidor_scheduler(void);
+void* atender_cliente_scheduler(void* arg);
 
 #endif /* CONEXIONES_H_ */
