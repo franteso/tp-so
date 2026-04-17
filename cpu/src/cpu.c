@@ -40,11 +40,6 @@ void inicializar_gestor(void) {
 // 3. MAIN
 int main(int argc, char* argv[]) {
     inicializar_gestor(); 
-    
-    // Nos conectamos a todos los módulos necesarios
-    // int socket_memoria      = conectar_a_memoria();
-    // int socket_kernel       = conectar_a_kernel();
-    // int socket_memory_stick = conectar_a_memory_stick(); // Conexión lista
 
     int socket_memoria      = conectar_a_modulo(ip_memoria, puerto_memoria, logger_cpu, "Kernel Memory");
     int socket_kernel       = conectar_a_modulo(ip_scheduler, puerto_scheduler, logger_cpu, "Kernel Scheduler");

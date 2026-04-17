@@ -42,28 +42,6 @@ void inicializar_gestor(void) {
     log_info(logger_scheduler, "Configuración cargada correctamente.");
     log_info(logger_scheduler, "Algoritmo: %s | Quantum: %d", algoritmo_planificacion, quantum);
 }
-
-
-
-void* manejar_cliente(void* void_socket) {
-    // Recuperamos el número de socket y liberamos la memoria dinámica
-    int socket_cliente = *(int*)void_socket;
-    free(void_socket); 
-
-    log_info(logger_scheduler, "Atendiendo nuevo cliente en el socket: %d", socket_cliente);
-
-
-    while(1) {
-
-        // int cod_op = recibir_operacion(socket_cliente); 
-        // if (cod_op == -1) break; // si se desconecta salimos del while
-        
-        break; // Borrar break cuando se implemente la recepción de mensajes reales
-    }
-
-    log_info(logger_scheduler, "Finalizando atención del cliente en socket %d", socket_cliente);
-    return NULL;
-}
  
 int main(int argc, char* argv[]) {
     // 1. Cargamos las variables del .config
