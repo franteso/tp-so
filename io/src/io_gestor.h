@@ -4,8 +4,8 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
-extern t_log* logger;
-extern t_config* config;
+extern t_log* logger_io;
+extern t_config* config_io;
 
 extern char* ip_kernel;
 extern char* puerto_kernel;

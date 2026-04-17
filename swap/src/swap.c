@@ -6,27 +6,27 @@
 #include "utils.h"
 
 // VARIABLES GLOBALES
-t_log* logger;
-t_config* config;
+t_log* logger_swap;
+t_config* config_swap;
 
 char* ip_memoria;
 char* puerto_memoria;
 
 // INICIALIZAMOS EL GESTOR
 void inicializar_gestor(void) {
-    logger = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);
-    log_info(logger, "Iniciando módulo SWAP...");
+    logger_swap = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);
+    log_info(logger_swap, "Iniciando módulo SWAP...");
 
-    config = config_create("swap.config");
-    if (config == NULL) {
-        log_error(logger, "❌ No se encontró el archivo swap.config");
+    config_swap = config_create("swap.config");
+    if (config_swap == NULL) {
+        log_error(logger_swap, "❌ No se encontró el archivo swap.config");
         exit(EXIT_FAILURE); 
     }
 
-    ip_memoria     = config_get_string_value(config, "IP_MEMORIA");
-    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    ip_memoria     = config_get_string_value(config_swap, "IP_MEMORIA");
+    puerto_memoria = config_get_string_value(config_swap, "PUERTO_MEMORIA");
 
-    log_info(logger, "Configuración cargada correctamente.");
+    log_info(logger_swap, "Configuración cargada correctamente.");
 }
 
 
@@ -34,12 +34,12 @@ int main(int argc, char* argv[]) {
     inicializar_gestor();
     
     // Actuamos como CLIENTE
-    int socket_memoria = conectar_a_memoria();
+    int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_swap, "Kernel Memory");
 
     if (socket_memoria != -1) {
-        log_info(logger, "SWAP iniciado y conectado. Esperando instrucciones de la Memoria...");
+        log_info(logger_swap, "SWAP iniciado y conectado. Esperando instrucciones de la Memoria...");
     } else {
-        log_error(logger, "No se puede operar sin conexión a Memoria. Abortando.");
+        log_error(logger_swap, "No se puede operar sin conexión a Memoria. Abortando.");
         return EXIT_FAILURE; // Si no hay memoria, el Swap no sirve de nada, mejor apagarlo.
     }
 

@@ -74,8 +74,12 @@ int conectar_a_modulo(char* ip, char* puerto, t_log* logger, char* modulo) {
 
     int socket = crear_conexion(ip, puerto);
 
-    if (socket == -1) log_error(logger, "Falló la conexión con el %s.", modulo);
-    else log_info(logger, "Conectado al %s (Socket: %d)", modulo, socket);
+    if (socket == -1){
+      log_error(logger, "Falló la conexión con el %s.", modulo);  
+    } 
+    else {
+        log_info(logger, "Conectado al %s (Socket: %d)", modulo, socket);
+    }
 
     return socket;
 }
@@ -88,7 +92,7 @@ int iniciar_servidor_modulo(char* puerto, t_log* logger, char* modulo, void* (*f
         return;
     }
 
-    log_info(logger, "%s listo escuchando en el puerto %s", puerto, modulo);
+    log_info(logger, "%s listo escuchando en el puerto %s", modulo, puerto);
 
     while(1) {
         // Se genera memoria dinamica en el socket para que 
