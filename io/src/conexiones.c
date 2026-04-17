@@ -8,9 +8,9 @@ int conectar_a_kernel(void) {
     int socket_kernel = crear_conexion(ip_kernel, puerto_kernel);
     
     if (socket_kernel == -1) {
-        log_error(logger, "❌ Falló la conexión con el Kernel. Revisá si el Scheduler está prendido.");
+        log_error(logger, "Falló la conexión con el Kernel.");
     } else {
-        log_info(logger, "✅ Conectado al Kernel exitosamente (Socket: %d)", socket_kernel);
+        log_info(logger, "Conectado al Kernel exitosamente (Socket: %d)", socket_kernel);
     }
     
     return socket_kernel;

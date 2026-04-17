@@ -31,22 +31,6 @@ void inicializar_gestor(void) {
     log_info(logger, "Configuración cargada correctamente.");
 }
 
-// RUTINA DE ATENCIÓN DE CLIENTES 
-void* manejar_cliente(void* void_socket) {
-    int socket_cliente = *(int*)void_socket;
-    free(void_socket); 
-
-    log_info(logger, "Atendiendo nuevo cliente (ej: CPU) en el socket: %d", socket_cliente);
-
-    while(1) {
-        // Acá el Memory Stick va a recibir peticiones de la CPU
-        break; 
-    }
-
-    log_info(logger, "Finalizando atención del cliente en socket %d", socket_cliente);
-    return NULL;
-}
-
 
 int main(int argc, char* argv[]) {
 
