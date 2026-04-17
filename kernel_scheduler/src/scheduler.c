@@ -19,16 +19,13 @@ char* algoritmo_planificacion;
 int quantum;
 
 // INICIALIZACIÓN DEL GESTOR 
-
-void inicializar_gestor(void) {
-    // iniciamos el logger PRIMERO (Mostramos todo en consola y guardamos en archivo)
-    logger_scheduler = log_create("scheduler.log", "SCHEDULER", 1, LOG_LEVEL_INFO);
-    log_info(logger_scheduler, "Iniciando Kernel Scheduler...");
+void inicializar_gestor(char* path_config)
+ {
 
     // leemos el archivo de configuración
-    config_scheduler = config_create("scheduler.config");
+    config_scheduler = config_create(path_config);
     if (config_scheduler == NULL) {
-        log_error(logger_scheduler, "Error Fatal: No se encontró el archivo scheduler.config");
+        log_error(logger_scheduler, "Error Fatal: No se encontró el archivo config de scheduler.");
         exit(EXIT_FAILURE); 
     }
 
@@ -36,7 +33,7 @@ void inicializar_gestor(void) {
     puerto_escucha          = config_get_string_value(config_scheduler, "PUERTO_ESCUCHA");
     ip_memoria              = config_get_string_value(config_scheduler, "IP_MEMORIA");
     puerto_memoria          = config_get_string_value(config_scheduler, "PUERTO_MEMORIA");
-    algoritmo_planificacion = config_get_string_value(config_scheduler, "ALGORITMO_PLANIFICACION");
+    algoritmo_planificacion = config_get_string_value(config_scheduler, "PLANIFICATION_ALGORITHM");
     quantum                 = config_get_int_value(config_scheduler, "QUANTUM");
 
     log_info(logger_scheduler, "Configuración cargada correctamente.");
@@ -44,8 +41,19 @@ void inicializar_gestor(void) {
 }
  
 int main(int argc, char* argv[]) {
+
+        logger_scheduler = log_create("scheduler.log", "SCHEDULER", 1, LOG_LEVEL_INFO);
+        log_info(logger_scheduler, "Iniciando Kernel Scheduler...");
+
+        if (argc < 3) {
+        log_error(logger_scheduler, "Faltan parámetros. Uso: %s [Archivo Config] [Path Proceso Inicial]", argv[0]);
+       // log_destroy(logger_scheduler);
+        return EXIT_FAILURE;
+    }
+    char* path_config = argv[1];
+    char* path_proceso_inicial = argv[2];
     // 1. Cargamos las variables del .config
-    inicializar_gestor();
+    inicializar_gestor(path_config);
     
     // 2. Actuamos como CLIENTE conectándonos a la Memoria
     int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "Kernel Memory");

@@ -6,39 +6,47 @@
 #include "utils.h"
 
 // VARIABLES GLOBALES
-t_log* logger_io;
-t_config* config_io;
+t_log* logger;
+t_config* config;
 
 char* ip_kernel;
 char* puerto_kernel;
 
 
-void inicializar_gestor(void) {
-    logger_io = log_create("io.log", "I/O", 1, LOG_LEVEL_INFO);
-    log_info(logger_io, "Iniciando módulo de I/O...");
+void inicializar_gestor(char* config_path) {
 
-    config_io = config_create("io.config");
-    if (config_io == NULL) {
-        log_error(logger_io, "No se encontró el archivo io.config");
+    config = config_create(config_path);
+    if (config == NULL) {
+        log_error(logger, "❌ No se encontró el archivo io.config");
         exit(EXIT_FAILURE); 
     }
 
-    ip_kernel     = config_get_string_value(config_io, "IP_SCHEDULER");
-    puerto_kernel = config_get_string_value(config_io, "PUERTO_SCHEDULER");
+    ip_kernel     = config_get_string_value(config, "IP_KERNEL");
+    puerto_kernel = config_get_string_value(config, "PUERTO_KERNEL");
 
-    log_info(logger_io, "Configuración cargada correctamente.");
+    log_info(logger, "Configuración cargada correctamente.");
 }
 
 int main(int argc, char* argv[]) {
-    inicializar_gestor();
+    logger = log_create("io.log", "I/O", 1, LOG_LEVEL_INFO);
+    log_info(logger, "Iniciando módulo de I/O...");
+
+    if (argc < 3) {
+    log_error(logger, "Faltan parámetros. Uso: %s [Archivo Config] [Tipo]", argv[0]);
+       // log_destroy(logger_scheduler);
+    return EXIT_FAILURE;
+                    }   
+    char* path_config = argv[1];
+    char* tipo_IO = argv[2];
+    inicializar_gestor(path_config);
     
     // cliente del Scheduler/Kernel
-    int socket_kernel = conectar_a_modulo(ip_kernel, puerto_kernel, logger_io, "Kernel Scheduler");
+    int socket_kernel = conectar_a_modulo(ip_kernel, puerto_kernel, logger, "Kernel Scheduler");
 
     if (socket_kernel != -1) {
-        log_info(logger_io, "Módulo I/O iniciado y conectado. Esperando peticiones del Kernel...");
+        log_info(logger, "## Conectado a Kernel Scheduler");
     } else {
-        log_error(logger_io, "No se puede operar sin conexión al Kernel. Abortando.");
+        log_error(logger, "No se puede operar sin conexión al Kernel. Abortando.");
         return EXIT_FAILURE; // Si no hay Kernel, el I/O no sabe a quién responderle
     }
 

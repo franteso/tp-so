@@ -4,8 +4,8 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
-extern t_log* logger;
-extern t_config* config;
+extern t_log* logger_stick;
+extern t_config* config_stick;
 
 extern char* puerto_escucha;
 // Agregamos las variables para ser clientes de la Memoria

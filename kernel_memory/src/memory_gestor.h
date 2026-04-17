@@ -9,7 +9,7 @@
 #include "./utils.h"
 
 // --- HERRAMIENTAS GLOBALES ---
-extern t_log* memory_logger;
+extern t_log* logger_memory;
 extern t_config* memory_config;
 
 // --- VARIABLES DE CONFIGURACIÓN ---

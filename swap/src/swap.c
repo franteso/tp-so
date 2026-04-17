@@ -13,13 +13,11 @@ char* ip_memoria;
 char* puerto_memoria;
 
 // INICIALIZAMOS EL GESTOR
-void inicializar_gestor(void) {
-    logger_swap = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);
-    log_info(logger_swap, "Iniciando módulo SWAP...");
+void inicializar_gestor(char* path_config) {
 
-    config_swap = config_create("swap.config");
+    config_swap = config_create(path_config);
     if (config_swap == NULL) {
-        log_error(logger_swap, "❌ No se encontró el archivo swap.config");
+        log_error(logger_swap, "No se encontró el archivo swap.config");
         exit(EXIT_FAILURE); 
     }
 
@@ -31,7 +29,15 @@ void inicializar_gestor(void) {
 
 
 int main(int argc, char* argv[]) {
-    inicializar_gestor();
+    logger_swap = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);
+    log_info(logger_swap, "Iniciando módulo SWAP...");
+
+    if (argc < 2) {
+        log_error(logger_swap, "Error: Falta indicar el path del archivo de configuracion.\n");
+        return EXIT_FAILURE;
+    }
+    char* path_config = argv[1];
+    inicializar_gestor(path_config);
     
     // Actuamos como CLIENTE
     int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_swap, "Kernel Memory");
