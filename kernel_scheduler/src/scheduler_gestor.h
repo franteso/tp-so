@@ -15,7 +15,13 @@ extern t_config* config_scheduler;
 extern char* puerto_escucha;
 extern char* ip_memoria;
 extern char* puerto_memoria;
-extern char* algoritmo_planificacion;
+
 extern int quantum;
+extern char* log_level;
+extern char* planification_algorithm;
+extern char** queues_algorithms;     // ¡Ojo! Es char** (Puntero a puntero / Array de strings)
+extern int rr_quantum;
+extern char* queue_preemption;       // Lo podés leer como string y después evaluarlo
+extern int suspension_timeout;
 
 #endif 

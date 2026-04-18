@@ -6,9 +6,7 @@
 t_log* logger_memory;
 t_config* memory_config;
 char* PUERTO_ESCUCHA;
-int TAM_MEMORIA;
-int TAM_PAGINA;
-int RETARDO_RESPUESTA;
+
 
 void inicializar_gestor(char* path_config) {
     memory_config = config_create(path_config);

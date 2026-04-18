@@ -14,6 +14,9 @@ extern char* puerto_scheduler;
 // 👇 ¡Agregamos al Memory Stick!
 extern char* ip_memory_stick;
 extern char* puerto_memory_stick;
-void inicializar_gestor(char* path_config);
+
+extern int retardo_instruccion;
+extern char* log_level;
+
 
 #endif /* CPU_GESTOR_H_ */

@@ -12,4 +12,9 @@ extern char* puerto_escucha;
 extern char* ip_memoria;
 extern char* puerto_memoria;
 
+extern int retardo_acceso;
+extern int block_size;
+extern char* log_level;
+extern int memory_delay;
+
 #endif 

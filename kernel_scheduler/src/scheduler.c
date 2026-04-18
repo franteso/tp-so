@@ -15,8 +15,6 @@ t_config* config_scheduler;
 char* puerto_escucha;
 char* ip_memoria;
 char* puerto_memoria;
-char* algoritmo_planificacion;
-int quantum;
 
 // INICIALIZACIÓN DEL GESTOR 
 void inicializar_gestor(char* path_config)
