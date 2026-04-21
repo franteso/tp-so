@@ -13,14 +13,37 @@
 #include <commons/collections/list.h>
 
 typedef enum {
+    // ── Transporte genérico ──────────────────
     MENSAJE,
     PAQUETE,
+
+    // ── IO ──────────────────────────────────
     IO_FINISHED,
     IO_REQUEST_SLEEP,
     IO_REQUEST_STDIN,
     IO_REQUEST_STDOUT,
-} op_code;
 
+    // ── Scheduler → CPU ─────────────────────
+    DESPACHAR_PROCESO,      // Scheduler manda PID a ejecutar
+    INTERRUPCION_QUANTUM,   // Fin de quantum RR
+    INTERRUPCION_DESALOJO,  // Desalojo por cola más prioritaria
+
+    // ── CPU → Scheduler ─────────────────────
+    PROCESO_TERMINADO,      // EXIT
+    PROCESO_BLOQUEADO,      // Syscall bloqueante (IO, MUTEX_LOCK)
+    PROCESO_DESALOJADO,     // CPU confirmó que devuelve el proceso
+
+    // ── CPU → Kernel Memory ─────────────────
+    FETCH_INSTRUCCION,      // CPU pide instrucción por PC
+
+    // ── Kernel Memory → CPU ─────────────────
+    RESPUESTA_INSTRUCCION,  // KM devuelve la instrucción como string
+    RESPUESTA_OK,           // ACK genérico (mock de lecturas/escrituras)
+
+    // ── Scheduler → Kernel Memory ───────────
+    CREAR_PROCESO,          // Scheduler pide crear contexto para nuevo PID
+
+} op_code;
 typedef struct {
     int size;
     void* stream;
