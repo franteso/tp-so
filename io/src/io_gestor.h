@@ -4,17 +4,15 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
-extern t_log* logger_io;
-extern t_config* config_io;
+extern t_log*    logger_io;
+extern t_config* config;
 
-// VARIABLES DE RED
-extern char* ip_memoria;
-extern char* puerto_memoria;
-extern char* ip_kernel;
-extern char* puerto_kernel;
+// RED
+extern char* ip_scheduler;
+extern char* puerto_scheduler;
 
-// VARIABLES DE OPERACIÓN DE I/O
-extern char* tipo_interfaz;
-extern int tiempo_unidad_trabajo;
+// OPERACIÓN
+extern char* tipo_io;
 extern char* log_level;
-#endif /* IO_GESTOR_H_ */
+
+#endif
