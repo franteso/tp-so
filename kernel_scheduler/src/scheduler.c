@@ -16,6 +16,14 @@ char* puerto_escucha;
 char* ip_memoria;
 char* puerto_memoria;
 
+int quantum;
+char* planification_algorithm;
+char* log_level;
+char** queues_algorithms;     // ¡Ojo! Es char** (Puntero a puntero / Array de strings)
+int rr_quantum;
+char* queue_preemption;       // Lo podés leer como string y después evaluarlo
+int suspension_timeout;
+
 // INICIALIZACIÓN DEL GESTOR 
 void inicializar_gestor(char* path_config)
  {
@@ -31,11 +39,16 @@ void inicializar_gestor(char* path_config)
     puerto_escucha          = config_get_string_value(config_scheduler, "PUERTO_ESCUCHA");
     ip_memoria              = config_get_string_value(config_scheduler, "IP_MEMORIA");
     puerto_memoria          = config_get_string_value(config_scheduler, "PUERTO_MEMORIA");
-    algoritmo_planificacion = config_get_string_value(config_scheduler, "PLANIFICATION_ALGORITHM");
+    planification_algorithm = config_get_string_value(config_scheduler, "PLANIFICATION_ALGORITHM");
     quantum                 = config_get_int_value(config_scheduler, "QUANTUM");
+    log_level               = config_get_string_value(config_scheduler,"LOG_LEVEL");
+    queues_algorithms       = config_get_array_value(config_scheduler, "QUEUES_ALGORITHMS");    
+    rr_quantum              = config_get_int_value(config_scheduler, "RR_QUANTUM");
+    queue_preemption        = config_get_string_value(config_scheduler, "QUEUE_PREEMPTION");   // Lo podés leer como string y después evaluarlo
+    suspension_timeout      = config_get_int_value(config_scheduler, "SUSPENSION_TIMEOUT");
 
     log_info(logger_scheduler, "Configuración cargada correctamente.");
-    log_info(logger_scheduler, "Algoritmo: %s | Quantum: %d", algoritmo_planificacion, quantum);
+    log_info(logger_scheduler, "Algoritmo: %s | Quantum: %d", planification_algorithm, quantum);
 }
  
 int main(int argc, char* argv[]) {
