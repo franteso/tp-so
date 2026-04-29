@@ -5,22 +5,6 @@
 
 t_log* logger_memory;
 t_config* memory_config;
-char* PUERTO_ESCUCHA;
-
-
-void inicializar_gestor(char* path_config) {
-    memory_config = config_create(path_config);
-    if (memory_config == NULL) {
-        log_error(logger_memory, "Error: No se pudo leer el archivo de configuracion.\n");
-        exit(EXIT_FAILURE);
-    }
-
-    PUERTO_ESCUCHA = config_get_string_value(memory_config, "PUERTO_ESCUCHA");
-    TAM_MEMORIA = config_get_int_value(memory_config, "TAM_MEMORIA");
-    TAM_PAGINA = config_get_int_value(memory_config, "TAM_PAGINA");
-    RETARDO_RESPUESTA = config_get_int_value(memory_config, "RETARDO_RESPUESTA");
-
-}
 
 
 int main(int argc, char* argv[]) 
@@ -37,5 +21,6 @@ int main(int argc, char* argv[])
     inicializar_gestor(path_config);
 
     iniciar_servidor_modulo(PUERTO_ESCUCHA, logger_memory, "Kernel Memory", atender_cliente_memoria);
-
+    
+    return 0;
 }

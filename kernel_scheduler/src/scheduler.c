@@ -16,6 +16,7 @@ char* puerto_escucha;
 char* ip_memoria;
 char* puerto_memoria;
 
+
 int quantum;
 char* planification_algorithm;
 char* log_level;
@@ -25,7 +26,6 @@ char* queue_preemption;       // Lo podés leer como string y después evaluarlo
 int suspension_timeout;
 
 // INICIALIZACIÓN DEL GESTOR 
-
  
 int main(int argc, char* argv[]) {
 

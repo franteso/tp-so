@@ -19,9 +19,10 @@ extern char* puerto_memoria;
 extern int quantum;
 extern char* log_level;
 extern char* planification_algorithm;
-extern char** queues_algorithms;     // ¡Ojo! Es char** (Puntero a puntero / Array de strings)
+extern char** queues_algorithms;     // ¡Ojo! Es char (Puntero a puntero / Array de strings)
 extern int rr_quantum;
 extern char* queue_preemption;       // Lo podés leer como string y después evaluarlo
 extern int suspension_timeout;
+
 
 #endif 
