@@ -3,8 +3,9 @@
 #include <pthread.h>
 
 #include "scheduler_gestor.h"
-#include "conexiones.h"
+#include "iniciar_conexiones_kernel_scheduler.h"
 #include "utils.h"
+
 
 
 // DEFINICIÓN DE VARIABLES GLOBALES
@@ -16,6 +17,16 @@ char* puerto_escucha;
 char* ip_memoria;
 char* puerto_memoria;
 
+
+int quantum;
+char* planification_algorithm;
+char* log_level;
+char** queues_algorithms;     // ¡Ojo! Es char** (Puntero a puntero / Array de strings)
+int rr_quantum;
+char* queue_preemption;       // Lo podés leer como string y después evaluarlo
+int suspension_timeout;
+
+// INICIALIZACIÓN DEL GESTOR 
  
 int main(int argc, char* argv[]) {
 

@@ -3,7 +3,7 @@
 
 #include <commons/log.h>
 // Las saque pq se puede hacer una funcion en utils, que hace lo mismo que estas tres
-// 
+void inicializar_gestor(char* config_path);
 // int conectar_a_memoria(void);
 // int conectar_a_kernel(void);
 // int conectar_a_memory_stick(void); // 👇 Nueva función
