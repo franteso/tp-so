@@ -16,13 +16,13 @@ void inicializar_gestor(char* path_config) {
     compaction_delay    = config_get_int_value(memory_config, "COMPACTION_DELAY");
     scripts_basepath    = config_get_string_value(memory_config, "SCRIPTS_BASEPATH");
 
-    log_info(logger_memory, "Configuración del Kernel Memory cargada correctamente.");
+    log_info(logger_memory, "Configuración del Kernel Memory csocket_clientada correctamente.");
 }
 
-void* atender_cliente_memoria(void* arg) {
+void* atender_cliente_memoria(void* socket_client) {
     // Extraemos el socket y liberamos la memoria que pedimos en el while
-    int socket_cliente = *(int*)arg;
-    free(arg);
+    int socket_cliente = *(int*)socket_client;
+    free(socket_client);
 
     log_info(logger_memory, "Atendiendo a un nuevo cliente en el socket %d", socket_cliente);
     while (1) {

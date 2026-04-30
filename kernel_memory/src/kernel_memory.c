@@ -31,7 +31,6 @@ int main(int argc, char* argv[])
     }
     char* path_config = argv[1];
     inicializar_gestor(path_config);
-
     iniciar_servidor_modulo(puerto_escucha, logger_memory, "Kernel Memory", atender_cliente_memoria);
     
     return 0;
