@@ -36,6 +36,7 @@
     },
     "C_Cpp.autoAddFileAssociations": false,
     "C_Cpp.errorSquiggles": "disabled",
-    "liveshare.allowInvites": "all"
+    "liveshare.allowInvites": "all",
+    "makefile.configureOnOpen": true
   }
 }

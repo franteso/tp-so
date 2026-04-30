@@ -7,7 +7,10 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include <pthread.h>
-#include "./utils.h"
+#include "utils.h"
+#include <commons/collections/dictionary.h>
+#include <commons/collections/list.h>
+#include "pcb.h"
 
 // --- HERRAMIENTAS GLOBALES ---
 extern t_log* logger_memory;
@@ -22,6 +25,17 @@ extern int instruction_delay;
 extern int compaction_delay;
 extern char* scripts_basepath;
 
+
+// Estructura para almacenar las instrucciones de un proceso
+typedef struct {
+    int pid;
+    t_contexto_ejecucion contexto;
+    t_list* instrucciones; // Lista de char* (líneas del pseudocódigo)
+} t_proceso_memoria;
+
+// Variables globales para administrar procesos
+extern t_dictionary* procesos_activos;
+extern pthread_mutex_t mutex_procesos;
 
 
 #endif

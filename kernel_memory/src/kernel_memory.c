@@ -1,4 +1,4 @@
-#include "./utils.h"
+#include "utils.h"
 #include "iniciar_conexiones_kernel_memory.h"
 #include "memory_gestor.h"
 
@@ -13,10 +13,16 @@ int instruction_delay;
 int compaction_delay;
 char* scripts_basepath;
 
+t_dictionary* procesos_activos;
+pthread_mutex_t mutex_procesos;
+
 int main(int argc, char* argv[]) 
 {
     logger_memory = log_create("memory.log", "MEMORY", 1, LOG_LEVEL_INFO);
     log_info(logger_memory, "Iniciando módulo Kernel Memory...");
+
+    procesos_activos = dictionary_create();
+    pthread_mutex_init(&mutex_procesos, NULL);
 
     if (argc < 2) {
         log_error(logger_memory, "Error: Falta indicar el path del archivo de configuracion.\n");

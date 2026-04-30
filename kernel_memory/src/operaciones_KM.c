@@ -1,0 +1,107 @@
+#include "operaciones_KM.h"
+
+void op_crear_proceso(t_list* paquete, int socket_cliente) {
+    int pid = *(int*)list_get(paquete, 0);
+    char* path = (char*)list_get(paquete, 1);
+    
+    log_info(logger_memory, "## PID: %d - Proceso Creado. Path: %s", pid, path);
+    
+    // Parsear archivo de instrucciones
+    char full_path[512];
+    snprintf(full_path, sizeof(full_path), "%s/%s", scripts_basepath, path);
+    
+    FILE* file = fopen(full_path, "r");
+    if (file == NULL) {
+        log_error(logger_memory, "No se pudo abrir el archivo %s", full_path);
+    } else {
+        t_proceso_memoria* proc = malloc(sizeof(t_proceso_memoria));
+        proc->pid = pid;
+        proc->instrucciones = list_create();
+        memset(&(proc->contexto.registros), 0, sizeof(t_registro));
+        proc->contexto.tabla_segmentos = list_create();
+
+        char* line = NULL;
+        size_t len = 0;
+        ssize_t read;
+
+        while ((read = getline(&line, &len, file)) != -1) {
+            if (line[read - 1] == '\n') {
+                line[read - 1] = '\0';
+            }
+            list_add(proc->instrucciones, strdup(line));
+        }
+        free(line);
+        fclose(file);
+
+        pthread_mutex_lock(&mutex_procesos);
+        char pid_str[10];
+        sprintf(pid_str, "%d", pid);
+        dictionary_put(procesos_activos, pid_str, proc);
+        pthread_mutex_unlock(&mutex_procesos);
+    }
+
+    // MOCK: Enviar OK
+    int ok = 1;
+    t_paquete* resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    agregar_a_paquete(resp, &ok, sizeof(int));
+    enviar_paquete(resp, socket_cliente);
+    eliminar_paquete(resp);
+    
+    list_destroy_and_destroy_elements(paquete, free);
+}
+
+void op_fetch_instruccion(t_list* paquete, int socket_cliente) {
+    int pid = *(int*)list_get(paquete, 0);
+    int pc = *(int*)list_get(paquete, 1);
+    
+    usleep(instruction_delay * 1000);
+    
+    char* inst_mock = "EXIT"; // Default fallback
+    
+    pthread_mutex_lock(&mutex_procesos);
+    char pid_str[10];
+    sprintf(pid_str, "%d", pid);
+    t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
+    
+    if (proc != NULL && pc < list_size(proc->instrucciones)) {
+        inst_mock = list_get(proc->instrucciones, pc);
+    }
+    pthread_mutex_unlock(&mutex_procesos);
+    
+    log_info(logger_memory, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, inst_mock);
+    
+    t_paquete* resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_INSTRUCCION;
+    agregar_a_paquete(resp, inst_mock, strlen(inst_mock) + 1);
+    enviar_paquete(resp, socket_cliente);
+    eliminar_paquete(resp);
+    
+    list_destroy_and_destroy_elements(paquete, free);
+}
+
+void op_leer_memoria(t_list* paquete, int socket_cliente) {
+    // MOCK
+    log_info(logger_memory, "## PID: MOCK - Lectura - Dir. Física: 0 - Tamaño: 0");
+    int ok = 1;
+    t_paquete* resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    agregar_a_paquete(resp, &ok, sizeof(int));
+    enviar_paquete(resp, socket_cliente);
+    eliminar_paquete(resp);
+    
+    list_destroy_and_destroy_elements(paquete, free);
+}
+
+void op_escribir_memoria(t_list* paquete, int socket_cliente) {
+    // MOCK
+    log_info(logger_memory, "## PID: MOCK - Escritura - Dir. Física: 0 - Tamaño: 0");
+    int ok = 1;
+    t_paquete* resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    agregar_a_paquete(resp, &ok, sizeof(int));
+    enviar_paquete(resp, socket_cliente);
+    eliminar_paquete(resp);
+    
+    list_destroy_and_destroy_elements(paquete, free);
+}
