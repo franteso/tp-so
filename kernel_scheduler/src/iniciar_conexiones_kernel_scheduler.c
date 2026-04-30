@@ -21,6 +21,7 @@ void* atender_cliente_scheduler(void* arg) {
     return NULL;
 }
 
+
 void inicializar_gestor(char* path_config)
  {
 
