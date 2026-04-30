@@ -2,8 +2,9 @@
 #include <stdio.h>
 
 #include "swap_gestor.h"
-#include "conexiones.h"
+#include "iniciar_conexiones_swap.h"
 #include "utils.h"
+
 
 // VARIABLES GLOBALES
 t_log* logger_swap;
@@ -11,22 +12,6 @@ t_config* config_swap;
 
 char* ip_memoria;
 char* puerto_memoria;
-
-// INICIALIZAMOS EL GESTOR
-void inicializar_gestor(char* path_config) {
-
-    config_swap = config_create(path_config);
-    if (config_swap == NULL) {
-        log_error(logger_swap, "No se encontró el archivo swap.config");
-        exit(EXIT_FAILURE); 
-    }
-
-    ip_memoria     = config_get_string_value(config_swap, "IP_MEMORIA");
-    puerto_memoria = config_get_string_value(config_swap, "PUERTO_MEMORIA");
-
-    log_info(logger_swap, "Configuración cargada correctamente.");
-}
-
 
 int main(int argc, char* argv[]) {
     logger_swap = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);

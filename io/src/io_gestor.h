@@ -7,11 +7,10 @@
 extern t_log*    logger_io;
 extern t_config* config;
 
-// RED
+
 extern char* ip_scheduler;
 extern char* puerto_scheduler;
 
-// OPERACIÓN
 extern char* tipo_io;
 extern char* log_level;
 

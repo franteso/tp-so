@@ -1,11 +1,17 @@
 #include "./utils.h"
-#include "conexion.h"
+#include "iniciar_conexiones_kernel_memory.h"
 #include "memory_gestor.h"
-
 
 t_log* logger_memory;
 t_config* memory_config;
 
+char* puerto_escucha;
+char* log_level;
+int segment_max_size;
+char* allocation_strategy;
+int instruction_delay;
+int compaction_delay;
+char* scripts_basepath;
 
 int main(int argc, char* argv[]) 
 {
@@ -14,13 +20,13 @@ int main(int argc, char* argv[])
 
     if (argc < 2) {
         log_error(logger_memory, "Error: Falta indicar el path del archivo de configuracion.\n");
-        printf("Uso: %s [Archivo Config]\n", argv[0]); //log
+        printf("Uso: %s [Archivo Config]\n", argv[0]); 
         return EXIT_FAILURE;
     }
     char* path_config = argv[1];
     inicializar_gestor(path_config);
 
-    iniciar_servidor_modulo(PUERTO_ESCUCHA, logger_memory, "Kernel Memory", atender_cliente_memoria);
+    iniciar_servidor_modulo(puerto_escucha, logger_memory, "Kernel Memory", atender_cliente_memoria);
     
     return 0;
 }

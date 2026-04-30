@@ -4,7 +4,6 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
-
 // VARIABLES GLOBALES 
 
 extern t_log* logger_scheduler;

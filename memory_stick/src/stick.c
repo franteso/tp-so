@@ -1,33 +1,16 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <pthread.h>
-
 #include "memorystick_gestor.h"
-#include "conexiones.h"
+#include "iniciar_conexiones_memory_stick.h"
 #include "utils.h"
 
-// VARIABLES GLOBALES
+
 t_log* logger_stick;
 t_config* config_stick;
 char* puerto_escucha;
 char* ip_memoria;     
 char* puerto_memoria;
-
-// INICIALIZAMOS EL GESTOR
-void inicializar_gestor(char* path_config) {
-
-    config_stick = config_create(path_config);
-    if (config_stick == NULL) {
-        log_error(logger_stick, "No se encontró el archivo memory_stick.config");
-        exit(EXIT_FAILURE); 
-    }
-
-    puerto_escucha = config_get_string_value(config_stick, "PUERTO_ESCUCHA");
-    ip_memoria     = config_get_string_value(config_stick, "IP_MEMORIA");     
-    puerto_memoria = config_get_string_value(config_stick, "PUERTO_MEMORIA"); 
-
-    log_info(logger_stick, "Configuración cargada correctamente.");
-}
 
 
 int main(int argc, char* argv[]) {

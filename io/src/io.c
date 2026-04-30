@@ -1,7 +1,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "io_gestor.h"
-#include "conexiones.h"
+#include "iniciar_conexiones_io.h"
+#include "io_operaciones.h"
 #include "utils.h"
 
 // VARIABLES GLOBALES
@@ -12,6 +13,7 @@ char* ip_scheduler;
 char* puerto_scheduler;
 char* tipo_io;
 char* log_level;
+
 
 int main(int argc, char* argv[]) 
 {

@@ -3,8 +3,9 @@
 #include <pthread.h>
 
 #include "scheduler_gestor.h"
-#include "conexiones.h"
+#include "iniciar_conexiones_kernel_scheduler.h"
 #include "utils.h"
+
 
 
 // DEFINICIÓN DE VARIABLES GLOBALES

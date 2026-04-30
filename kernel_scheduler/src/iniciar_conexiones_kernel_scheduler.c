@@ -1,4 +1,4 @@
-#include "conexiones.h"
+#include "iniciar_conexiones_kernel_scheduler.h"
 #include "scheduler_gestor.h"      
 #include "utils.h" 
 

@@ -198,7 +198,6 @@ void recibir_mensaje(int socket_cliente)
 {
     int size;
     void* buffer = recibir_buffer(&size, socket_cliente);
-    // Impresión opcional, el módulo que lo use puede manejarlo
     free(buffer);
 }
 

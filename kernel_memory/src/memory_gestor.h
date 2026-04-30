@@ -14,15 +14,14 @@ extern t_log* logger_memory;
 extern t_config* memory_config;
 
 // --- VARIABLES DE CONFIGURACIÓN ---
-extern char* PUERTO_ESCUCHA;
-extern char* LOG_LEVEL;
-extern int SEGMENT_MAX_SIZE;
-extern char* ALLOCATION_STRATEGY;
-extern int INSTRUCTION_DELAY;
-extern int COMPACTION_DELAY;
-extern char* SCRIPTS_BASEPATH;
+extern char* puerto_escucha;
+extern char* log_level;
+extern int segment_max_size;
+extern char* allocation_strategy;
+extern int instruction_delay;
+extern int compaction_delay;
+extern char* scripts_basepath;
 
-void* atender_cliente_memoria(void* arg);
-void inicializar_gestor(char* path_config);
+
 
 #endif
