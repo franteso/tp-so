@@ -1,6 +1,7 @@
 #include "iniciar_conexiones_kernel_scheduler.h"
 #include "scheduler_gestor.h"      
 #include "utils.h" 
+
 #include <stdlib.h>
 
 void* atender_cliente_scheduler(void* arg) {
