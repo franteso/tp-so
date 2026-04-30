@@ -26,7 +26,7 @@ int main(int argc, char* argv[])
 
     if (argc < 2) {
         log_error(logger_memory, "Error: Falta indicar el path del archivo de configuracion.\n");
-        printf("Uso: %s [Archivo Config]\n", argv[0]); 
+        log_info(logger_memory,"Uso: %s [Archivo Config]\n", argv[0]); 
         return EXIT_FAILURE;
     }
     char* path_config = argv[1];
