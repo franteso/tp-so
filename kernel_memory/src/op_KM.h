@@ -1,5 +1,5 @@
-#ifndef OPERACIONES_KM_H_
-#define OPERACIONES_KM_H_
+#ifndef OP_KM_H_
+#define OP_KM_H_
 
 #include "memory_gestor.h"
 

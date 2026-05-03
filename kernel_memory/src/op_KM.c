@@ -1,4 +1,4 @@
-#include "operaciones_KM.h"
+#include "op_KM.h"
 
 void op_crear_proceso(t_list* paquete, int socket_cliente) {
     int pid = *(int*)list_get(paquete, 0);
@@ -6,7 +6,6 @@ void op_crear_proceso(t_list* paquete, int socket_cliente) {
     
     log_info(logger_memory, "## PID: %d - Proceso Creado. Path: %s", pid, path);
     
-    // Parsear archivo de instrucciones
     char full_path[512];
     snprintf(full_path, sizeof(full_path), "%s/%s", scripts_basepath, path);
     
@@ -40,14 +39,12 @@ void op_crear_proceso(t_list* paquete, int socket_cliente) {
         pthread_mutex_unlock(&mutex_procesos);
     }
 
-    // MOCK: Enviar OK
     int ok = 1;
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
     agregar_a_paquete(resp, &ok, sizeof(int));
     enviar_paquete(resp, socket_cliente);
     eliminar_paquete(resp);
-    
     list_destroy_and_destroy_elements(paquete, free);
 }
 
@@ -57,18 +54,26 @@ void op_fetch_instruccion(t_list* paquete, int socket_cliente) {
     
     usleep(instruction_delay * 1000);
     
-    char* inst_mock = "EXIT"; // Default fallback
-    
+    char* inst_mock = "EXIT"; 
+    char* instruc = NULL;
     pthread_mutex_lock(&mutex_procesos);
     char pid_str[10];
     sprintf(pid_str, "%d", pid);
     t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
     
     if (proc != NULL && pc < list_size(proc->instrucciones)) {
-        inst_mock = list_get(proc->instrucciones, pc);
+        instruc = strdup(list_get(proc->instrucciones, pc));//por si alguien llegara a liberar la memoria del proceso antes de que el hilo llegue al send
     }
     pthread_mutex_unlock(&mutex_procesos);
     
+    if(instruc != NULL)
+    {
+        inst_mock = instruc;
+    }
+    else
+    {
+        log_error(logger_memory, "## PID: %d - No se encontro la instrucción en la posicion %d", pid, pc);
+    }    
     log_info(logger_memory, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, inst_mock);
     
     t_paquete* resp = crear_paquete();
@@ -78,6 +83,7 @@ void op_fetch_instruccion(t_list* paquete, int socket_cliente) {
     eliminar_paquete(resp);
     
     list_destroy_and_destroy_elements(paquete, free);
+    free(instruc);
 }
 
 void op_leer_memoria(t_list* paquete, int socket_cliente) {
@@ -89,7 +95,6 @@ void op_leer_memoria(t_list* paquete, int socket_cliente) {
     agregar_a_paquete(resp, &ok, sizeof(int));
     enviar_paquete(resp, socket_cliente);
     eliminar_paquete(resp);
-    
     list_destroy_and_destroy_elements(paquete, free);
 }
 
@@ -102,6 +107,5 @@ void op_escribir_memoria(t_list* paquete, int socket_cliente) {
     agregar_a_paquete(resp, &ok, sizeof(int));
     enviar_paquete(resp, socket_cliente);
     eliminar_paquete(resp);
-    
     list_destroy_and_destroy_elements(paquete, free);
 }
