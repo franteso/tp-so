@@ -1,0 +1,11 @@
+#ifndef OP_KM_H_
+#define OP_KM_H_
+
+#include "memory_gestor.h"
+
+void op_crear_proceso(t_list* paquete, int socket_cliente);
+void op_fetch_instruccion(t_list* paquete, int socket_cliente);
+void op_leer_memoria(t_list* paquete, int socket_cliente);
+void op_escribir_memoria(t_list* paquete, int socket_cliente);
+
+#endif

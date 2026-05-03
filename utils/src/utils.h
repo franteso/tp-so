@@ -11,6 +11,7 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
+#include "pcb.h"
 
 typedef enum {
     // ── Transporte genérico ──────────────────
@@ -42,6 +43,10 @@ typedef enum {
 
     // ── Scheduler → Kernel Memory ───────────
     CREAR_PROCESO,          // Scheduler pide crear contexto para nuevo PID
+    CREAR_SEGMENTO,         // Crear segmento
+    ELIMINAR_SEGMENTO,      // Eliminar segmento
+    LEER_MEMORIA,           // Leer de memoria
+    ESCRIBIR_MEMORIA,       // Escribir en memoria
 
 } op_code;
 typedef struct {

@@ -1,5 +1,5 @@
-#include "memory_gestor.h"
 #include "iniciar_conexiones_kernel_memory.h"
+#include "operaciones_KM.h"
 
 void inicializar_gestor(char* path_config) {
     memory_config = config_create(path_config);
@@ -16,16 +16,49 @@ void inicializar_gestor(char* path_config) {
     compaction_delay    = config_get_int_value(memory_config, "COMPACTION_DELAY");
     scripts_basepath    = config_get_string_value(memory_config, "SCRIPTS_BASEPATH");
 
-    log_info(logger_memory, "Configuración del Kernel Memory cargada correctamente.");
+    log_info(logger_memory, "Configuración del Kernel Memory csocket_clientada correctamente.");
 }
 
-void* atender_cliente_memoria(void* arg) {
+void* atender_cliente_memoria(void* socket_client) {
     // Extraemos el socket y liberamos la memoria que pedimos en el while
-    int socket_cliente = *(int*)arg;
-    free(arg);
+    int socket_cliente = *(int*)socket_client;
+    free(socket_client);
 
     log_info(logger_memory, "Atendiendo a un nuevo cliente en el socket %d", socket_cliente);
+    while (1) {
+        int cod_op = recibir_operacion(socket_cliente);
+        if (cod_op == -1) {
+            log_warning(logger_memory, "Cliente desconectado del socket %d", socket_cliente);
+            break;
+        }
 
+        switch (cod_op) {
+            case CREAR_PROCESO: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                op_crear_proceso(paquete, socket_cliente);
+                break;
+            }
+            case FETCH_INSTRUCCION: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                op_fetch_instruccion(paquete, socket_cliente);
+                break;
+            }
+            case LEER_MEMORIA: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                op_leer_memoria(paquete, socket_cliente);
+                break;
+            }
+            case ESCRIBIR_MEMORIA: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                op_escribir_memoria(paquete, socket_cliente);
+                break;
+            }
+            default:
+                log_warning(logger_memory, "Operacion desconocida en Kernel Memory: %d", cod_op);
+                break;
+        }
+    }
 
+    close(socket_cliente);
     return NULL;
 }
