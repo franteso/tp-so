@@ -33,11 +33,11 @@ typedef struct {
     uint32_t pid;
     t_estado estado;
     t_registros_cpu registros;
-    // (A futuro: path del script, tabla de archivos abiertos, etc.)
+    char* path_script; // Guardamos la ruta del script
 } t_pcb;
 
 // Funciones públicas
-t_pcb* crear_pcb(uint32_t pid);
+t_pcb* crear_pcb(uint32_t pid, char* path_script);
 void destruir_pcb(t_pcb* pcb);
 
 #endif // PCB_H
