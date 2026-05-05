@@ -6,7 +6,7 @@
 #include "iniciar_conexiones_kernel_scheduler.h"
 #include "utils.h"
 
-
+#include "colas_estados.h"
 
 // DEFINICIÓN DE VARIABLES GLOBALES
 
@@ -16,7 +16,6 @@ t_config* config_scheduler;
 char* puerto_escucha;
 char* ip_memoria;
 char* puerto_memoria;
-
 
 int quantum;
 char* planification_algorithm;
@@ -42,6 +41,10 @@ int main(int argc, char* argv[]) {
     char* path_proceso_inicial = argv[2];
     // 1. Cargamos las variables del .config
     inicializar_gestor(path_config);
+
+    // Inicialización
+    log_info(logger_scheduler, "Inicializando estructuras y colas del sistema...");
+    inicializar_colas();
     
     // 2. Actuamos como CLIENTE conectándonos a la Memoria
     int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "Kernel Memory");
@@ -56,6 +59,9 @@ int main(int argc, char* argv[]) {
 
     // 3. Actuamos como SERVIDOR prendiendo el nuestro
     iniciar_servidor_modulo(puerto_escucha, logger_scheduler, "Kernel Scheduler", atender_cliente_scheduler);
+
+    // (Esto se ejecuta si el servidor se apaga de forma controlada)
+    destruir_colas();
 
     return 0;
 }

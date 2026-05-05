@@ -2,6 +2,8 @@
 #include "scheduler_gestor.h"      
 #include "utils.h" 
 
+#include "colas_estados.h"
+
 #include <stdlib.h>
 
 void* atender_cliente_scheduler(void* arg) {
