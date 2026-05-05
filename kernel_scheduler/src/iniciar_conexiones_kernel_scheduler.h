@@ -3,15 +3,13 @@
 
 #include <stdint.h>
 #include <pthread.h>
-
-// Variable global para asignar PIDs autoincrementales
-extern uint32_t generador_pid;
+#include "utils.h" 
 
 // // Inicia el servidor del Scheduler para escuchar a la CPU y a I/O
 void* atender_cliente_scheduler(void* arg);
 void inicializar_gestor(char* path_config);
 
-void inicializar_proceso_inicial(char* path_script);
-void* hilo_planificador_largo_plazo(void* arg);
-
+// Función auxiliar para procesar el bloqueo
+void procesar_bloqueo_io(int socket_cpu, op_code motivo_io);
+void procesar_fin_proceso(int socket_cpu);
 #endif 

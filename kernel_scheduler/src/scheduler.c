@@ -4,6 +4,7 @@
 
 #include "scheduler_gestor.h"
 #include "iniciar_conexiones_kernel_scheduler.h"
+#include "largo_plazo.h"
 #include "utils.h"
 
 #include "colas_estados.h"
@@ -87,6 +88,10 @@ int main(int argc, char* argv[]) {
     // El programa solo llega a esta línea si el servidor principal se rompe o se apaga manualmente
     destruir_colas();
     pthread_mutex_destroy(&mutex_socket_memoria);
+
+    // deberiamos implementar estas funciones?
+    // config_destroy(config_scheduler);
+    // log_destroy(logger_scheduler);
 
     return 0;
 }

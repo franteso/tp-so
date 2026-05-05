@@ -1,14 +1,11 @@
 #include "iniciar_conexiones_kernel_scheduler.h"
 #include "scheduler_gestor.h"      
-#include "utils.h" 
 
 #include "colas_estados.h"
 #include "pcb.h"
 
 #include <stdlib.h>
-
-// (generador de PIDs)
-uint32_t generador_pid = 0;
+#include <string.h>
 
 void* atender_cliente_scheduler(void* arg) {
     int socket_cliente = *(int*)arg;
@@ -17,10 +14,33 @@ void* atender_cliente_scheduler(void* arg) {
     log_info(logger_scheduler, "Atendiendo nuevo cliente en el socket: %d", socket_cliente);
 
     while(1) {
-        // TODO: int cod_op = recibir_operacion(socket_cliente); 
-        // if (cod_op == -1) break; 
-        
-        break; // Borrar cuando se implemente la recepción de mensajes
+        // Nos quedamos esperando que la CPU (o IO) nos mande un código de operación
+        int cod_op = recibir_operacion(socket_cliente);
+
+        if (cod_op == -1) {
+            log_warning(logger_scheduler, "El cliente se ha desconectado (Socket: %d).", socket_cliente);
+            break; // Rompemos el while para que el hilo termine y muera limpiamente
+        }
+
+        switch (cod_op) {
+            case IO_REQUEST_SLEEP:
+            case IO_REQUEST_STDIN:
+            case IO_REQUEST_STDOUT:
+                // ─── RECEPCIÓN DE PETICIÓN I/O ───
+                log_info(logger_scheduler, "Syscall de I/O interceptada (Operación: %d).", cod_op);
+                procesar_bloqueo_io(socket_cliente, cod_op);
+                break;
+
+            case PROCESO_TERMINADO:
+                // (Para la Fase de finalización - Lo dejamos preparado)
+                log_info(logger_scheduler, "La CPU solicita finalizar un proceso.");
+                procesar_fin_proceso(socket_cliente);
+                break;
+
+            default:
+                log_warning(logger_scheduler, "Operación desconocida o no manejada aún: %d", cod_op);
+                break;
+        }
     }
 
     log_info(logger_scheduler, "Finalizando atención del cliente en socket %d", socket_cliente);
@@ -54,66 +74,40 @@ void inicializar_gestor(char* path_config)
     log_info(logger_scheduler, "Algoritmo: %s | Quantum: %d", planification_algorithm, quantum);
 }
 
-void inicializar_proceso_inicial(char* path_script) {
-    // 1. Creamos el PCB (PID 0)
-    t_pcb* pcb_inicial = crear_pcb(generador_pid, path_script);
-    generador_pid++; // El próximo proceso que nazca será el PID 1
+void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
+    // Recibís el paquete y sacás el PID
+    t_list* paquete_cpu = recibir_paquete(socket_cpu);
+    uint32_t pid_recibido;
+    memcpy(&pid_recibido, list_get(paquete_cpu, 0), sizeof(uint32_t));
 
-    log_info(logger_scheduler, "## (%d) Se crea el proceso - Estado: NEW", pcb_inicial->pid);
-    
-    // 2. Lo mandamos a la cola usando tu Wrapper
-    // (Esto automáticamente hace sem_post y avisa al hilo)
-    encolar_en_new(pcb_inicial); 
+    // =================================================================
+    // TODO (Desarrollador B): 
+    // 1. Agarrar el PCB desde tu variable 'pcb_en_ejecucion'
+    // 2. Cambiarle el estado a BLOCK
+    // 3. Imprimir el Log Obligatorio: "PID: X - Estado Anterior: EXEC - Estado Actual: BLOCK"
+    // 4. Llamar a mis funciones encolar_en_block_... según el motivo_io
+    // =================================================================
+
+    list_destroy_and_destroy_elements(paquete_cpu, free);
 }
 
-void* hilo_planificador_largo_plazo(void* arg) {
-    log_info(logger_scheduler, "Planificador de Largo Plazo iniciado.");
-
-    while(1) {
-        // El hilo duerme hasta que el semáforo avise que hay alguien en NEW
-        sem_wait(&sem_procesos_new);
-        
-        // ─── 1. DESENCOLAR EL PCB DE NEW ───
-        t_pcb* pcb_actual = desencolar_de_new();
-        
-        // ─── 2. ARMAR EL PAQUETE CREAR_PROCESO ───
-        t_paquete* paquete = crear_paquete();
-        paquete->codigo_operacion = CREAR_PROCESO; 
-        
-        // Agregamos PID
-        agregar_a_paquete(paquete, &(pcb_actual->pid), sizeof(uint32_t));
-        
-        // Agregamos el Path (con el +1 obligatorio para el caracter nulo '\0')
-        int tamanio_path = strlen(pcb_actual->path_script) + 1;
-        agregar_a_paquete(paquete, pcb_actual->path_script, tamanio_path);
-
-        // ─── 3. SECCIÓN CRÍTICA: COMUNICACIÓN CON MEMORIA ───
-        pthread_mutex_lock(&mutex_socket_memoria); // Cerramos el candado
-        
-        enviar_paquete(paquete, socket_memoria);
-        eliminar_paquete(paquete); // Liberamos la memoria del paquete ya enviado
-        
-        // Nos quedamos esperando la respuesta bloqueante de Kernel Memory
-        int respuesta = recibir_operacion(socket_memoria);
-        
-        pthread_mutex_unlock(&mutex_socket_memoria); // Abrimos el candado rápido
-        // ────────────────────────────────────────────────────
-        
-        // ─── 4. TRANSICIÓN A READY ───
-        if(respuesta == RESPUESTA_OK) { 
-            log_info(logger_scheduler, "Memoria confirmó estructuras para PID %d", pcb_actual->pid);
-            
-            // ¡La magia de la Fase 1! 
-            // Esta función interna cambia el estado a READY, emite el Log obligatorio,
-            // hace el lock de la cola READY, lo inserta, y hace el sem_post para el corto plazo.
-            encolar_en_ready(pcb_actual); 
-            
-        } else {
-            // Si la memoria falla o devuelve otro código, el proceso no puede nacer
-            log_error(logger_scheduler, "Error de Kernel Memory al crear PID %d. Destruyendo...", pcb_actual->pid);
-            destruir_pcb(pcb_actual);
-        }
-    }
+void procesar_fin_proceso(int socket_cpu) {
+    // 1. Recibimos el paquete de la CPU
+    t_list* paquete_cpu = recibir_paquete(socket_cpu);
     
-    return NULL;
+    // 2. Extraemos el PID del proceso que acaba de terminar
+    uint32_t pid_recibido;
+    memcpy(&pid_recibido, list_get(paquete_cpu, 0), sizeof(uint32_t));
+
+    // =================================================================
+    // TODO (Desarrollador B): 
+    // 1. Agarrar el PCB desde tu variable 'pcb_en_ejecucion'
+    // 2. Cambiarle el estado a EXIT
+    // 3. Imprimir Log Obligatorio: "PID: X - Estado Anterior: EXEC - Estado Actual: EXIT"
+    // 4. Llamar a la función destruir_pcb(pcb) del Desarrollador A
+    // 5. Avisar al grado de multiprogramación que hay un espacio libre (si aplica)
+    // =================================================================
+
+    // 3. Limpiamos la memoria del paquete de red
+    list_destroy_and_destroy_elements(paquete_cpu, free);
 }
