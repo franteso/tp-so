@@ -47,6 +47,18 @@ int main(int argc, char* argv[]) {
     log_info(logger_cpu, "CPU iniciada y conectada a todos los módulos.");
 
     while (1) {
+        int operacion = recibir_operacion(socket_kernel)
+
+        if (operacion == -1){
+            log_error (logger_cpu, "El Kernel se desconectó")
+            break;
+        }
+        switch (operacion){
+            case PROCESO_A_EJECUTAR: ejecutar_proceso_en_cpu();
+            break;
+            default log_error(logger_cpu, "Operación desconocida")
+            break;
+        }
         break; // después lo van a sacar
     }
 
