@@ -13,6 +13,9 @@
 t_log* logger_scheduler;
 t_config* config_scheduler;
 
+int socket_memoria;
+pthread_mutex_t mutex_socket_memoria;
+
 char* puerto_escucha;
 char* ip_memoria;
 char* puerto_memoria;
@@ -45,13 +48,16 @@ int main(int argc, char* argv[]) {
     // Inicialización
     log_info(logger_scheduler, "Inicializando estructuras y colas del sistema...");
     inicializar_colas();
+
+    pthread_mutex_init(&mutex_socket_memoria, NULL);
     
     // 2. Actuamos como CLIENTE conectándonos a la Memoria
-    int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "Kernel Memory");
+    socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "Kernel Memory");
 
     if (socket_memoria == -1) {
         log_error(logger_scheduler, "No se pudo conectar a Kernel Memory. Cerrando Scheduler...");
         // Dependiendo de tu diseño, podés hacer un exit o reintentar
+        destruir_colas();
         exit(EXIT_FAILURE);
     }
 
@@ -60,8 +66,9 @@ int main(int argc, char* argv[]) {
     // 3. Actuamos como SERVIDOR prendiendo el nuestro
     iniciar_servidor_modulo(puerto_escucha, logger_scheduler, "Kernel Scheduler", atender_cliente_scheduler);
 
-    // (Esto se ejecuta si el servidor se apaga de forma controlada)
+    // (Esto se ejecuta si el servidor se apaga de forma controlada:
     destruir_colas();
+    pthread_mutex_destroy(&mutex_socket_memoria);
 
     return 0;
 }

@@ -9,6 +9,10 @@
 extern t_log* logger_scheduler;
 extern t_config* config_scheduler;
 
+// RED Y SINCRONIZACIÓN
+extern int socket_memoria;
+extern pthread_mutex_t mutex_socket_memoria;
+
 // VARIABLES GLOBALES DE CONFIGURACIÓN
 
 extern char* puerto_escucha;
