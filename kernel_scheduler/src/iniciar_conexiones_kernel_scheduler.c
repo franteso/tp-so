@@ -3,7 +3,7 @@
 
 #include "colas_estados.h"
 #include "pcb.h"
-
+#include "corto_plazo.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -75,39 +75,52 @@ void inicializar_gestor(char* path_config)
 }
 
 void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
-    // Recibís el paquete y sacás el PID
     t_list* paquete_cpu = recibir_paquete(socket_cpu);
-    uint32_t pid_recibido;
-    memcpy(&pid_recibido, list_get(paquete_cpu, 0), sizeof(uint32_t));
+    // (Extracción del PID...)
 
-    // =================================================================
-    // TODO (Desarrollador B): 
-    // 1. Agarrar el PCB desde tu variable 'pcb_en_ejecucion'
-    // 2. Cambiarle el estado a BLOCK
-    // 3. Imprimir el Log Obligatorio: "PID: X - Estado Anterior: EXEC - Estado Actual: BLOCK"
-    // 4. Llamar a mis funciones encolar_en_block_... según el motivo_io
-    // =================================================================
+    // 1. Agarrar el PCB de esta CPU específica
+    t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu);
+
+    if(pcb_bloqueado != NULL) {
+        // 2 y 3. Cambio de estado y Log (Asumiendo que tenés logger_scheduler disponible)
+        t_estado estado_anterior = pcb_bloqueado->estado;
+        pcb_bloqueado->estado = BLOCK;
+        // log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK", pcb_bloqueado->pid, estado_a_string(estado_anterior));
+
+        // 4. Encolar en la cola de IO que corresponda
+        switch(motivo_io) {
+            case IO_REQUEST_SLEEP:  encolar_en_block_sleep(pcb_bloqueado);  break;
+            case IO_REQUEST_STDIN:  encolar_en_block_stdin(pcb_bloqueado);  break;
+            case IO_REQUEST_STDOUT: encolar_en_block_stdout(pcb_bloqueado); break;
+            default: break;
+        }
+
+        // TODO: Mandar el pedido al módulo IO (Socket IO)
+    }
+
+    // 5. ¡LA CPU QUEDÓ LIBRE! Avisamos al Corto Plazo
+    registrar_cpu_libre(socket_cpu);
 
     list_destroy_and_destroy_elements(paquete_cpu, free);
 }
 
 void procesar_fin_proceso(int socket_cpu) {
-    // 1. Recibimos el paquete de la CPU
     t_list* paquete_cpu = recibir_paquete(socket_cpu);
-    
-    // 2. Extraemos el PID del proceso que acaba de terminar
-    uint32_t pid_recibido;
-    memcpy(&pid_recibido, list_get(paquete_cpu, 0), sizeof(uint32_t));
+    // (Extracción del PID...)
 
-    // =================================================================
-    // TODO (Desarrollador B): 
-    // 1. Agarrar el PCB desde tu variable 'pcb_en_ejecucion'
-    // 2. Cambiarle el estado a EXIT
-    // 3. Imprimir Log Obligatorio: "PID: X - Estado Anterior: EXEC - Estado Actual: EXIT"
-    // 4. Llamar a la función destruir_pcb(pcb) del Desarrollador A
-    // 5. Avisar al grado de multiprogramación que hay un espacio libre (si aplica)
-    // =================================================================
+    t_pcb* pcb_terminado = obtener_pcb_por_socket(socket_cpu);
 
-    // 3. Limpiamos la memoria del paquete de red
+    if(pcb_terminado != NULL) {
+        t_estado estado_anterior = pcb_terminado->estado;
+        pcb_terminado->estado = EXIT;
+        // log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_terminado->pid, estado_a_string(estado_anterior));
+        // log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de SUCCESS", pcb_terminado->pid);
+        
+        destruir_pcb(pcb_terminado);
+    }
+
+    // ¡LA CPU QUEDÓ LIBRE! Avisamos al Corto Plazo
+    registrar_cpu_libre(socket_cpu);
+
     list_destroy_and_destroy_elements(paquete_cpu, free);
 }

@@ -5,6 +5,7 @@
 #include "scheduler_gestor.h"
 #include "iniciar_conexiones_kernel_scheduler.h"
 #include "largo_plazo.h"
+#include "corto_plazo.h"
 #include "utils.h"
 
 #include "colas_estados.h"
@@ -74,6 +75,12 @@ int main(int argc, char* argv[]) {
     pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, NULL);
     pthread_detach(hilo_largo_plazo); // Se desprende para correr en segundo plano
     
+    
+    inicializar_corto_plazo();
+    pthread_t hilo_corto_plazo;
+    pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, NULL);
+    pthread_detach(hilo_corto_plazo);
+
     // 3.2 Creamos el PID 0. Esto lo mete en NEW y "despierta" automáticamente al hilo anterior
     inicializar_proceso_inicial(path_proceso_inicial);
 
