@@ -30,7 +30,30 @@ void* atender_cliente_scheduler(void* arg) {
                 log_info(logger_scheduler, "Syscall de I/O interceptada (Operación: %d).", cod_op);
                 procesar_bloqueo_io(socket_cliente, cod_op);
                 break;
+            case MUTEX_LOCK: {
+                // Suponiendo que la CPU manda el nombre del recurso como un string en el paquete
+                t_list* paquete = recibir_paquete(socket_cliente);
+                char* recurso_pedido = string_duplicate(list_get(paquete, 0));
+                
+                log_info(logger_scheduler, "Interceptada syscall MUTEX_LOCK para: %s", recurso_pedido);
+                lock_recurso(recurso_pedido, socket_cliente);
+                
+                free(recurso_pedido);
+                list_destroy_and_destroy_elements(paquete, free);
+                break;
+            }
 
+            case MUTEX_UNLOCK: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                char* recurso_liberar = string_duplicate(list_get(paquete, 0));
+                
+                log_info(logger_scheduler, "Interceptada syscall MUTEX_UNLOCK para: %s", recurso_liberar);
+                unlock_recurso(recurso_liberar, socket_cliente);
+                
+                free(recurso_liberar);
+                list_destroy_and_destroy_elements(paquete, free);
+                break;
+            }
             case PROCESO_TERMINADO:
                 // (Para la Fase de finalización - Lo dejamos preparado)
                 log_info(logger_scheduler, "La CPU solicita finalizar un proceso.");

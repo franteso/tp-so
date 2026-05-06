@@ -32,7 +32,8 @@ typedef enum {
     PROCESO_TERMINADO,      // EXIT
     PROCESO_BLOQUEADO,      // Syscall bloqueante (IO, MUTEX_LOCK)
     PROCESO_DESALOJADO,     // CPU confirmó que devuelve el proceso
-
+    MUTEX_LOCK,             // <--- AGREGAR ESTE
+    MUTEX_UNLOCK,
     // ── CPU → Kernel Memory ─────────────────
     FETCH_INSTRUCCION,      // CPU pide instrucción por PC
 

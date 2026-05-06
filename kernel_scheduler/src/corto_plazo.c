@@ -15,6 +15,44 @@ pthread_mutex_t mutex_cpus_libres;
 t_dictionary* cpus_ocupadas;
 pthread_mutex_t mutex_cpus_ocupadas;
 
+// Estructura para pasarle los datos al hilo cronómetro
+typedef struct {
+    int socket_cpu;
+    uint32_t pid_esperado;
+} t_args_timer;
+
+void* cronometro_quantum(void* arg) {
+    t_args_timer* args = (t_args_timer*) arg;
+    
+    // Dormimos el hilo por el tiempo del quantum (usleep usa microsegundos, así que multiplicamos por 1000 si tu quantum está en milisegundos)
+    // Asumimos que rr_quantum es una variable global leída de la config
+    usleep(rr_quantum * 1000); 
+
+    // Al despertar, verificamos si el proceso SIGUE en esa CPU. 
+    // (Podría haber terminado o bloqueado por IO antes de que termine el quantum)
+    char* key = string_itoa(args->socket_cpu);
+    
+    pthread_mutex_lock(&mutex_cpus_ocupadas);
+    t_pcb* pcb_actual = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+    pthread_mutex_unlock(&mutex_cpus_ocupadas);
+    
+    free(key);
+
+    // Si hay un proceso ahí y es el MISMO proceso que mandamos a ejecutar, lo interrumpimos
+    if (pcb_actual != NULL && pcb_actual->pid == args->pid_esperado) {
+        log_info(logger_scheduler, "Fin de quantum para PID: %d. Enviando interrupción...", args->pid_esperado);
+        
+        t_paquete* paquete_interrupcion = crear_paquete();
+        paquete_interrupcion->codigo_operacion = INTERRUPCION_QUANTUM; // Usando el de tu utils.h
+        
+        enviar_paquete(paquete_interrupcion, args->socket_cpu);
+        eliminar_paquete(paquete_interrupcion);
+    }
+
+    free(args);
+    return NULL;
+}
+
 void inicializar_corto_plazo() {
     cpus_libres = queue_create();
     sem_init(&sem_cpus_libres, 0, 0);
@@ -85,21 +123,25 @@ void* hilo_planificador_corto_plazo(void* arg) {
         pthread_mutex_unlock(&mutex_cpus_ocupadas);
         free(key);
 
-        // 6. ENVIAMOS EL CONTEXTO A LA CPU
-        // TODO: Crear paquete de DISPATCH, serializar el t_pcb y hacer enviar_paquete(paquete, socket_cpu);
-        // 6. ENVIAMOS EL PID A LA CPU (DISPATCH)
         t_paquete* paquete_dispatch = crear_paquete();
-        
-        // Asegurate de que DISPATCH_PROCESO exista en tu enum de op_code (en utils.h o donde lo tengan)
         paquete_dispatch->codigo_operacion = DESPACHAR_PROCESO; 
-        
         agregar_a_paquete(paquete_dispatch, &(pcb_a_ejecutar->pid), sizeof(uint32_t));
         
-        // Enviamos al socket de la CPU que acabamos de sacar de la cola de libres
         enviar_paquete(paquete_dispatch, socket_cpu);
         eliminar_paquete(paquete_dispatch);
         
         log_info(logger_scheduler, "PID: %d enviado a ejecutar en socket CPU: %d", pcb_a_ejecutar->pid, socket_cpu);
+
+        // 7. INICIO DE QUANTUM (SOLO SI ES ROUND ROBIN)
+        if (strcmp(planification_algorithm, "RR") == 0) {
+            t_args_timer* args_timer = malloc(sizeof(t_args_timer));
+            args_timer->socket_cpu = socket_cpu;
+            args_timer->pid_esperado = pcb_a_ejecutar->pid;
+
+            pthread_t hilo_timer;
+            pthread_create(&hilo_timer, NULL, cronometro_quantum, args_timer);
+            pthread_detach(hilo_timer); // Se desprende para no bloquear al dispatcher
+        }
     }
     return NULL;
 }

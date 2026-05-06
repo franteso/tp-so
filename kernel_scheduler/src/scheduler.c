@@ -53,6 +53,10 @@ int main(int argc, char* argv[]) {
     log_info(logger_scheduler, "Inicializando estructuras y colas del sistema...");
     inicializar_colas();
 
+    inicializar_gestor_recursos();
+    // (Opcional: Si querés dejar un recurso creado por defecto para probar)
+    // crear_recurso("IMPRESORA");
+    
     // 1.3 Preparamos el candado de red para no chocar al hablar con la Memoria
     pthread_mutex_init(&mutex_socket_memoria, NULL);
     

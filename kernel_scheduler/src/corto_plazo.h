@@ -8,6 +8,8 @@
 #include <semaphore.h>
 #include "pcb.h"
 
+extern t_dictionary* cpus_ocupadas;
+extern pthread_mutex_t mutex_cpus_ocupadas;
 // Inicializa las estructuras del corto plazo (diccionario y cola de cpus)
 void inicializar_corto_plazo();
 
