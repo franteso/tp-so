@@ -6,7 +6,9 @@
 #include "iniciar_conexiones_kernel_scheduler.h"
 #include "largo_plazo.h"
 #include "corto_plazo.h"
+#include "recursos.h"
 #include "utils.h"
+
 
 #include "colas_estados.h"
 
@@ -97,12 +99,25 @@ int main(int argc, char* argv[]) {
 
     // ─── FASE 5: APAGADO CONTROLADO ───
     // El programa solo llega a esta línea si el servidor principal se rompe o se apaga manualmente
-    destruir_colas();
+    log_info(logger_scheduler, "Iniciando apagado controlado del Kernel Scheduler...");
+    
+    // 1. Destruimos las colas de los estados (tu función de colas_estados.c)
+    destruir_colas(); 
+    
+    // 2. Destruimos el gestor de recursos (la función que armamos recién en recursos.c)
+    liberar_gestor_recursos(); 
+    
+    // 3. Destruimos los candados globales
     pthread_mutex_destroy(&mutex_socket_memoria);
+    
+    // 4. Liberamos la memoria de la configuración (Súper importante para evitar leaks)
+    config_destroy(config_scheduler); 
+    
+    // 5. Destruimos el logger al final de todo (para que pueda loguear todo lo anterior)
+    log_info(logger_scheduler, "Apagado finalizado. ¡Adiós!");
+    log_destroy(logger_scheduler);
 
-    // deberiamos implementar estas funciones?
-    // config_destroy(config_scheduler);
-    // log_destroy(logger_scheduler);
+    // return EXIT_SUCCESS; // Mejor usar EXIT_SUCCESS que 0, queda más profesional
 
     return 0;
 }

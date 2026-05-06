@@ -2,10 +2,9 @@
 #include "colas_estados.h"
 #include "utils.h"             // <--- ACÁ ESTÁN LAS FUNCIONES DE PAQUETES
 #include "scheduler_gestor.h"   // <--- ACÁ ESTÁ EL LOGGER Y LAS VARIABLES GLOBALES
-// NOTA: Acá tenés que incluir el archivo donde estén definidos 
-// logger_scheduler y planification_algorithm globales (ej: "scheduler_gestor.h" o el nombre que le hayan puesto)
 #include <commons/string.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 // --- ESTRUCTURAS DE MULTIPROCESAMIENTO ---
 t_queue* cpus_libres;
@@ -89,7 +88,7 @@ t_pcb* obtener_pcb_por_socket(int socket_cpu) {
 // --- PLANIFICADOR DE CORTO PLAZO (DISPATCHER) ---
 
 void* hilo_planificador_corto_plazo(void* arg) {
-    // log_info(logger_scheduler, "Planificador de Corto Plazo iniciado.");
+    log_info(logger_scheduler, "Planificador de Corto Plazo iniciado.");
 
     while(1) {
         // 1. ESPERAMOS QUE HAYA PROCESOS Y CPUS DISPONIBLES
@@ -114,7 +113,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
         pcb_a_ejecutar->estado = EXEC;
         
         // Log Obligatorio
-        // log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXEC", pcb_a_ejecutar->pid, estado_a_string(estado_anterior));
+        log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXEC", pcb_a_ejecutar->pid, estado_a_string(estado_anterior));
 
         // 5. REGISTRAMOS LA CPU COMO OCUPADA
         char* key = string_itoa(socket_cpu);

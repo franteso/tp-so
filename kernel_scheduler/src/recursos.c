@@ -118,3 +118,20 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
     enviar_paquete(ok, socket_cpu);
     eliminar_paquete(ok);
 }
+
+void destruir_recurso(void* elemento) {
+    t_recurso* recurso = (t_recurso*) elemento;
+    queue_destroy(recurso->cola_bloqueados); // Destruimos la cola interna
+    pthread_mutex_destroy(&(recurso->mutex_interno)); // Destruimos su candado
+    free(recurso); // Liberamos la estructura
+}
+
+
+void liberar_gestor_recursos() {
+    pthread_mutex_destroy(&mutex_tabla_recursos);
+    
+    // Le pasamos el nombre de la función auxiliar que creamos arriba
+    dictionary_destroy_and_destroy_elements(tabla_recursos, destruir_recurso);
+    
+    log_info(logger_scheduler, "Gestor de recursos destruido correctamente.");
+}

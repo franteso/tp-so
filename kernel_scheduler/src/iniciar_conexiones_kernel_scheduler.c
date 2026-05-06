@@ -4,6 +4,8 @@
 #include "colas_estados.h"
 #include "pcb.h"
 #include "corto_plazo.h"
+#include <commons/string.h>
+#include "recursos.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -108,7 +110,7 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         // 2 y 3. Cambio de estado y Log (Asumiendo que tenés logger_scheduler disponible)
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
-        // log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK", pcb_bloqueado->pid, estado_a_string(estado_anterior));
+        log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK", pcb_bloqueado->pid, estado_a_string(estado_anterior));
 
         // 4. Encolar en la cola de IO que corresponda
         switch(motivo_io) {
@@ -136,8 +138,8 @@ void procesar_fin_proceso(int socket_cpu) {
     if(pcb_terminado != NULL) {
         t_estado estado_anterior = pcb_terminado->estado;
         pcb_terminado->estado = EXIT;
-        // log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_terminado->pid, estado_a_string(estado_anterior));
-        // log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de SUCCESS", pcb_terminado->pid);
+         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_terminado->pid, estado_a_string(estado_anterior));
+        log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de SUCCESS", pcb_terminado->pid);
         
         destruir_pcb(pcb_terminado);
     }
