@@ -9,7 +9,6 @@
 #include "recursos.h"
 #include "utils.h"
 
-
 #include "colas_estados.h"
 
 // DEFINICIÓN DE VARIABLES GLOBALES

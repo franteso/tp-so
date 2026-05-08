@@ -1,5 +1,6 @@
 #include "colas_estados.h"
-#include "scheduler_gestor.h" // <-- Traemos tu logger_scheduler global
+#include "scheduler_gestor.h"
+#include "manejo_pcb.h"
 #include <stdlib.h>
 
 t_queue* cola_new;
@@ -51,8 +52,6 @@ void inicializar_colas() {
 
     sem_init(&sem_procesos_new, 0, 0);
     sem_init(&sem_procesos_ready, 0, 0);
-    
-    // Ya no hacemos log_create() aquí porque lo hace el main()
 }
 
 // --- WRAPPERS PARA NEW ---

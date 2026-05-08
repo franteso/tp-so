@@ -1,7 +1,7 @@
 #include "largo_plazo.h"
 #include "scheduler_gestor.h"
 #include "colas_estados.h"
-#include "pcb.h"
+#include "manejo_pcb.h"
 #include "utils.h"
 #include <string.h>
 

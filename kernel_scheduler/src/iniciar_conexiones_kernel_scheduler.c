@@ -2,10 +2,11 @@
 #include "scheduler_gestor.h"      
 
 #include "colas_estados.h"
-#include "pcb.h"
+#include "manejo_pcb.h"
 #include "corto_plazo.h"
-#include <commons/string.h>
 #include "recursos.h"
+#include "utils.h"
+#include <commons/string.h>
 #include <stdlib.h>
 #include <string.h>
 

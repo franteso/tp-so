@@ -1,7 +1,7 @@
 #include "corto_plazo.h"
 #include "colas_estados.h"
-#include "utils.h"             // <--- ACÁ ESTÁN LAS FUNCIONES DE PAQUETES
-#include "scheduler_gestor.h"   // <--- ACÁ ESTÁ EL LOGGER Y LAS VARIABLES GLOBALES
+#include "utils.h"
+#include "scheduler_gestor.h"
 #include <commons/string.h>
 #include <stdlib.h>
 #include <unistd.h>
