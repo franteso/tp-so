@@ -32,6 +32,8 @@ typedef enum {
     // ── Kernel Memory → CPU ─────────────────
     RESPUESTA_INSTRUCCION,  // KM devuelve la instrucción como string
     RESPUESTA_OK,           // ACK genérico (mock de lecturas/escrituras)
+    OBTENER_CONTEXTO,       // Obtiene el contexto de ejecucion de la memoria
+    RESPUESTA_CONTEXTO,     // La memoria devuelve el contexto
 
     // ── Scheduler → Kernel Memory ───────────
     CREAR_PROCESO,          // Scheduler pide crear contexto para nuevo PID
