@@ -50,6 +50,7 @@ typedef enum {
     ESCRIBIR_MEMORIA,       // Escribir en memoria
 
 } op_code;
+
 typedef struct {
     int size;
     void* stream;

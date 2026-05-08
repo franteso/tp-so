@@ -4,6 +4,14 @@
 #include <stdint.h>
 #include <commons/collections/list.h>
 
+typedef enum {
+    NEW, 
+    READY, 
+    EXEC, 
+    BLOCK, 
+    EXIT
+} t_estado;
+
 // Registros de la CPU
 typedef struct {
     uint32_t PC;                 //Program Counter, indica la próxima instrucción a ejecutar
@@ -12,6 +20,14 @@ typedef struct {
     uint32_t SI;                 //contiene la dirección lógica origen
     uint32_t DI;                 //contiene la dirección lógica destino
 } t_registro;
+
+// Process Control Block (PCB)
+typedef struct {
+    uint32_t pid;
+    t_estado estado;
+    t_registro registros;
+    char* path_script; // Guardamos la ruta del script
+} t_pcb;
 
 // Entrada de tabla de segmentos (para más adelante)
 typedef struct {
@@ -26,5 +42,6 @@ typedef struct {
     t_registro registros;
     t_list* tabla_segmentos; 
 } t_contexto_ejecucion;
+
 
 #endif
