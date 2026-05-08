@@ -1,5 +1,5 @@
 #include "iniciar_conexiones_kernel_memory.h"
-#include "operaciones_KM.h"
+#include "op_KM.h"
 
 void inicializar_gestor(char* path_config) {
     memory_config = config_create(path_config);
