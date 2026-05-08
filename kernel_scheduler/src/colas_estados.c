@@ -64,7 +64,6 @@ void encolar_en_new(t_pcb* pcb) {
     queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mutex_cola_new);
     
-    // Usamos TU logger global
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
              pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado));
 
@@ -121,17 +120,12 @@ void destruir_colas() {
     queue_destroy_and_destroy_elements(cola_block_sleep, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_block_stdin, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_block_stdout, (void*)destruir_pcb);
-    
-    // Ya no hacemos log_destroy() aquí porque lo hace el main() al cerrar todo
 }
 
 void encolar_en_block_sleep(t_pcb* pcb) {
     pthread_mutex_lock(&mutex_block_sleep);
     queue_push(cola_block_sleep, pcb);
     pthread_mutex_unlock(&mutex_block_sleep);
-    
-    // (Nota para Dev B: Si el hilo de IO necesita un sem_post para despertar, 
-    // lo puede agregar acá mismo en el futuro).
 }
 
 void encolar_en_block_stdin(t_pcb* pcb) {

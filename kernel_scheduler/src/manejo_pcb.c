@@ -11,21 +11,8 @@ t_pcb* crear_pcb(uint32_t pid, char* path_script) {
     nuevo_pcb->estado = NEW;
     nuevo_pcb->path_script = string_duplicate(path_script);
     
-    // Inicializamos todos los registros de la CPU en 0
-    nuevo_pcb->registros.PC = 0;
-    
-    nuevo_pcb->registros.AX = 0;
-    nuevo_pcb->registros.BX = 0;
-    nuevo_pcb->registros.CX = 0;
-    nuevo_pcb->registros.DX = 0;
-    
-    nuevo_pcb->registros.EAX = 0;
-    nuevo_pcb->registros.EBX = 0;
-    nuevo_pcb->registros.ECX = 0;
-    nuevo_pcb->registros.EDX = 0;
-    
-    nuevo_pcb->registros.SI = 0;
-    nuevo_pcb->registros.DI = 0;
+    // Inicializamos todos los registros de la CPU en 0 (memset toma todos los registros y lo hace de una)
+    memset(&(nuevo_pcb->registros), 0, sizeof(t_registro));
     
     return nuevo_pcb;
 }

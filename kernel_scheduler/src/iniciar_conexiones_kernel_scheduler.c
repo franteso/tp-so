@@ -17,24 +17,21 @@ void* atender_cliente_scheduler(void* arg) {
     log_info(logger_scheduler, "Atendiendo nuevo cliente en el socket: %d", socket_cliente);
 
     while(1) {
-        // Nos quedamos esperando que la CPU (o IO) nos mande un código de operación
         int cod_op = recibir_operacion(socket_cliente);
 
         if (cod_op == -1) {
             log_warning(logger_scheduler, "El cliente se ha desconectado (Socket: %d).", socket_cliente);
-            break; // Rompemos el while para que el hilo termine y muera limpiamente
+            break;
         }
 
         switch (cod_op) {
             case IO_REQUEST_SLEEP:
             case IO_REQUEST_STDIN:
             case IO_REQUEST_STDOUT:
-                // ─── RECEPCIÓN DE PETICIÓN I/O ───
                 log_info(logger_scheduler, "Syscall de I/O interceptada (Operación: %d).", cod_op);
                 procesar_bloqueo_io(socket_cliente, cod_op);
                 break;
             case MUTEX_LOCK: {
-                // Suponiendo que la CPU manda el nombre del recurso como un string en el paquete
                 t_list* paquete = recibir_paquete(socket_cliente);
                 char* recurso_pedido = string_duplicate(list_get(paquete, 0));
                 
@@ -58,11 +55,29 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             case PROCESO_TERMINADO:
-                // (Para la Fase de finalización - Lo dejamos preparado)
                 log_info(logger_scheduler, "La CPU solicita finalizar un proceso.");
                 procesar_fin_proceso(socket_cliente);
                 break;
-
+            case PROCESO_DESALOJADO: {
+                t_list* paquete_cpu = recibir_paquete(socket_cliente);
+    
+                // 1. Sacamos al proceso de la CPU
+                t_pcb* pcb_desalojado = obtener_pcb_por_socket(socket_cliente);
+    
+                if(pcb_desalojado != NULL) {
+                    log_info(logger_scheduler, "PID: %d desalojado por fin de Quantum", pcb_desalojado->pid);
+        
+                    // 2. IMPORTANTE: Guardar el contexto (Registros) que devuelve la CPU en pcb_desalojado->registros
+                    // (Deberían extraerlo del paquete_cpu)
+        
+                    // 3. Volver a meter a la cola de READY (al final, como indica RR)
+                    encolar_en_ready(pcb_desalojado); 
+                }
+                // 4. Liberar la CPU para que el Dispatcher mande el siguiente
+                registrar_cpu_libre(socket_cliente);
+                list_destroy_and_destroy_elements(paquete_cpu, free);
+                break;
+            }
             default:
                 log_warning(logger_scheduler, "Operación desconocida o no manejada aún: %d", cod_op);
                 break;
@@ -102,18 +117,18 @@ void inicializar_gestor(char* path_config)
 
 void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
     t_list* paquete_cpu = recibir_paquete(socket_cpu);
-    // (Extracción del PID...)
+    // extrae el PID
 
-    // 1. Agarrar el PCB de esta CPU específica
+    // agarrar el PCB de esta CPU específica
     t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu);
 
     if(pcb_bloqueado != NULL) {
-        // 2 y 3. Cambio de estado y Log (Asumiendo que tenés logger_scheduler disponible)
+        // cambio de estado 
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK", pcb_bloqueado->pid, estado_a_string(estado_anterior));
 
-        // 4. Encolar en la cola de IO que corresponda
+        // encolar en la cola de IO que corresponda
         switch(motivo_io) {
             case IO_REQUEST_SLEEP:  encolar_en_block_sleep(pcb_bloqueado);  break;
             case IO_REQUEST_STDIN:  encolar_en_block_stdin(pcb_bloqueado);  break;
@@ -124,7 +139,7 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         // TODO: Mandar el pedido al módulo IO (Socket IO)
     }
 
-    // 5. ¡LA CPU QUEDÓ LIBRE! Avisamos al Corto Plazo
+    // cpu queda libre, se avisa al corto plazo
     registrar_cpu_libre(socket_cpu);
 
     list_destroy_and_destroy_elements(paquete_cpu, free);
@@ -145,7 +160,7 @@ void procesar_fin_proceso(int socket_cpu) {
         destruir_pcb(pcb_terminado);
     }
 
-    // ¡LA CPU QUEDÓ LIBRE! Avisamos al Corto Plazo
+    // cpu queda libre, se avisa al corto plazo
     registrar_cpu_libre(socket_cpu);
 
     list_destroy_and_destroy_elements(paquete_cpu, free);

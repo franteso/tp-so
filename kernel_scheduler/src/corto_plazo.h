@@ -13,7 +13,7 @@ extern pthread_mutex_t mutex_cpus_ocupadas;
 // Inicializa las estructuras del corto plazo (diccionario y cola de cpus)
 void inicializar_corto_plazo();
 
-// El hilo principal que va a estar corriendo el dispatcher
+// hilo principal que va a estar corriendo el dispatcher
 void* hilo_planificador_corto_plazo(void* arg);
 
 // Funciones para que "iniciar_conexiones" nos avise del estado de las CPUs

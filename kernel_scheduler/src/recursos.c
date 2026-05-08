@@ -43,9 +43,9 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
     pthread_mutex_lock(&(recurso->mutex_interno));
 
     if (recurso->pid_propietario == -1) {
-        // ─── CASO A: EL RECURSO ESTÁ LIBRE ───
+        // EL RECURSO ESTÁ LIBRE
         
-        // Buscamos quién lo pidió (usamos dictionary_get, NO remove, porque el proceso SIGUE en la CPU)
+        // Buscamos quién lo pidió
         char* key = string_itoa(socket_cpu);
         pthread_mutex_lock(&mutex_cpus_ocupadas);
         t_pcb* pcb_solicitante = (t_pcb*) dictionary_get(cpus_ocupadas, key); 
@@ -57,14 +57,14 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
 
         // Le mandamos OK a la CPU para que pase a la siguiente instrucción
         t_paquete* ok = crear_paquete();
-        ok->codigo_operacion = RESPUESTA_OK; // Usando el de tu utils.h
+        ok->codigo_operacion = RESPUESTA_OK;
         enviar_paquete(ok, socket_cpu);
         eliminar_paquete(ok);
 
     } else {
-        // ─── CASO B: EL RECURSO ESTÁ OCUPADO ───
+        // EL RECURSO ESTÁ OCUPADO 
         
-        // Ahora SÍ lo sacamos de la CPU con tu función (que hace el remove)
+        // se saca de la CPU
         t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu); 
         
         t_estado estado_anterior = pcb_bloqueado->estado;
@@ -72,10 +72,10 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK (Bloqueado por Mutex: %s)", 
                  pcb_bloqueado->pid, estado_a_string(estado_anterior), nombre_recurso);
 
-        // Lo mandamos a dormir a la fila del recurso
+        // lo mandamos a dormir a la fila del recurso
         queue_push(recurso->cola_bloqueados, pcb_bloqueado);
         
-        // ¡LA CPU QUEDÓ LIBRE! Le avisamos al Dispatcher para que mande a otro de READY
+        // cpu queda libre, se le avisa al dispatcher para que mande a otro de READY
         registrar_cpu_libre(socket_cpu);
     }
 

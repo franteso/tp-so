@@ -7,8 +7,6 @@
 // Variable global para asignar PIDs autoincrementales
 extern uint32_t generador_pid;
 
-// ─── FUNCIONES DEL PLANIFICADOR DE LARGO PLAZO ───
-
 // Crea el PCB inicial y lo encola en NEW.
 void inicializar_proceso_inicial(char* path_script);
 

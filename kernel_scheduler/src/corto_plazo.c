@@ -23,12 +23,10 @@ typedef struct {
 void* cronometro_quantum(void* arg) {
     t_args_timer* args = (t_args_timer*) arg;
     
-    // Dormimos el hilo por el tiempo del quantum (usleep usa microsegundos, así que multiplicamos por 1000 si tu quantum está en milisegundos)
-    // Asumimos que rr_quantum es una variable global leída de la config
+    // Dormimos el hilo por el tiempo del quantum 
     usleep(rr_quantum * 1000); 
 
-    // Al despertar, verificamos si el proceso SIGUE en esa CPU. 
-    // (Podría haber terminado o bloqueado por IO antes de que termine el quantum)
+    // verifica si el proceso sigue en esa CPU
     char* key = string_itoa(args->socket_cpu);
     
     pthread_mutex_lock(&mutex_cpus_ocupadas);
@@ -42,7 +40,7 @@ void* cronometro_quantum(void* arg) {
         log_info(logger_scheduler, "Fin de quantum para PID: %d. Enviando interrupción...", args->pid_esperado);
         
         t_paquete* paquete_interrupcion = crear_paquete();
-        paquete_interrupcion->codigo_operacion = INTERRUPCION_QUANTUM; // Usando el de tu utils.h
+        paquete_interrupcion->codigo_operacion = INTERRUPCION_QUANTUM;
         
         enviar_paquete(paquete_interrupcion, args->socket_cpu);
         eliminar_paquete(paquete_interrupcion);
@@ -69,7 +67,7 @@ void registrar_cpu_libre(int socket_cpu) {
     queue_push(cpus_libres, socket_ptr);
     pthread_mutex_unlock(&mutex_cpus_libres);
     
-    // Avisamos que hay una CPU nueva disponible
+    // avisa que hay una CPU nueva disponible
     sem_post(&sem_cpus_libres); 
 }
 
@@ -91,11 +89,11 @@ void* hilo_planificador_corto_plazo(void* arg) {
     log_info(logger_scheduler, "Planificador de Corto Plazo iniciado.");
 
     while(1) {
-        // 1. ESPERAMOS QUE HAYA PROCESOS Y CPUS DISPONIBLES
-        sem_wait(&sem_procesos_ready); // Lo maneja Martín desde encolar_en_ready
-        sem_wait(&sem_cpus_libres);    // Lo manejamos nosotros acá
+        // espera que haya procesos y cpus disponbles
+        sem_wait(&sem_procesos_ready);
+        sem_wait(&sem_cpus_libres);   
 
-        // 2. OBTENEMOS LA CPU LIBRE
+        // obtiene la cpu libre
         pthread_mutex_lock(&mutex_cpus_libres);
         int* socket_ptr = (int*) queue_pop(cpus_libres);
         pthread_mutex_unlock(&mutex_cpus_libres);
@@ -108,14 +106,13 @@ void* hilo_planificador_corto_plazo(void* arg) {
         // Por ahora, FIFO y RR sacan el primero de la cola READY directamente.
         t_pcb* pcb_a_ejecutar = desencolar_de_ready();
 
-        // 4. CAMBIO DE ESTADO
+        // cambio de estado del proceso
         t_estado estado_anterior = pcb_a_ejecutar->estado;
         pcb_a_ejecutar->estado = EXEC;
         
-        // Log Obligatorio
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXEC", pcb_a_ejecutar->pid, estado_a_string(estado_anterior));
 
-        // 5. REGISTRAMOS LA CPU COMO OCUPADA
+        // se registra la cpu como ocupada
         char* key = string_itoa(socket_cpu);
         pthread_mutex_lock(&mutex_cpus_ocupadas);
         dictionary_put(cpus_ocupadas, key, pcb_a_ejecutar);
@@ -131,7 +128,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
         
         log_info(logger_scheduler, "PID: %d enviado a ejecutar en socket CPU: %d", pcb_a_ejecutar->pid, socket_cpu);
 
-        // 7. INICIO DE QUANTUM (SOLO SI ES ROUND ROBIN)
+        // inicia el quantum si es RR
         if (strcmp(planification_algorithm, "RR") == 0) {
             t_args_timer* args_timer = malloc(sizeof(t_args_timer));
             args_timer->socket_cpu = socket_cpu;
@@ -139,7 +136,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
 
             pthread_t hilo_timer;
             pthread_create(&hilo_timer, NULL, cronometro_quantum, args_timer);
-            pthread_detach(hilo_timer); // Se desprende para no bloquear al dispatcher
+            pthread_detach(hilo_timer);
         }
     }
     return NULL;
