@@ -5,7 +5,7 @@
 #include <commons/collections/queue.h>
 #include <pthread.h>
 #include <stdint.h>
-#include "pcb.h"
+#include "utils.h"
 
 // ESTA ES LA ESTRUCTURA QUE NO ESTÁ ENCONTRANDO EL COMPILADOR
 typedef struct {

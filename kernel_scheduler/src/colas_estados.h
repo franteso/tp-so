@@ -4,7 +4,7 @@
 #include <pthread.h>
 #include <semaphore.h>
 #include <commons/collections/queue.h>
-#include "pcb.h"
+#include "utils.h"
 
 // Colas del sistema
 extern t_queue* cola_new;

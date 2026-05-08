@@ -1,4 +1,4 @@
-#include "pcb.h"
+#include "utils.h"
 #include <commons/string.h>
 
 t_pcb* crear_pcb(uint32_t pid, char* path_script) {
