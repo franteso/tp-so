@@ -30,9 +30,10 @@ typedef enum {
     INTERRUPCION_DESALOJO,  // Desalojo por cola más prioritaria
 
     // ── Kernel Memory → CPU ─────────────────
+    FETCH_INSTRUCCION,      // Pide la instruccion al KM
     RESPUESTA_INSTRUCCION,  // KM devuelve la instrucción como string
     RESPUESTA_OK,           // ACK genérico (mock de lecturas/escrituras)
-    OBTENER_CONTEXTO,       // Obtiene el contexto de ejecucion de la memoria
+    OBTENER_CONTEXTO,       // Obtiene el contexto de ejecucion al KM
     RESPUESTA_CONTEXTO,     // La memoria devuelve el contexto
 
     // ── Scheduler → Kernel Memory ───────────

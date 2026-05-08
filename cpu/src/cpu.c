@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include "cpu_gestor.h"
+#include "operaciones_cpu.h"
 #include "iniciar_conexiones_cpu.h"
 #include "utils.h"
 
