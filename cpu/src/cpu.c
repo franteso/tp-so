@@ -25,7 +25,7 @@ char* log_level;
 int socket_memoria;
 int socket_scheduler;
 
-t_contexto_ejecucion contexto_actual;
+t_contexto_ejecucion* contexto_actual = NULL;
 
 
 

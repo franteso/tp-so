@@ -21,6 +21,6 @@ extern char* log_level;
 extern int socket_memoria;
 extern int socket_scheduler;
 
-extern t_contexto_ejecucion contexto_actual;
+extern t_contexto_ejecucion* contexto_actual;
 
 #endif 
