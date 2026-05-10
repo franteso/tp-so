@@ -1,9 +1,11 @@
 #include <stdlib.h>
 #include <stdio.h>
-
+#include <pthread.h>
+#include <semaphore.h>
 #include "cpu_gestor.h"
 #include "iniciar_conexiones_cpu.h"
 #include "utils.h"
+#include "listener.h"
 
 // 1. VARIABLES GLOBALES
 t_log* logger_cpu;
@@ -16,6 +18,14 @@ char* puerto_scheduler;
 char* ip_memory_stick;     
 char* puerto_memory_stick;
 
+int pid_a_ejecutar=0;            
+int hay_interrupcion=0;          
+int motivo_interrupcion=0;       
+
+sem_t hay_trabajo;               
+pthread_mutex_t mutex_interrupcion; 
+
+t_registro_cpu registro_cpu;
 
 // 3. MAIN
 int main(int argc, char* argv[]) {
@@ -44,22 +54,21 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
+    sem_init(&hay_trabajo, 0, 0);
+    pthread_mutex_init(&mutex_interrupcion, NULL);
+
     log_info(logger_cpu, "CPU iniciada y conectada a todos los módulos.");
 
-    while (1) {
-        int operacion = recibir_operacion(socket_kernel)
+    pthread_t hilo_listener;
+    pthread_create(&hilo_listener, NULL, listen_scheduler, &socket_kernel);
+    pthread_detach(hilo_listener);  
+    log_info(logger_cpu, "creo hilo listener");
 
-        if (operacion == -1){
-            log_error (logger_cpu, "El Kernel se desconectó")
-            break;
-        }
-        switch (operacion){
-            case PROCESO_A_EJECUTAR: ejecutar_proceso_en_cpu();
-            break;
-            default log_error(logger_cpu, "Operación desconocida")
-            break;
-        }
-        break; // después lo van a sacar
+    while (1) {
+        sem_wait(&hay_trabajo);
+        inicializar_registros();
+        int motivo = ejecutar_proceso_en_cpu(pid_a_ejecutar);
+        devolver_proceso(pid_a_ejecutar, motivo);
     }
 
     return 0;

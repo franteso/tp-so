@@ -3,7 +3,10 @@
 
 #include <commons/log.h>
 #include <commons/config.h>
-
+#include <semaphore.h>
+#include <pthread.h>
+#include "utils.h"
+#include "pcb.h"
 extern t_log* logger_cpu;
 extern t_config* config_cpu;
 
@@ -17,5 +20,12 @@ extern char* puerto_memory_stick;
 extern int retardo_instruccion;
 extern char* log_level;
 
+extern int pid_a_ejecutar;            
+extern int hay_interrupcion;          
+extern int motivo_interrupcion;       
+extern sem_t hay_trabajo;               
+extern pthread_mutex_t mutex_interrupcion; 
+
+extern t_registro_cpu registro_cpu;
 
 #endif 
