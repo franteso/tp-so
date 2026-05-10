@@ -33,8 +33,17 @@ typedef enum {
     PROCESO_TERMINADO,      // EXIT
     PROCESO_BLOQUEADO,      // Syscall bloqueante (IO, MUTEX_LOCK)
     PROCESO_DESALOJADO,     // CPU confirmó que devuelve el proceso
-    MUTEX_LOCK,             // <--- AGREGAR ESTE
-    MUTEX_UNLOCK,
+    PROCESO_SEG_FAULT,      // Segmentation Fault
+    SYSCALL_EXIT,
+    SYSCALL_MUTEX_CREATE,
+    SYSCALL_MUTEX_LOCK,
+    SYSCALL_MUTEX_UNLOCK,
+    SYSCALL_MEM_ALLOC,
+    SYSCALL_MEM_FREE,
+    SYSCALL_SLEEP,
+    SYSCALL_STDOUT,
+    SYSCALL_STDIN,
+    SYSCALL_INIT_PROC,
     // ── CPU → Kernel Memory ─────────────────
     FETCH_INSTRUCCION,      // CPU pide instrucción por PC
 

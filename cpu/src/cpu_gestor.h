@@ -17,6 +17,10 @@ extern char* puerto_scheduler;
 extern char* ip_memory_stick;
 extern char* puerto_memory_stick;
 
+extern int socket_memoria;
+extern int socket_kernel;
+extern int socket_memory_stick; 
+
 extern int retardo_instruccion;
 extern char* log_level;
 
@@ -26,6 +30,9 @@ extern int motivo_interrupcion;
 extern sem_t hay_trabajo;               
 extern pthread_mutex_t mutex_interrupcion; 
 
-extern t_registro_cpu registro_cpu;
+extern t_registro registros_cpu;
+extern int motivo_salida;           // op_code que indica por qué salió del ciclo
+extern char* parametros_syscall[3]; // parámetros de la syscall (máx 3)
+extern int cant_parametros;         // cuántos parámetros tiene la syscall
 
 #endif 
