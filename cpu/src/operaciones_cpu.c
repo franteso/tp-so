@@ -34,7 +34,10 @@ char* fetch_instruccion(int pid, uint32_t pc)
     enviar_paquete(paquete, socket_memoria);
     eliminar_paquete(paquete);  
 
-    int op = recibir_operacion(socket_memoria);       
+    int op = recibir_operacion(socket_memoria);  
+    if (op == -1)    {
+        log_error(logger_cpu,"operacion de scheduler desconocida");
+    }     
     t_list* respuesta = recibir_paquete(socket_memoria);
     char* instruccion = strdup((char*)list_get(respuesta, 0));  
     list_destroy_and_destroy_elements(respuesta, free);

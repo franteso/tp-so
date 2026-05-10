@@ -6,7 +6,7 @@
 #include "iniciar_conexiones_cpu.h"
 #include "utils.h"
 #include "listener.h"
-
+#include "operaciones_cpu.h"
 // 1. VARIABLES GLOBALES
 t_log* logger_cpu;
 t_config* config_cpu;
