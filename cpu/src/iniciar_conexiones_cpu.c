@@ -1,7 +1,59 @@
 #include "iniciar_conexiones_cpu.h"
 #include "cpu_gestor.h"
 #include "utils.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <pthread.h>
+#include "operaciones_cpu.h"
 
+
+void* listen_scheduler(void* socket_kernel)
+{
+    int socket = *(int*)socket_kernel;
+    while (1)
+    {
+        int operacion = recibir_operacion(socket);
+
+        if (operacion == -1)
+        {
+            log_error(logger_cpu, "El Kernel se desconectó, cerrando cpu");
+            return NULL;
+        }
+        switch (operacion)
+        {
+            case DESPACHAR_PROCESO:
+            {
+                t_list* paquete = recibir_paquete(socket);
+                pid_a_ejecutar = *(int*)list_get(paquete, 0);
+                list_destroy_and_destroy_elements(paquete, free);
+                sem_post(&hay_trabajo);
+            
+            }
+            break;
+
+            case INTERRUPCION_QUANTUM:
+            {    
+                pthread_mutex_lock(&mutex_interrupcion);
+                hay_interrupcion = 1;
+                motivo_interrupcion = INTERRUPCION_QUANTUM;
+                pthread_mutex_unlock(&mutex_interrupcion);
+            }
+            break;
+
+            case INTERRUPCION_DESALOJO:
+            {    
+                pthread_mutex_lock(&mutex_interrupcion);
+                hay_interrupcion = 1;
+                motivo_interrupcion = INTERRUPCION_DESALOJO;
+                pthread_mutex_unlock(&mutex_interrupcion);
+            }
+            break;
+
+            default: log_error(logger_cpu, "Operación desconocida");
+            break;
+        }
+    }
+}
 void inicializar_gestor(char* path_config) {
     config_cpu = config_create(path_config);
     if (config_cpu == NULL) {
@@ -19,29 +71,3 @@ void inicializar_gestor(char* path_config) {
     log_info(logger_cpu, "Configuración cargada correctamente.");
 }
 
-// int conectar_a_memoria(void) {
-//     log_info(logger, "Intentando conectar a Kernel Memory en %s:%s...", ip_memoria, puerto_memoria);
-//     int socket_memoria = crear_conexion(ip_memoria, puerto_memoria);
-//     if (socket_memoria == -1) log_error(logger, "❌ Falló la conexión con Kernel Memory.");
-//     else log_info(logger, "✅ Conectado a Kernel Memory (Socket: %d)", socket_memoria);
-//     return socket_memoria;
-// }
-
-// int conectar_a_kernel(void) {
-//     log_info(logger, "Intentando conectar al Kernel en %s:%s...", ip_kernel, puerto_kernel);
-//     int socket_kernel = crear_conexion(ip_kernel, puerto_kernel);
-//     if (socket_kernel == -1) log_error(logger, "❌ Falló la conexión con el Kernel.");
-//     else log_info(logger, "✅ Conectado al Kernel (Socket: %d)", socket_kernel);
-//     return socket_kernel;
-// }
-
-// // 👇 La nueva conexión al Memory Stick
-// int conectar_a_memory_stick(void) {
-//     log_info(logger, "Intentando conectar al Memory Stick en %s:%s...", ip_memory_stick, puerto_memory_stick);
-//     int socket_ms = crear_conexion(ip_memory_stick, puerto_memory_stick);
-//     if (socket_ms == -1) log_error(logger, "❌ Falló la conexión con el Memory Stick.");
-//     else log_info(logger, "✅ Conectado al Memory Stick (Socket: %d)", socket_ms);
-//     return socket_ms;
-// }
-
-// funcion para evitar duplicación de código
