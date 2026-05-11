@@ -31,7 +31,18 @@ void* atender_cliente_scheduler(void* arg) {
                 log_info(logger_scheduler, "Syscall de I/O interceptada (Operación: %d).", cod_op);
                 procesar_bloqueo_io(socket_cliente, cod_op);
                 break;
-            case MUTEX_LOCK: {
+            case SYSCALL_MUTEX_CREATE: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                char* recurso_pedido = string_duplicate(list_get(paquete, 0));
+                
+                log_info(logger_scheduler, "Interceptada syscall MUTEX_CREATE para: %s", recurso_pedido);
+                crear_recurso(recurso_pedido);
+                
+                free(recurso_pedido);
+                list_destroy_and_destroy_elements(paquete, free);
+                break;
+            }
+            case SYSCALL_MUTEX_LOCK: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 char* recurso_pedido = string_duplicate(list_get(paquete, 0));
                 
@@ -43,7 +54,7 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
 
-            case MUTEX_UNLOCK: {
+            case SYSCALL_MUTEX_UNLOCK: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 char* recurso_liberar = string_duplicate(list_get(paquete, 0));
                 

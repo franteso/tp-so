@@ -5,7 +5,6 @@
 #include "cpu_gestor.h"
 #include "iniciar_conexiones_cpu.h"
 #include "utils.h"
-#include "listener.h"
 #include "operaciones_cpu.h"
 // 1. VARIABLES GLOBALES
 t_log* logger_cpu;
@@ -69,7 +68,7 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_listener;
     pthread_create(&hilo_listener, NULL, listen_scheduler, &socket_kernel);
     pthread_detach(hilo_listener);  
-    log_info(logger_cpu, "creo hilo listener");
+    log_info(logger_cpu, "creo hilo escuchando interrupciones del scheduler");
 
     while (1) {
         sem_wait(&hay_trabajo);

@@ -4,7 +4,8 @@
 #include <commons/string.h>
 #include <string.h>
 
-int ejecutar_proceso_en_cpu(int pid) {
+int ejecutar_proceso_en_cpu(int pid) 
+{
     int seguir = 1;
     while (seguir) {
         char* instruccion = fetch_instruccion(pid, registros_cpu.PC);
@@ -16,6 +17,25 @@ int ejecutar_proceso_en_cpu(int pid) {
         }
     }
     return motivo_salida;
+}
+
+void devolver_proceso(int pid, int motivo)
+{
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = motivo;
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+
+    for (int i = 0; i < cant_parametros; i++) {
+        agregar_a_paquete(paquete, parametros_syscall[i], strlen(parametros_syscall[i]) + 1);
+        free(parametros_syscall[i]);
+        parametros_syscall[i] = NULL;
+    }
+    cant_parametros = 0;
+    
+    enviar_paquete(paquete, socket_kernel);
+    eliminar_paquete(paquete);
+    log_info(logger_cpu, "## PID: %d - Retornando a Kernel scheduler. Motivo: %d", pid, motivo);
+
 }
 
 void inicializar_registros()
@@ -157,10 +177,6 @@ int decode_execute(char *linea_instruccion)
     return seguir;
 }  
 
-    
-
-
-
 int   check_interrupt(void)
 {
     pthread_mutex_lock(&mutex_interrupcion);
@@ -171,26 +187,8 @@ int   check_interrupt(void)
     return resultado; 
 }
 
-void devolver_proceso(int pid, int motivo)
+void escribir_registro(char* nombre, uint32_t valor) 
 {
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = motivo;
-    agregar_a_paquete(paquete, &pid, sizeof(int));
-
-    for (int i = 0; i < cant_parametros; i++) {
-        agregar_a_paquete(paquete, parametros_syscall[i], strlen(parametros_syscall[i]) + 1);
-        free(parametros_syscall[i]);
-        parametros_syscall[i] = NULL;
-    }
-    cant_parametros = 0;
-    
-    enviar_paquete(paquete, socket_kernel);
-    eliminar_paquete(paquete);
-    log_info(logger_cpu, "## PID: %d - Retornando a Kernel. Motivo: %d", pid, motivo);
-
-}
-
-void escribir_registro(char* nombre, uint32_t valor) {
     if (strcmp(nombre, "AX") == 0)       registros_cpu.AX = (uint8_t)valor;
     else if (strcmp(nombre, "BX") == 0)  registros_cpu.BX = (uint8_t)valor;
     else if (strcmp(nombre, "CX") == 0)  registros_cpu.CX = (uint8_t)valor;
@@ -204,7 +202,8 @@ void escribir_registro(char* nombre, uint32_t valor) {
     else if (strcmp(nombre, "PC") == 0)  registros_cpu.PC = valor;
 }
 
-uint32_t leer_registro(char* nombre) {
+uint32_t leer_registro(char* nombre) 
+{
     if      (strcmp(nombre, "AX") == 0) return registros_cpu.AX;
     else if (strcmp(nombre, "BX") == 0) return registros_cpu.BX;
     else if (strcmp(nombre, "CX") == 0) return registros_cpu.CX;
