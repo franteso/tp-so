@@ -1,4 +1,4 @@
-#include "operaciones_cpu.h"
+
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -7,6 +7,7 @@
 #include <commons/string.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include "operaciones_cpu.h"
 
 bool pc_modificado = false;
 
@@ -14,7 +15,6 @@ void ejecutar_proceso_en_cpu (int pid, int socket_kernel, int socket_memoria) {
     solicitar_contexto_a_memoria(pid, socket_memoria);
 
     bool interrumpir = false;
-    
     while (!interrumpir) {
         char* instruccion = solicitar_instruccion_a_memoria(pid, contexto_actual->registros.PC, socket_memoria);
         
@@ -70,7 +70,6 @@ char* solicitar_instruccion_a_memoria (int pid, int pc, int socket_memoria) {
     agregar_a_paquete(paquete, &pid, sizeof(int));
     agregar_a_paquete(paquete, &pc, sizeof(int));
     enviar_paquete(paquete, socket_memoria);
-    eliminar_paquete(paquete);
 
     int cod_op = recibir_operacion(socket_memoria);
     if (cod_op != RESPUESTA_INSTRUCCION) {
@@ -89,7 +88,7 @@ uint32_t obtener_valor_registro(char* registro) {
     if (strcmp(registro, "PC") == 0) return contexto_actual->registros.PC;
     if (strcmp(registro, "AX") == 0) return contexto_actual->registros.AX;
     if (strcmp(registro, "BX") == 0) return contexto_actual->registros.BX;
-    if (strcmp(registro, "CX") == 0) return contexto_actual->registros.CX;
+    if (strcmp(registro, "CX") == 0) return ccontexto_actual->registros.CX;
     if (strcmp(registro, "DX") == 0) return contexto_actual->registros.DX;
     if (strcmp(registro, "EAX") == 0) return contexto_actual->registros.EAX;
     if (strcmp(registro, "EBX") == 0) return contexto_actual->registros.EBX;
@@ -103,7 +102,8 @@ uint32_t obtener_valor_registro(char* registro) {
 }
 
 void setear_valor_registro(char* registro, uint32_t valor) {
-    if (strcmp(registro, "PC") == 0) contexto_actual->registros.PC = valor;
+
+    if (strcmp(registro, "PC") == 0) contexto_actual.registros.PC = valor;
     else if (strcmp(registro, "AX") == 0) contexto_actual->registros.AX = valor;
     else if (strcmp(registro, "BX") == 0) contexto_actual->registros.BX = valor;
     else if (strcmp(registro, "CX") == 0) contexto_actual->registros.CX = valor;
