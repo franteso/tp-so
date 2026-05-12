@@ -17,6 +17,7 @@ void ejecutar_proceso_en_cpu (int pid, int socket_kernel, int socket_memoria) {
     bool interrumpir = false;
     while (!interrumpir) {
         char* instruccion = solicitar_instruccion_a_memoria(pid, contexto_actual->registros.PC, socket_memoria);
+<<<<<<< HEAD
         
         if (instruccion == NULL) {
             log_error(logger_cpu, "Error al hacer Fetch de la instrucción.");
@@ -34,6 +35,21 @@ void ejecutar_proceso_en_cpu (int pid, int socket_kernel, int socket_memoria) {
 
         free(instruccion);
     }
+=======
+
+        log_info(logger_cpu, "## PID: %d - FETCH - Program Counter: %d", pid, contexto_actual->registros.PC);
+
+        // decode/execute...
+
+        if(!interrumpir){
+            contexto_actual->registros.PC++;
+        }
+
+        free(instruccion);
+    }
+
+    
+>>>>>>> 7199940 (fix del compilado de la cpu, (contexto_actual pointer and fetch flow))
 }
 
 void solicitar_contexto_a_memoria (int pid, int socket_memoria) {
@@ -88,7 +104,7 @@ uint32_t obtener_valor_registro(char* registro) {
     if (strcmp(registro, "PC") == 0) return contexto_actual->registros.PC;
     if (strcmp(registro, "AX") == 0) return contexto_actual->registros.AX;
     if (strcmp(registro, "BX") == 0) return contexto_actual->registros.BX;
-    if (strcmp(registro, "CX") == 0) return ccontexto_actual->registros.CX;
+    if (strcmp(registro, "CX") == 0) return contexto_actual->registros.CX;
     if (strcmp(registro, "DX") == 0) return contexto_actual->registros.DX;
     if (strcmp(registro, "EAX") == 0) return contexto_actual->registros.EAX;
     if (strcmp(registro, "EBX") == 0) return contexto_actual->registros.EBX;
@@ -103,7 +119,7 @@ uint32_t obtener_valor_registro(char* registro) {
 
 void setear_valor_registro(char* registro, uint32_t valor) {
 
-    if (strcmp(registro, "PC") == 0) contexto_actual.registros.PC = valor;
+    if (strcmp(registro, "PC") == 0) contexto_actual->registros.PC = valor;
     else if (strcmp(registro, "AX") == 0) contexto_actual->registros.AX = valor;
     else if (strcmp(registro, "BX") == 0) contexto_actual->registros.BX = valor;
     else if (strcmp(registro, "CX") == 0) contexto_actual->registros.CX = valor;
@@ -127,7 +143,16 @@ void ejecutar_instruccion(char* instruccion) {
     char** partes = string_split(instruccion, " ");
     char* comando = partes[0];
 
+<<<<<<< HEAD
     log_info(logger_cpu, "## PID: %d - Ejecutando: %s", contexto_actual->pid, instruccion);
+=======
+    log_info(
+        logger_cpu,
+        "## PID: %d - Ejecutando: %s",
+        contexto_actual->pid,
+        instruccion
+    );
+>>>>>>> 7199940 (fix del compilado de la cpu, (contexto_actual pointer and fetch flow))
 
     if (strcmp(comando, "NOOP") == 0) {
         // NOOP no hace nada, solo consume ciclo.
@@ -157,13 +182,79 @@ void ejecutar_instruccion(char* instruccion) {
         if (valor_registro != 0) {
             pc_modificado = true;
             contexto_actual->registros.PC = instruccion_destino;
+<<<<<<< HEAD
+=======
+
+            log_info(
+                logger_cpu,
+                "PID: %d - JNZ realizado. Nuevo PC: %d",
+                contexto_actual->pid,
+                instruccion_destino
+            );
+>>>>>>> 7199940 (fix del compilado de la cpu, (contexto_actual pointer and fetch flow))
         }
     }
     else if (strcmp(comando, "SLEEP") == 0) {
+<<<<<<< HEAD
         // TODO: Enviar syscall al Kernel
     }
     else if (strcmp(comando, "EXIT") == 0) {
         // TODO: Devolver proceso al Kernel
+=======
+    uint32_t tiempo_sleep = atoi(partes[1]);
+
+    // TODO:
+    // Enviar syscall SLEEP al Kernel Scheduler
+    // y devolver el proceso para que pase a BLOCK.
+
+    log_info(
+        logger_cpu,
+        "PID: %d - SLEEP solicitado por %d milisegundos",
+        contexto_actual->pid,
+        tiempo_sleep
+    );
+}
+
+else if (strcmp(comando, "WAIT") == 0) {
+    char* recurso = partes[1];
+
+    // TODO:
+    // Enviar syscall WAIT al Kernel Scheduler
+    // para solicitar el recurso correspondiente.
+
+    log_info(
+        logger_cpu,
+        "PID: %d - WAIT solicitado para recurso: %s",
+        contexto_actual->pid,
+        recurso
+    );
+}
+
+else if (strcmp(comando, "SIGNAL") == 0) {
+    char* recurso = partes[1];
+
+    // TODO:
+    // Enviar syscall SIGNAL al Kernel Scheduler
+    // para liberar el recurso correspondiente.
+
+    log_info(
+        logger_cpu,
+        "PID: %d - SIGNAL solicitado para recurso: %s",
+        contexto_actual->pid,
+        recurso
+    );
+}
+
+    else if (strcmp(comando, "EXIT") == 0) {
+        // TODO:
+        // Devolver proceso al Kernel Scheduler con motivo EXIT.
+
+        log_info(
+            logger_cpu,
+            "PID: %d - EXIT solicitado",
+            contexto_actual->pid
+        );
+>>>>>>> 7199940 (fix del compilado de la cpu, (contexto_actual pointer and fetch flow))
     }
     else {
         log_error(logger_cpu, "Instrucción no implementada todavía: %s", comando);
