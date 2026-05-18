@@ -4,6 +4,7 @@
 #include "swap_gestor.h"
 #include "iniciar_conexiones_swap.h"
 #include "utils.h"
+#include "operaciones.h"
 
 
 // VARIABLES GLOBALES
@@ -12,6 +13,10 @@ t_config* config_swap;
 
 char* ip_memoria;
 char* puerto_memoria;
+
+int file_size;
+char* file_path;
+int block_size;
 
 int main(int argc, char* argv[]) {
     logger_swap = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);
@@ -24,22 +29,30 @@ int main(int argc, char* argv[]) {
     char* path_config = argv[1];
     inicializar_gestor(path_config);
     
-    // Actuamos como CLIENTE
     int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_swap, "Kernel Memory");
-
-    if (socket_memoria != -1) {
-        log_info(logger_swap, "SWAP iniciado y conectado. Esperando instrucciones de la Memoria...");
-    } else {
-        log_error(logger_swap, "No se puede operar sin conexión a Memoria. Abortando.");
-        return EXIT_FAILURE; // Si no hay memoria, el Swap no sirve de nada, mejor apagarlo.
-    }
 
    
     while (1) {
-        // Acá se va a quedar bloqueado esperando que la Memoria le mande un paquete
-        // int operacion = recibir_operacion(socket_memoria);
-        
-        break; // BORRAR este break cuando se implemente la recepción de mensajes
+        int op = recibi_operacion(socket_memoria);
+        if(op ==-1)
+        {
+            log_error(logger_swap,"operacion desconocida de kernell memory");
+            return EXIT_FAILURE;
+        }
+        switch (op)
+        {
+            case : LEER_BLOQUE
+            {
+                t_paquete paquete = recibir_paquete(socket_memoria);
+                void* contenido = lecturaBloque(paquete);
+            }
+            case : ESCRIBIR_BLOQUE
+            {
+                t_paquete paquete = recibir_paquete(socket_memoria);
+                escrutiraBloque(paquete);
+            }
+        }
+
     }
 
     return 0;

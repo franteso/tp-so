@@ -14,11 +14,9 @@ extern char* ip_memoria;
 extern char* puerto_memoria;
 
 // VARIABLES DE OPERACIÓN DEL SWAP
-extern int retardo_swap;
-extern int tam_pagina;
 extern char* log_level; 
-extern char* swap_file_path;
-extern int swap_file_size;
+extern char* file_path;
+extern int file_size;
 extern int block_size;
 
 #endif
