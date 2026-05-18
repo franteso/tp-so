@@ -29,8 +29,9 @@ int main(int argc, char* argv[]) {
     char* path_config = argv[1];
     inicializar_gestor(path_config);
     
-    int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_swap, "Kernel Memory");
 
+    int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_swap, "Kernel Memory");
+    crear_archivo(file_path,file_size, socket_memoria);
    
     while (1) {
         int op = recibi_operacion(socket_memoria);
@@ -41,15 +42,15 @@ int main(int argc, char* argv[]) {
         }
         switch (op)
         {
-            case : LEER_BLOQUE
+            case LEER_BLOQUE : 
             {
-                t_paquete paquete = recibir_paquete(socket_memoria);
-                void* contenido = lecturaBloque(paquete);
+                t_list* paquete = recibir_paquete(socket_memoria);
+                void* contenido = lecturaBloque(paquete, socket_memoria);
             }
-            case : ESCRIBIR_BLOQUE
+            case ESCRIBIR_BLOQUE : 
             {
-                t_paquete paquete = recibir_paquete(socket_memoria);
-                escrutiraBloque(paquete);
+                t_list* paquete = recibir_paquete(socket_memoria);
+                escrutiraBloque(paquete, socket_memoria);
             }
         }
 

@@ -1,7 +1,11 @@
 #ifndef OPERACIONES_H_
 #define OPERACIONES_H_
 
-escrituraBloque(t_paquete paquete);
-void *lecturaBloque(t_paquete paquete);
+#include "utils.h"
 
-#endif 
+
+void escribir_bloque(t_list* datos, int socket);
+
+void leer_bloque(t_list* datos, int socket);
+
+#endif

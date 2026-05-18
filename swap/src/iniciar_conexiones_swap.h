@@ -1,7 +1,8 @@
-#ifndef CONEXIONES_H_
-#define CONEXIONES_H_
+#ifndef INICIAR_CONEXIONES_SWAP_H_
+#define INICIAR_CONEXIONES_SWAP_H_
 
-int conectar_a_memoria(void);
+
 void inicializar_gestor(char* path_config);
- 
+void crear_archivo(char* file_path, int file_size, int socket );
+
 #endif 

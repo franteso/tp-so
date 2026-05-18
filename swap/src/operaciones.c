@@ -1,12 +1,16 @@
 #include "operaciones.h"
 #include "swap_gestor.h"
-#include "utils.h"
 
-escrituraBloque(t_paquete paquete)
+#include <fcntl.h>
+#include <unistd.h>
+#include <string.h>
+
+void escribir_bloque(t_list* datos, int socket)
 {
-
+int bloque = 
 }
-void *lecturaBloque(t_paquete paquete)
+
+void op_leer_bloque(t_list* datos, int socket)
 {
-    
+
 }
