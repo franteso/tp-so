@@ -31,10 +31,10 @@ int main(int argc, char* argv[]) {
     
 
     int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_swap, "Kernel Memory");
-    crear_archivo(file_path,file_size, socket_memoria);
+    crear_archivo(socket_memoria);
    
     while (1) {
-        int op = recibi_operacion(socket_memoria);
+        int op = recibir_operacion(socket_memoria);
         if(op ==-1)
         {
             log_error(logger_swap,"operacion desconocida de kernell memory");
@@ -45,14 +45,20 @@ int main(int argc, char* argv[]) {
             case LEER_BLOQUE : 
             {
                 t_list* paquete = recibir_paquete(socket_memoria);
-                void* contenido = lecturaBloque(paquete, socket_memoria);
+                leer_bloque(paquete, socket_memoria);
+                break;    
             }
             case ESCRIBIR_BLOQUE : 
             {
                 t_list* paquete = recibir_paquete(socket_memoria);
-                escrutiraBloque(paquete, socket_memoria);
+                escribir_bloque(paquete, socket_memoria);
+                break;
             }
+            default:
+            log_error(logger_swap, "Operación desconocida: %d", op);
+            break;
         }
+
 
     }
 

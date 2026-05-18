@@ -21,14 +21,14 @@ void inicializar_gestor(char* path_config) {
     log_info(logger_swap,"Configuración cargada: SWAP_FILE_PATH=%s | SWAP_FILE_SIZE=%d | BLOCK_SIZE=%d",file_path, file_size, block_size);
 }
 
-void crear_archivo(char* file_path, int file_size, int socket )
+void crear_archivo(int socket )
 {
     int fd = open(file_path, O_CREAT | O_RDWR, 0644);
     ftruncate(fd, (off_t)file_size);
     close(fd);
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = HANDSHAKE_SWAP;
-    agregar_a_paquete(paquete, &file_path, sizeof(int));
+    agregar_a_paquete(paquete, &block_size, sizeof(int));
     agregar_a_paquete(paquete, &file_size, sizeof(int));
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);

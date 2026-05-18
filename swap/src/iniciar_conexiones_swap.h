@@ -3,6 +3,6 @@
 
 
 void inicializar_gestor(char* path_config);
-void crear_archivo(char* file_path, int file_size, int socket );
+void crear_archivo(int socket);
 
 #endif 
