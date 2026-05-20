@@ -4,6 +4,7 @@
 #include "colas_estados.h"
 #include "manejo_pcb.h"
 #include "corto_plazo.h"
+#include "largo_plazo.h"
 #include "recursos.h"
 #include "utils.h"
 #include <commons/string.h>
@@ -62,6 +63,80 @@ void* atender_cliente_scheduler(void* arg) {
                 unlock_recurso(recurso_liberar, socket_cliente);
                 
                 free(recurso_liberar);
+                list_destroy_and_destroy_elements(paquete, free);
+                break;
+            }
+           case SYSCALL_MEM_ALLOC: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                
+                // buscamos que proceso está en esta CPU para hacer el log
+                char* key = string_itoa(socket_cliente);
+                pthread_mutex_lock(&mutex_cpus_ocupadas);
+                t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                free(key);
+
+                // log obligatorio
+                if(pcb_ejecutando != NULL) {
+                    log_info(logger_scheduler, "## (%d) - Solicitó syscall: MEM_ALLOC", pcb_ejecutando->pid);
+                }
+                
+                t_paquete* ok = crear_paquete();
+                ok->codigo_operacion = RESPUESTA_OK;
+                enviar_paquete(ok, socket_cliente);
+                eliminar_paquete(ok);
+                
+                list_destroy_and_destroy_elements(paquete, free);
+                break;
+            }
+
+            case SYSCALL_MEM_FREE: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                
+                char* key = string_itoa(socket_cliente);
+                pthread_mutex_lock(&mutex_cpus_ocupadas);
+                t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                free(key);
+
+                // log obligatorio
+                if(pcb_ejecutando != NULL) {
+                    log_info(logger_scheduler, "## (%d) - Solicitó syscall: MEM_FREE", pcb_ejecutando->pid);
+                }
+                
+                t_paquete* ok = crear_paquete();
+                ok->codigo_operacion = RESPUESTA_OK;
+                enviar_paquete(ok, socket_cliente);
+                eliminar_paquete(ok);
+                
+                list_destroy_and_destroy_elements(paquete, free);
+                break;
+            }
+
+            case SYSCALL_INIT_PROC: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                char* path_script = string_duplicate(list_get(paquete, 0));
+                
+                char* key = string_itoa(socket_cliente);
+                pthread_mutex_lock(&mutex_cpus_ocupadas);
+                t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                free(key);
+
+                // Log Obligatorio
+                if(pcb_ejecutando != NULL) {
+                    log_info(logger_scheduler, "## (%d) - Solicitó syscall: INIT_PROC", pcb_ejecutando->pid);
+                }
+                
+                // la función inicializar_proceso_inicial hace el log obligatorio
+                inicializar_proceso_inicial(path_script);
+                
+                t_paquete* ok = crear_paquete();
+                ok->codigo_operacion = RESPUESTA_OK;
+                enviar_paquete(ok, socket_cliente);
+                eliminar_paquete(ok);
+                
+                free(path_script);
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
             }
