@@ -17,6 +17,13 @@ void* atender_cliente_scheduler(void* arg) {
 
     log_info(logger_scheduler, "Atendiendo nuevo cliente en el socket: %d", socket_cliente);
 
+    int identificador_cliente = recibir_operacion(socket_cliente);
+    
+    if (identificador_cliente == HANDSHAKE_IO) {
+        socket_interfaz_io = socket_cliente; 
+        log_info(logger_scheduler, "Módulo I/O unificado conectado.");
+    }
+
     while(1) {
         int cod_op = recibir_operacion(socket_cliente);
 
@@ -228,31 +235,60 @@ void inicializar_gestor(char* path_config)
 
 void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
     t_list* paquete_cpu = recibir_paquete(socket_cpu);
-    // extrae el PID
+    
+    // Extraer datos crudos de la CPU
+    uint32_t pid;
+    memcpy(&pid, list_get(paquete_cpu, 0), sizeof(uint32_t));
+    t_registro registros_cpu;
+    memcpy(&registros_cpu, list_get(paquete_cpu, 1), sizeof(t_registro));
 
-    // agarrar el PCB de esta CPU específica
     t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu);
 
-    if(pcb_bloqueado != NULL) {
-        // cambio de estado 
+    if(pcb_bloqueado != NULL && pcb_bloqueado->pid == pid) {
+        pcb_bloqueado->registros = registros_cpu; // Actualizamos estado
+
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK", pcb_bloqueado->pid, estado_a_string(estado_anterior));
 
-        // encolar en la cola de IO que corresponda
-        switch(motivo_io) {
-            case IO_REQUEST_SLEEP:  encolar_en_block_sleep(pcb_bloqueado);  break;
-            case IO_REQUEST_STDIN:  encolar_en_block_stdin(pcb_bloqueado);  break;
-            case IO_REQUEST_STDOUT: encolar_en_block_stdout(pcb_bloqueado); break;
-            default: break;
+        // Preparamos el paquete para el I/O
+        t_paquete* paquete_io = crear_paquete();
+        paquete_io->codigo_operacion = motivo_io;
+        agregar_a_paquete(paquete_io, &pid, sizeof(uint32_t));
+
+        if (motivo_io == IO_REQUEST_SLEEP || motivo_io == SYSCALL_SLEEP) {
+            encolar_en_block_sleep(pcb_bloqueado);
+            
+            char* parametro_str = (char*) list_get(paquete_cpu, 2);
+            uint32_t tiempo = (uint32_t) atoi(parametro_str); 
+            
+            agregar_a_paquete(paquete_io, &tiempo, sizeof(uint32_t));
+        } 
+        else if (motivo_io == IO_REQUEST_STDIN || motivo_io == SYSCALL_STDIN) {
+            encolar_en_block_stdin(pcb_bloqueado);
+            
+            char* registro_tam_str = (char*) list_get(paquete_cpu, 3);
+            uint32_t tamanio = (uint32_t) atoi(registro_tam_str); 
+            
+            agregar_a_paquete(paquete_io, &tamanio, sizeof(uint32_t));
+        }
+        else if (motivo_io == IO_REQUEST_STDOUT || motivo_io == SYSCALL_STDOUT) {
+            encolar_en_block_stdout(pcb_bloqueado);
+            
+            char* contenido_mock = "Texto simulado para STDOUT";
+            agregar_a_paquete(paquete_io, contenido_mock, strlen(contenido_mock) + 1);
         }
 
-        // TODO: Mandar el pedido al módulo IO (Socket IO)
+        if (socket_interfaz_io != -1) {
+            enviar_paquete(paquete_io, socket_interfaz_io);
+        } else {
+            log_error(logger_scheduler, "El módulo I/O no está conectado.");
+        }
+
+        eliminar_paquete(paquete_io);
     }
 
-    // cpu queda libre, se avisa al corto plazo
     registrar_cpu_libre(socket_cpu);
-
     list_destroy_and_destroy_elements(paquete_cpu, free);
 }
 

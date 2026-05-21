@@ -18,6 +18,7 @@ t_config* config_scheduler;
 
 int socket_memoria;
 pthread_mutex_t mutex_socket_memoria;
+int socket_interfaz_io = -1;
 
 char* puerto_escucha;
 char* ip_memoria;

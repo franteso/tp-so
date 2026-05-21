@@ -13,6 +13,8 @@ extern t_config* config_scheduler;
 extern int socket_memoria;
 extern pthread_mutex_t mutex_socket_memoria;
 
+extern int socket_interfaz_io;
+
 // VARIABLES GLOBALES DE CONFIGURACIÓN
 
 extern char* puerto_escucha;
