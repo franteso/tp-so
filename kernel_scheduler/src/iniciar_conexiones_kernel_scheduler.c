@@ -28,10 +28,35 @@ void* atender_cliente_scheduler(void* arg) {
         switch (cod_op) {
             case IO_REQUEST_SLEEP:
             case IO_REQUEST_STDIN:
-            case IO_REQUEST_STDOUT:
+            case IO_REQUEST_STDOUT: {
                 log_info(logger_scheduler, "Syscall de I/O interceptada (Operación: %d).", cod_op);
                 procesar_bloqueo_io(socket_cliente, cod_op);
                 break;
+            }
+            case IO_FINISHED: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                
+                // Extraemos el PID que nos manda la interfaz I/O
+                uint32_t pid_despierto;
+                memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
+                
+                //  Buscamos y sacamos el PCB de la cola de bloqueados.
+                t_pcb* pcb_recuperado = desencolar_de_block_por_pid(pid_despierto);
+                
+                if(pcb_recuperado != NULL) {
+                    t_estado estado_anterior = pcb_recuperado->estado;
+                    pcb_recuperado->estado = READY;
+                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pcb_recuperado->pid);
+                    
+                    // Lo mandamos de vuelta a la pista para que compita por la CPU
+                    encolar_en_ready(pcb_recuperado);
+                } else {
+                    log_warning(logger_scheduler, "Llegó IO_FINISHED pero no se encontró el PID %d en colas BLOCK.", pid_despierto);
+                }
+                
+                list_destroy_and_destroy_elements(paquete, free);
+                break;
+            }
             case SYSCALL_MUTEX_CREATE: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 char* recurso_pedido = string_duplicate(list_get(paquete, 0));
@@ -165,7 +190,7 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             default:
-                log_warning(logger_scheduler, "Operación desconocida o no manejada aún: %d", cod_op);
+                log_error(logger_scheduler, "Operación desconocida o no manejada aún: %d", cod_op);
                 break;
         }
     }

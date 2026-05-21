@@ -47,4 +47,6 @@ void encolar_en_block_stdout(t_pcb* pcb);
 // Función auxiliar
 const char* estado_a_string(t_estado estado);
 
+t_pcb* desencolar_de_block_por_pid(uint32_t pid);
+
 #endif // COLAS_ESTADOS_H

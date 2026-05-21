@@ -139,3 +139,45 @@ void encolar_en_block_stdout(t_pcb* pcb) {
     queue_push(cola_block_stdout, pcb);
     pthread_mutex_unlock(&mutex_block_stdout);
 }
+
+static t_pcb* buscar_y_remover_por_pid(t_queue* cola, pthread_mutex_t* mutex, uint32_t pid) {
+    t_pcb* pcb_encontrado = NULL;
+
+    pthread_mutex_lock(mutex);
+    
+    // Accedemos a la lista interna que tiene la cola de las commons
+    t_list* lista = cola->elements;
+    int tamanio = list_size(lista);
+    
+    for (int i = 0; i < tamanio; i++) {
+        t_pcb* pcb = (t_pcb*) list_get(lista, i);
+        
+        if (pcb->pid == pid) {
+            // Una vez encontrado, se remueve de la lista original
+            pcb_encontrado = (t_pcb*) list_remove(lista, i);
+            break;
+        }
+    }
+    
+    pthread_mutex_unlock(mutex);
+    
+    return pcb_encontrado;
+}
+
+// Busca el PCB en todas las colas de BLOCK y lo extrae
+t_pcb* desencolar_de_block_por_pid(uint32_t pid) {
+    t_pcb* pcb_recuperado = NULL;
+
+    // 1. Buscamos en la cola SLEEP
+    pcb_recuperado = buscar_y_remover_por_pid(cola_block_sleep, &mutex_block_sleep, pid);
+    if (pcb_recuperado != NULL) return pcb_recuperado; 
+
+    // 2. Si no estaba, buscamos en la cola STDIN
+    pcb_recuperado = buscar_y_remover_por_pid(cola_block_stdin, &mutex_block_stdin, pid);
+    if (pcb_recuperado != NULL) return pcb_recuperado;
+
+    // 3. Si tampoco estaba, buscamos en la cola STDOUT
+    pcb_recuperado = buscar_y_remover_por_pid(cola_block_stdout, &mutex_block_stdout, pid);
+    
+    return pcb_recuperado; 
+}
