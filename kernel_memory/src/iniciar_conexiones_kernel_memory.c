@@ -53,6 +53,11 @@ void* atender_cliente_memoria(void* socket_client) {
                 op_escribir_memoria(paquete, socket_cliente);
                 break;
             }
+            case CREACION_MSTICK :{
+                t_list* paquete = recibir_paquete(socket_cliente);
+                agregar_memoria(paquete, socket_cliente);
+            
+            }
             default:
                 log_warning(logger_memory, "Operacion desconocida en Kernel Memory: %d", cod_op);
                 break;

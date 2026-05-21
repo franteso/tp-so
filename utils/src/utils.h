@@ -11,7 +11,6 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
-#include "pcb.h"
 
 typedef enum {
     // ── Transporte genérico ──────────────────
@@ -57,6 +56,14 @@ typedef enum {
     ELIMINAR_SEGMENTO,      // Eliminar segmento
     LEER_MEMORIA,           // Leer de memoria
     ESCRIBIR_MEMORIA,       // Escribir en memoria
+
+    //--- MEMORY_STICK -> KERNELL MEMORY
+    CREACION_MSTICK,
+
+
+    // ----SWAP y KERNELL MEMORY
+    SWAP_ESCRITURA,
+    SWAP_LECTURA,
 
 } op_code;
 

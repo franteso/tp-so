@@ -109,3 +109,11 @@ void op_escribir_memoria(t_list* paquete, int socket_cliente) {
     eliminar_paquete(resp);
     list_destroy_and_destroy_elements(paquete, free);
 }
+
+void agregar_memoria(t_list* paquete, int socket_cliente){
+    t_mem_stick* nuevaMemoria = (t_mem_stick*) malloc(sizeof(t_mem_stick));
+    nueva
+
+    
+    
+}

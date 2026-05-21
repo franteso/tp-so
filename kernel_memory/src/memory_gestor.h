@@ -33,9 +33,19 @@ typedef struct {
     t_list* instrucciones; // Lista de char* (líneas del pseudocódigo)
 } t_proceso_memoria;
 
+
+typedef struct {
+    int socket;
+    int tamanio;
+    int base; // Lista de char* (líneas del pseudocódigo)
+} t_mem_stick;
+
+extern int total_mem_size;
+
 // Variables globales para administrar procesos
 extern t_dictionary* procesos_activos;
 extern pthread_mutex_t mutex_procesos;
 
-
+extern t_list* sticks_conectados;
+extern pthread_mutex_t mutex_sticks;
 #endif
