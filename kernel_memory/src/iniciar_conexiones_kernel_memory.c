@@ -25,11 +25,28 @@ void* atender_cliente_memoria(void* socket_client) {
     free(socket_client);
 
     log_info(logger_memory, "Atendiendo a un nuevo cliente en el socket %d", socket_cliente);
-    while (1) {
-        int cod_op = recibir_operacion(socket_cliente);
-        if (cod_op == -1) {
+
+        while (1) {
+                //Se desconecta m sitck
+            int cod_op = recibir_operacion(socket_cliente);
+            if (cod_op == -1) {
             log_warning(logger_memory, "Cliente desconectado del socket %d", socket_cliente);
-            break;
+        bool findStick(void* mstick) {
+            t_mem_stick* stick = (t_mem_stick*) mstick;
+            return stick->socket == socket_cliente;
+            }
+            pthread_mutex_lock(&mutex_sticks);
+            t_mem_stick* stick = list_remove_by_condition(sticks_conectados, findStick);
+            pthread_mutex_unlock(&mutex_sticks);
+        if (stick != NULL) {
+            log_warning(logger_memory, "Memory Stick desconectado - memoria corrupta");
+            t_paquete* paquete = crear_paquete();
+            paquete->codigo_operacion = DESCONEXION_MSTICK;
+            enviar_paquete(paquete, socket_scheduler);
+            eliminar_paquete(paquete);
+            free(stick);
+            }
+        break;
         }
 
         switch (cod_op) {
@@ -56,7 +73,11 @@ void* atender_cliente_memoria(void* socket_client) {
             case CREACION_MSTICK :{
                 t_list* paquete = recibir_paquete(socket_cliente);
                 agregar_memoria(paquete, socket_cliente);
-            
+                break;
+            }
+            case HANDSHAKE_SCHEDULER: {
+                socket_scheduler = socket_cliente;
+                break;
             }
             default:
                 log_warning(logger_memory, "Operacion desconocida en Kernel Memory: %d", cod_op);

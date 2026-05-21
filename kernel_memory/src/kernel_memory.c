@@ -21,6 +21,8 @@ pthread_mutex_t mutex_sticks;
 
 int total_mem_size;
 
+int socket_scheduler;
+
 int main(int argc, char* argv[]) 
 {
     logger_memory = log_create("memory.log", "MEMORY", 1, LOG_LEVEL_INFO);

@@ -56,6 +56,7 @@ typedef enum {
     ELIMINAR_SEGMENTO,      // Eliminar segmento
     LEER_MEMORIA,           // Leer de memoria
     ESCRIBIR_MEMORIA,       // Escribir en memoria
+    HANDSHAKE_SCHEDULER,
 
     //--- MEMORY_STICK -> KERNELL MEMORY
     CREACION_MSTICK,
@@ -64,6 +65,10 @@ typedef enum {
     // ----SWAP y KERNELL MEMORY
     SWAP_ESCRITURA,
     SWAP_LECTURA,
+
+    // -----KERNELL_MEMORY -> KERNELL_SCHEDULER
+    NOTIFICACION_MEMORIA,
+    DESCONEXION_MSTICK,
 
 } op_code;
 

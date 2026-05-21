@@ -25,7 +25,7 @@ extern int instruction_delay;
 extern int compaction_delay;
 extern char* scripts_basepath;
 
-
+extern int socket_scheduler;
 // Estructura para almacenar las instrucciones de un proceso
 typedef struct {
     int pid;
