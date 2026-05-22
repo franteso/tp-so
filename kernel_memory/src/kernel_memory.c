@@ -19,6 +19,9 @@ pthread_mutex_t mutex_procesos;
 t_list* sticks_conectados;
 pthread_mutex_t mutex_sticks;
 
+t_list* huecos_libres;
+pthread_mutex_t mutex_segment;
+
 int total_mem_size;
 
 int socket_scheduler;
@@ -33,6 +36,9 @@ int main(int argc, char* argv[])
 
     sticks_conectados = list_create();
     pthread_mutex_init(&mutex_sticks, NULL);
+
+    huecos_libres = list_create();
+    pthread_mutex_init(&mutex_segment, NULL);
 
     total_mem_size = 0;
 

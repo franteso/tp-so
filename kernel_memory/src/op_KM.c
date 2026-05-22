@@ -1,4 +1,6 @@
 #include "op_KM.h"
+#include "segmentacion.h"
+
 
 void op_crear_proceso(t_list* paquete, int socket_cliente) {
     int pid = *(int*)list_get(paquete, 0);
@@ -123,8 +125,17 @@ void agregar_memoria(t_list* paquete, int socket_cliente){
     list_add(sticks_conectados,nuevaMemoria);
     pthread_mutex_unlock(&mutex_sticks);
 
+    t_hueco* nuevo_hueco = malloc(sizeof(t_hueco));
+    nuevo_hueco->base = nuevaMemoria->base;
+    nuevo_hueco->tamanio = sizeM;
+    pthread_mutex_lock(&mutex_segment);
+    list_add_sorted(huecos_libres, nuevo_hueco, comparar_huecos_por_base);
+    pthread_mutex_unlock(&mutex_segment);
+
     log_info(logger_memory, "## Memory Stick of %d bytes Connected", sizeM);
     list_destroy_and_destroy_elements(paquete, free);
+
+
 
     t_paquete* resp = crear_paquete();
     resp ->codigo_operacion = NOTIFICACION_MEMORIA;

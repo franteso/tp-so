@@ -1,5 +1,6 @@
 #include "iniciar_conexiones_kernel_memory.h"
 #include "op_KM.h"
+#include "segmentacion.h"
 
 void inicializar_gestor(char* path_config) {
     memory_config = config_create(path_config);
@@ -24,20 +25,24 @@ void* atender_cliente_memoria(void* socket_client) {
     int socket_cliente = *(int*)socket_client;
     free(socket_client);
 
+
     log_info(logger_memory, "Atendiendo a un nuevo cliente en el socket %d", socket_cliente);
 
         while (1) {
-                //Se desconecta m sitck
             int cod_op = recibir_operacion(socket_cliente);
             if (cod_op == -1) {
             log_warning(logger_memory, "Cliente desconectado del socket %d", socket_cliente);
-        bool findStick(void* mstick) {
+
+            bool findStick(void* mstick) 
+            {
             t_mem_stick* stick = (t_mem_stick*) mstick;
             return stick->socket == socket_cliente;
             }
+
             pthread_mutex_lock(&mutex_sticks);
             t_mem_stick* stick = list_remove_by_condition(sticks_conectados, findStick);
             pthread_mutex_unlock(&mutex_sticks);
+
         if (stick != NULL) {
             log_warning(logger_memory, "Memory Stick desconectado - memoria corrupta");
             t_paquete* paquete = crear_paquete();
@@ -48,6 +53,8 @@ void* atender_cliente_memoria(void* socket_client) {
             }
         break;
         }
+
+
 
         switch (cod_op) {
             case CREAR_PROCESO: {

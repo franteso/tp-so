@@ -37,8 +37,13 @@ typedef struct {
 typedef struct {
     int socket;
     int tamanio;
-    int base; // Lista de char* (líneas del pseudocódigo)
+    int base; 
 } t_mem_stick;
+
+typedef struct {
+    int base;
+    int tamanio;
+} t_hueco;
 
 extern int total_mem_size;
 
@@ -46,6 +51,12 @@ extern int total_mem_size;
 extern t_dictionary* procesos_activos;
 extern pthread_mutex_t mutex_procesos;
 
+/// lista de sticks
 extern t_list* sticks_conectados;
 extern pthread_mutex_t mutex_sticks;
+
+//lista de huecos
+extern t_list* huecos_libres;
+extern pthread_mutex_t mutex_segment;
+
 #endif
