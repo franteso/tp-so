@@ -129,7 +129,7 @@ void agregar_memoria(t_list* paquete, int socket_cliente){
     nuevo_hueco->base = nuevaMemoria->base;
     nuevo_hueco->tamanio = sizeM;
     pthread_mutex_lock(&mutex_segment);
-    list_add_sorted(huecos_libres, nuevo_hueco, comparar_huecos_por_base);
+    list_add_sorted(huecos_libres, nuevo_hueco, comparar_huecos_por_base_minimo);
     pthread_mutex_unlock(&mutex_segment);
 
     log_info(logger_memory, "## Memory Stick of %d bytes Connected", sizeM);
@@ -142,7 +142,13 @@ void agregar_memoria(t_list* paquete, int socket_cliente){
     agregar_a_paquete(resp,&sizeM,sizeof(int));
     enviar_paquete(resp,socket_scheduler);
     eliminar_paquete(resp);
+}
 
-
+void crear_segmento(t_list* contenido, int socket)
+{
+    int pid              = *(int*) list_get (contenido,0);
+    int id_segmento      = *(int*) list_get (contenido,1);
+    int tamanio_segmento = *(int*) list_get (contenido,2);
+    asignar_segmento(pid,tamanio_segmento,id_segmento,allocation_strategy);
     
 }

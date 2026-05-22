@@ -85,7 +85,12 @@ void* atender_cliente_memoria(void* socket_client) {
             case HANDSHAKE_SCHEDULER: {
                 socket_scheduler = socket_cliente;
                 break;
+            } CREAR_SEGMENTO: {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                crear_segmento(paquete,socket_cliente)
+                break;
             }
+            case
             default:
                 log_warning(logger_memory, "Operacion desconocida en Kernel Memory: %d", cod_op);
                 break;
