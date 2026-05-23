@@ -53,8 +53,7 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
         free(key);
 
         recurso->pid_propietario = pcb_solicitante->pid;
-        log_info(logger_scheduler, "PID: %d tomó el lock del recurso '%s'.", pcb_solicitante->pid, nombre_recurso);
-
+        log_info(logger_scheduler, "## (%d) Toma el Mutex %s", pcb_solicitante->pid, nombre_recurso);
         // Le mandamos OK a la CPU para que pase a la siguiente instrucción
         t_paquete* ok = crear_paquete();
         ok->codigo_operacion = RESPUESTA_OK;
@@ -96,17 +95,35 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
     pthread_mutex_lock(&(recurso->mutex_interno));
     
     if (queue_is_empty(recurso->cola_bloqueados)) {
-        // No hay nadie esperando. Queda libre.
+    
         recurso->pid_propietario = -1;
-        log_info(logger_scheduler, "Recurso '%s' liberado. No hay procesos en espera.", nombre_recurso);
+        
+        char* key = string_itoa(socket_cpu);
+        pthread_mutex_lock(&mutex_cpus_ocupadas);
+        t_pcb* pcb_liberador = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+        pthread_mutex_unlock(&mutex_cpus_ocupadas);
+        free(key);
+
+        if(pcb_liberador != NULL) {
+            log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso);
+        }
+
     } else {
         // Hay alguien esperando. Se lo pasamos y lo despertamos.
         t_pcb* pcb_desbloqueado = (t_pcb*) queue_pop(recurso->cola_bloqueados);
-        
         recurso->pid_propietario = pcb_desbloqueado->pid;
-        log_info(logger_scheduler, "Recurso '%s' transferido al PID: %d.", nombre_recurso, pcb_desbloqueado->pid);
+
+        char* key = string_itoa(socket_cpu);
+        pthread_mutex_lock(&mutex_cpus_ocupadas);
+        t_pcb* pcb_liberador = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+        pthread_mutex_unlock(&mutex_cpus_ocupadas);
+        free(key);
+
+        if(pcb_liberador != NULL) {
+            log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso);
+        }
         
-        // Lo mandamos a READY (esta función tuya ya le cambia el estado, loguea y avisa al semáforo)
+        //esta función tuya ya le cambia el estado, loguea y avisa al semáforo
         encolar_en_ready(pcb_desbloqueado); 
     }
 

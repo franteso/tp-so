@@ -68,32 +68,54 @@ void* atender_cliente_scheduler(void* arg) {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 char* recurso_pedido = string_duplicate(list_get(paquete, 0));
                 
-                log_info(logger_scheduler, "Interceptada syscall MUTEX_CREATE para: %s", recurso_pedido);
+                char* key = string_itoa(socket_cliente);
+                pthread_mutex_lock(&mutex_cpus_ocupadas);
+                t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                free(key);
+                if(pcb_ejecutando != NULL) {
+                    log_info(logger_scheduler, "## (%d) - Solicitó syscall: MUTEX_CREATE", pcb_ejecutando->pid);
+                }
                 crear_recurso(recurso_pedido);
                 
                 free(recurso_pedido);
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
             }
-            case SYSCALL_MUTEX_LOCK: {
+        case SYSCALL_MUTEX_LOCK: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 char* recurso_pedido = string_duplicate(list_get(paquete, 0));
                 
-                log_info(logger_scheduler, "Interceptada syscall MUTEX_LOCK para: %s", recurso_pedido);
+                char* key = string_itoa(socket_cliente);
+                pthread_mutex_lock(&mutex_cpus_ocupadas);
+                t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                free(key);
+
+                if(pcb_ejecutando != NULL) {
+                    log_info(logger_scheduler, "## (%d) - Solicitó syscall: MUTEX_LOCK", pcb_ejecutando->pid);
+                }
+
                 lock_recurso(recurso_pedido, socket_cliente);
-                
                 free(recurso_pedido);
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
             }
-
-            case SYSCALL_MUTEX_UNLOCK: {
+          case SYSCALL_MUTEX_UNLOCK: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 char* recurso_liberar = string_duplicate(list_get(paquete, 0));
                 
-                log_info(logger_scheduler, "Interceptada syscall MUTEX_UNLOCK para: %s", recurso_liberar);
+                char* key = string_itoa(socket_cliente);
+                pthread_mutex_lock(&mutex_cpus_ocupadas);
+                t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                free(key);
+
+                if(pcb_ejecutando != NULL) {
+                    log_info(logger_scheduler, "## (%d) - Solicitó syscall: MUTEX_UNLOCK", pcb_ejecutando->pid);
+                }
+
                 unlock_recurso(recurso_liberar, socket_cliente);
-                
                 free(recurso_liberar);
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
