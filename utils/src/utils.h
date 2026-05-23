@@ -23,7 +23,9 @@ typedef enum {
     IO_REQUEST_SLEEP,
     IO_REQUEST_STDIN,
     IO_REQUEST_STDOUT,
-    HANDSHAKE_IO,
+    HANDSHAKE_IO_SLEEP,
+    HANDSHAKE_IO_STDIN,
+    HANDSHAKE_IO_STDOUT,
 
     // ── Scheduler → CPU ─────────────────────
     DESPACHAR_PROCESO,      // Scheduler manda PID a ejecutar
