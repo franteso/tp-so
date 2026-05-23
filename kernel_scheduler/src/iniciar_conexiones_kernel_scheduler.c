@@ -213,20 +213,18 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             case PROCESO_DESALOJADO: {
                 t_list* paquete_cpu = recibir_paquete(socket_cliente);
-    
-                // 1. Sacamos al proceso de la CPU
                 t_pcb* pcb_desalojado = obtener_pcb_por_socket(socket_cliente);
     
                 if(pcb_desalojado != NULL) {
-                    log_info(logger_scheduler, "PID: %d desalojado por fin de Quantum", pcb_desalojado->pid); // LOG obligatorio
+                    log_info(logger_scheduler, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
         
-                    // 2. IMPORTANTE: Guardar el contexto (Registros) que devuelve la CPU en pcb_desalojado->registros
-                    // (Deberían extraerlo del paquete_cpu)
+                    // GUARDADO DE CONTEXTO (como hicimos en el IO)
+                    t_registro registros_cpu;
+                    memcpy(&registros_cpu, list_get(paquete_cpu, 1), sizeof(t_registro));
+                    pcb_desalojado->registros = registros_cpu;
         
-                    // 3. Volver a meter a la cola de READY (al final, como indica RR)
                     encolar_en_ready(pcb_desalojado); 
                 }
-                // 4. Liberar la CPU para que el Dispatcher mande el siguiente
                 registrar_cpu_libre(socket_cliente);
                 list_destroy_and_destroy_elements(paquete_cpu, free);
                 break;
