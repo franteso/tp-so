@@ -15,7 +15,7 @@ void inicializar_proceso_inicial(char* path_script) {
     // Incrementamos el generador para el próximo proceso que nazca
     generador_pid++; 
 
-    log_info(logger_scheduler, "## (%d) Se crea el proceso - Estado: NEW", pcb_inicial->pid);
+    log_info(logger_scheduler, "## (%d) Se crea el proceso - Estado: NEW", pcb_inicial->pid); // LOG boligatorio
     
     // 2. Lo mandamos a la cola NEW 
     encolar_en_new(pcb_inicial); 

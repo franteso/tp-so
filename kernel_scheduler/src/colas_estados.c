@@ -65,7 +65,7 @@ void encolar_en_new(t_pcb* pcb) {
     pthread_mutex_unlock(&mutex_cola_new);
     
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
-             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado));
+             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado)); // LOG obligatorio
 
     sem_post(&sem_procesos_new);
 }
@@ -89,7 +89,7 @@ void encolar_en_ready(t_pcb* pcb) {
     pthread_mutex_unlock(&mutex_cola_ready);
     
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
-             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado));
+             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado)); // LOG obligatorio
 
     sem_post(&sem_procesos_ready);
 }

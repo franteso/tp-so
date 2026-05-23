@@ -19,9 +19,22 @@ void* atender_cliente_scheduler(void* arg) {
 
     int identificador_cliente = recibir_operacion(socket_cliente);
     
-    if (identificador_cliente == HANDSHAKE_IO) {
-        socket_interfaz_io = socket_cliente; 
-        log_info(logger_scheduler, "Módulo I/O unificado conectado.");
+    switch(identificador_cliente) {
+        case HANDSHAKE_IO_SLEEP: 
+            socket_io_sleep = socket_cliente;
+            log_info(logger_scheduler, "Interfaz SLEEP conectada");
+            break;
+        case HANDSHAKE_IO_STDIN:
+            socket_io_stdin = socket_cliente;
+            log_info(logger_scheduler, "Interfaz STDIN conectada");
+            break;
+        case HANDSHAKE_IO_STDOUT:
+            socket_io_stdout = socket_cliente;
+            log_info(logger_scheduler, "Interfaz STDOUT conectada");
+            break;
+        default:
+            // Si entra algo que no es I/O (o no manda handshake), no lo asignamos a ninguna variable
+            break;
     }
 
     while(1) {
@@ -53,7 +66,7 @@ void* atender_cliente_scheduler(void* arg) {
                 if(pcb_recuperado != NULL) {
                     t_estado estado_anterior = pcb_recuperado->estado;
                     pcb_recuperado->estado = READY;
-                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pcb_recuperado->pid);
+                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pcb_recuperado->pid); // LOG obligatorio
                     
                     // Lo mandamos de vuelta a la pista para que compita por la CPU
                     encolar_en_ready(pcb_recuperado);
@@ -205,7 +218,7 @@ void* atender_cliente_scheduler(void* arg) {
                 t_pcb* pcb_desalojado = obtener_pcb_por_socket(socket_cliente);
     
                 if(pcb_desalojado != NULL) {
-                    log_info(logger_scheduler, "PID: %d desalojado por fin de Quantum", pcb_desalojado->pid);
+                    log_info(logger_scheduler, "PID: %d desalojado por fin de Quantum", pcb_desalojado->pid); // LOG obligatorio
         
                     // 2. IMPORTANTE: Guardar el contexto (Registros) que devuelve la CPU en pcb_desalojado->registros
                     // (Deberían extraerlo del paquete_cpu)
@@ -257,61 +270,58 @@ void inicializar_gestor(char* path_config)
 
 void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
     t_list* paquete_cpu = recibir_paquete(socket_cpu);
-    
-    // Extraer datos crudos de la CPU
     uint32_t pid;
     memcpy(&pid, list_get(paquete_cpu, 0), sizeof(uint32_t));
-    t_registro registros_cpu;
-    memcpy(&registros_cpu, list_get(paquete_cpu, 1), sizeof(t_registro));
 
+    t_registro registros_cpu;
+    memcpy(®istros_cpu, list_get(paquete_cpu, 1), sizeof(t_registro));
     t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu);
 
     if(pcb_bloqueado != NULL && pcb_bloqueado->pid == pid) {
-        pcb_bloqueado->registros = registros_cpu; // Actualizamos estado
 
+        pcb_bloqueado->registros = registros_cpu;
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
-        log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK", pcb_bloqueado->pid, estado_a_string(estado_anterior));
+        log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK",
+        
+        pcb_bloqueado->pid, estado_a_string(estado_anterior));
 
-        // Preparamos el paquete para el I/O
         t_paquete* paquete_io = crear_paquete();
         paquete_io->codigo_operacion = motivo_io;
         agregar_a_paquete(paquete_io, &pid, sizeof(uint32_t));
 
+        int socket_destino = -1;
+
         if (motivo_io == IO_REQUEST_SLEEP || motivo_io == SYSCALL_SLEEP) {
             encolar_en_block_sleep(pcb_bloqueado);
-            
             char* parametro_str = (char*) list_get(paquete_cpu, 2);
-            uint32_t tiempo = (uint32_t) atoi(parametro_str); 
-            
+            uint32_t tiempo = (uint32_t) atoi(parametro_str);
             agregar_a_paquete(paquete_io, &tiempo, sizeof(uint32_t));
-        } 
+            socket_destino = socket_io_sleep;
+        }
         else if (motivo_io == IO_REQUEST_STDIN || motivo_io == SYSCALL_STDIN) {
             encolar_en_block_stdin(pcb_bloqueado);
-            
             char* registro_tam_str = (char*) list_get(paquete_cpu, 3);
-            uint32_t tamanio = (uint32_t) atoi(registro_tam_str); 
-            
+            uint32_t tamanio = (uint32_t) atoi(registro_tam_str);
             agregar_a_paquete(paquete_io, &tamanio, sizeof(uint32_t));
+            socket_destino = socket_io_stdin;
         }
         else if (motivo_io == IO_REQUEST_STDOUT || motivo_io == SYSCALL_STDOUT) {
             encolar_en_block_stdout(pcb_bloqueado);
-            
             char* contenido_mock = "Texto simulado para STDOUT";
             agregar_a_paquete(paquete_io, contenido_mock, strlen(contenido_mock) + 1);
+            socket_destino = socket_io_stdout;
         }
-
-        if (socket_interfaz_io != -1) {
-            enviar_paquete(paquete_io, socket_interfaz_io);
-        } else {
-            log_error(logger_scheduler, "El módulo I/O no está conectado.");
+        if (socket_destino != -1) {
+            enviar_paquete(paquete_io, socket_destino);
+        } 
+        else {
+            log_error(logger_scheduler, "Error crítico: Interfaz requerida no conectada por red.");
         }
-
         eliminar_paquete(paquete_io);
     }
-
-    registrar_cpu_libre(socket_cpu);
-    list_destroy_and_destroy_elements(paquete_cpu, free);
+     registrar_cpu_libre(socket_cpu);
+     list_destroy_and_destroy_elements(paquete_cpu, free);
 }
 
 void procesar_fin_proceso(int socket_cpu) {

@@ -105,7 +105,7 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
         free(key);
 
         if(pcb_liberador != NULL) {
-            log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso);
+            log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso); // LOG Obligatorio
         }
 
     } else {
@@ -120,7 +120,7 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
         free(key);
 
         if(pcb_liberador != NULL) {
-            log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso);
+            log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso); // LOG Obligatorio
         }
         
         //esta función tuya ya le cambia el estado, loguea y avisa al semáforo

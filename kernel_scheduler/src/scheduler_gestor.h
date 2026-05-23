@@ -13,7 +13,9 @@ extern t_config* config_scheduler;
 extern int socket_memoria;
 extern pthread_mutex_t mutex_socket_memoria;
 
-extern int socket_interfaz_io;
+extern int socket_io_sleep;
+extern int socket_io_stdin;
+extern int socket_io_stdout;
 
 // VARIABLES GLOBALES DE CONFIGURACIÓN
 
