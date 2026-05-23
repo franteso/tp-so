@@ -33,7 +33,7 @@ void* atender_cliente_scheduler(void* arg) {
             log_info(logger_scheduler, "Interfaz STDOUT conectada");
             break;
         default:
-            // Si entra algo que no es I/O (o no manda handshake), no lo asignamos a ninguna variable
+            log_info(logger_scheduler, "## CPU %d Conectada", identificador_cliente);
             break;
     }
 
@@ -274,7 +274,7 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
     memcpy(&pid, list_get(paquete_cpu, 0), sizeof(uint32_t));
 
     t_registro registros_cpu;
-    memcpy(®istros_cpu, list_get(paquete_cpu, 1), sizeof(t_registro));
+    memcpy(&registros_cpu, list_get(paquete_cpu, 1), sizeof(t_registro));
     t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu);
 
     if(pcb_bloqueado != NULL && pcb_bloqueado->pid == pid) {
