@@ -32,7 +32,8 @@ void* listen_scheduler(void* socket_kernel)
             break;
 
             case INTERRUPCION_QUANTUM:
-            {    
+            {   
+                log_info(logger_cpu, "## Interrupción recibida"); 
                 pthread_mutex_lock(&mutex_interrupcion);
                 hay_interrupcion = 1;
                 motivo_interrupcion = INTERRUPCION_QUANTUM;
@@ -42,6 +43,7 @@ void* listen_scheduler(void* socket_kernel)
 
             case INTERRUPCION_DESALOJO:
             {    
+                log_info(logger_cpu, "## Interrupción recibida");
                 pthread_mutex_lock(&mutex_interrupcion);
                 hay_interrupcion = 1;
                 motivo_interrupcion = INTERRUPCION_DESALOJO;
