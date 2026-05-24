@@ -22,22 +22,24 @@ void* atender_cliente_scheduler(void* arg) {
     switch(identificador_cliente) {
         case HANDSHAKE_IO_SLEEP: 
             socket_io_sleep = socket_cliente;
+            list_destroy(recibir_paquete(socket_cliente));
             log_info(logger_scheduler, "Interfaz SLEEP conectada");
             
             break;
         case HANDSHAKE_IO_STDIN:
             socket_io_stdin = socket_cliente;
+            list_destroy(recibir_paquete(socket_cliente));
             log_info(logger_scheduler, "Interfaz STDIN conectada");
             
             break;
         case HANDSHAKE_IO_STDOUT:
             socket_io_stdout = socket_cliente;
+            list_destroy(recibir_paquete(socket_cliente));
             log_info(logger_scheduler, "Interfaz STDOUT conectada");
             
             break;
         default:
             log_info(logger_scheduler, "## CPU %d Conectada", identificador_cliente);
-            
             registrar_cpu_libre(socket_cliente);
             break;
     }
@@ -296,11 +298,19 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK",
-        
         pcb_bloqueado->pid, estado_a_string(estado_anterior));
 
         t_paquete* paquete_io = crear_paquete();
-        paquete_io->codigo_operacion = motivo_io;
+        
+        if (motivo_io == IO_REQUEST_SLEEP || motivo_io == SYSCALL_SLEEP) {
+            paquete_io->codigo_operacion = IO_REQUEST_SLEEP;
+        } else if (motivo_io == IO_REQUEST_STDIN || motivo_io == SYSCALL_STDIN) {
+            paquete_io->codigo_operacion = IO_REQUEST_STDIN;
+        } else if (motivo_io == IO_REQUEST_STDOUT || motivo_io == SYSCALL_STDOUT) {
+            paquete_io->codigo_operacion = IO_REQUEST_STDOUT;
+        }
+
+
         agregar_a_paquete(paquete_io, &pid, sizeof(uint32_t));
 
         int socket_destino = -1;
@@ -325,6 +335,7 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
             agregar_a_paquete(paquete_io, contenido_mock, strlen(contenido_mock) + 1);
             socket_destino = socket_io_stdout;
         }
+        
         if (socket_destino != -1) {
             enviar_paquete(paquete_io, socket_destino);
         } 
@@ -333,8 +344,8 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         }
         eliminar_paquete(paquete_io);
     }
-     registrar_cpu_libre(socket_cpu);
-     list_destroy_and_destroy_elements(paquete_cpu, free);
+    registrar_cpu_libre(socket_cpu);
+    list_destroy_and_destroy_elements(paquete_cpu, free);
 }
 
 void procesar_fin_proceso(int socket_cpu) {
