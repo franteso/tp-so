@@ -11,7 +11,7 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
-
+#include "pcb.h"
 typedef enum {
     // ── Transporte genérico ──────────────────
     MENSAJE,
