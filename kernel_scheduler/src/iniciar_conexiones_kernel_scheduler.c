@@ -49,7 +49,6 @@ void* atender_cliente_scheduler(void* arg) {
             case IO_REQUEST_SLEEP:
             case IO_REQUEST_STDIN:
             case IO_REQUEST_STDOUT: {
-                log_info(logger_scheduler, "Syscall de I/O interceptada (Operación: %d).", cod_op);
                 procesar_bloqueo_io(socket_cliente, cod_op);
                 break;
             }
@@ -278,6 +277,14 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
     if(pcb_bloqueado != NULL && pcb_bloqueado->pid == pid) {
 
         pcb_bloqueado->registros = registros_cpu;
+
+        char* nombre_syscall = "";
+        if (motivo_io == IO_REQUEST_SLEEP || motivo_io == SYSCALL_SLEEP) nombre_syscall = "SLEEP";
+        else if (motivo_io == IO_REQUEST_STDIN || motivo_io == SYSCALL_STDIN) nombre_syscall = "STDIN";
+        else if (motivo_io == IO_REQUEST_STDOUT || motivo_io == SYSCALL_STDOUT) nombre_syscall = "STDOUT";
+        
+        log_info(logger_scheduler, "## (%d) - Solicitó syscall: %s", pid, nombre_syscall);
+
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK",
