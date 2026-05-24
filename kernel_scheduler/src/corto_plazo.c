@@ -123,6 +123,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
         paquete_dispatch->codigo_operacion = DESPACHAR_PROCESO; 
         agregar_a_paquete(paquete_dispatch, &(pcb_a_ejecutar->pid), sizeof(uint32_t));
         
+        agregar_a_paquete(paquete_dispatch, &(pcb_a_ejecutar->registros), sizeof(t_registro));
         enviar_paquete(paquete_dispatch, socket_cpu);
         eliminar_paquete(paquete_dispatch);
         

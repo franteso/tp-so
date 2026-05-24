@@ -25,6 +25,7 @@ void* listen_scheduler(void* socket_kernel)
             {
                 t_list* paquete = recibir_paquete(socket);
                 pid_a_ejecutar = *(int*)list_get(paquete, 0);
+                memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
                 list_destroy_and_destroy_elements(paquete, free);
                 sem_post(&hay_trabajo);
             

@@ -72,7 +72,6 @@ int main(int argc, char* argv[]) {
 
     while (1) {
         sem_wait(&hay_trabajo);
-        inicializar_registros();
         int motivo = ejecutar_proceso_en_cpu(pid_a_ejecutar);
         devolver_proceso(pid_a_ejecutar, motivo);
     }
