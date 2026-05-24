@@ -16,6 +16,16 @@ char* scripts_basepath;
 t_dictionary* procesos_activos;
 pthread_mutex_t mutex_procesos;
 
+t_list* sticks_conectados;
+pthread_mutex_t mutex_sticks;
+
+t_list* huecos_libres;
+pthread_mutex_t mutex_segment;
+
+int total_mem_size;
+
+int socket_scheduler;
+
 int main(int argc, char* argv[]) 
 {
     logger_memory = log_create("memory.log", "MEMORY", 1, LOG_LEVEL_INFO);
@@ -23,6 +33,14 @@ int main(int argc, char* argv[])
 
     procesos_activos = dictionary_create();
     pthread_mutex_init(&mutex_procesos, NULL);
+
+    sticks_conectados = list_create();
+    pthread_mutex_init(&mutex_sticks, NULL);
+
+    huecos_libres = list_create();
+    pthread_mutex_init(&mutex_segment, NULL);
+
+    total_mem_size = 0;
 
     if (argc < 2) {
         log_error(logger_memory, "Error: Falta indicar el path del archivo de configuracion.\n");
