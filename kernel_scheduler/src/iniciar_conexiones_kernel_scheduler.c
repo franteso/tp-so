@@ -206,7 +206,7 @@ void* atender_cliente_scheduler(void* arg) {
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
             }
-            case PROCESO_TERMINADO:
+            case SYSCALL_EXIT:
                 log_info(logger_scheduler, "La CPU solicita finalizar un proceso.");
                 procesar_fin_proceso(socket_cliente);
                 break;
