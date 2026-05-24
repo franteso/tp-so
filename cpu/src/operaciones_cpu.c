@@ -24,7 +24,8 @@ void devolver_proceso(int pid, int motivo)
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = motivo;
     agregar_a_paquete(paquete, &pid, sizeof(int));
-
+    agregar_a_paquete(paquete, &registros_cpu, sizeof(t_registro));
+    
     for (int i = 0; i < cant_parametros; i++) {
         agregar_a_paquete(paquete, parametros_syscall[i], strlen(parametros_syscall[i]) + 1);
         free(parametros_syscall[i]);

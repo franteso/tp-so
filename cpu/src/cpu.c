@@ -53,6 +53,14 @@ int main(int argc, char* argv[]) {
 
     socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_cpu, "Kernel Memory");
     socket_kernel = conectar_a_modulo(ip_scheduler, puerto_scheduler, logger_cpu, "Kernel Scheduler");
+    
+    // --- NUEVO: HANDSHAKE DE LA CPU ---
+    int id_numerico = atoi(id_cpu);
+    t_paquete* handshake_cpu = crear_paquete();
+    handshake_cpu->codigo_operacion = id_numerico; // Mandamos el 1 como operación
+    enviar_paquete(handshake_cpu, socket_kernel);
+    eliminar_paquete(handshake_cpu);
+    
     socket_memory_stick = conectar_a_modulo(ip_memory_stick, puerto_memory_stick, logger_cpu, "Memory Stick");
 
     if (socket_memoria == -1 || socket_kernel == -1 || socket_memory_stick == -1) {

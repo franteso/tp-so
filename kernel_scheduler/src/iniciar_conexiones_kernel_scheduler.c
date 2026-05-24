@@ -23,17 +23,22 @@ void* atender_cliente_scheduler(void* arg) {
         case HANDSHAKE_IO_SLEEP: 
             socket_io_sleep = socket_cliente;
             log_info(logger_scheduler, "Interfaz SLEEP conectada");
+            
             break;
         case HANDSHAKE_IO_STDIN:
             socket_io_stdin = socket_cliente;
             log_info(logger_scheduler, "Interfaz STDIN conectada");
+            
             break;
         case HANDSHAKE_IO_STDOUT:
             socket_io_stdout = socket_cliente;
             log_info(logger_scheduler, "Interfaz STDOUT conectada");
+            
             break;
         default:
             log_info(logger_scheduler, "## CPU %d Conectada", identificador_cliente);
+            
+            registrar_cpu_libre(socket_cliente);
             break;
     }
 
@@ -48,7 +53,10 @@ void* atender_cliente_scheduler(void* arg) {
         switch (cod_op) {
             case IO_REQUEST_SLEEP:
             case IO_REQUEST_STDIN:
-            case IO_REQUEST_STDOUT: {
+            case IO_REQUEST_STDOUT: 
+            case SYSCALL_SLEEP:    
+            case SYSCALL_STDIN:     
+            case SYSCALL_STDOUT:{
                 procesar_bloqueo_io(socket_cliente, cod_op);
                 break;
             }
