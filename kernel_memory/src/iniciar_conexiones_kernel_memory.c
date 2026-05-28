@@ -17,91 +17,131 @@ void inicializar_gestor(char* path_config) {
     compaction_delay    = config_get_int_value(memory_config, "COMPACTION_DELAY");
     scripts_basepath    = config_get_string_value(memory_config, "SCRIPTS_BASEPATH");
 
-    log_info(logger_memory, "Configuración del Kernel Memory csocket_clientada correctamente.");
+    log_info(logger_memory, "Configuración del Kernel Memory cargada correctamente.");
 }
 
 void* atender_cliente_memoria(void* socket_client) {
-    // Extraemos el socket y liberamos la memoria que pedimos en el while
     int socket_cliente = *(int*)socket_client;
     free(socket_client);
 
+    int cod_op = recibir_operacion(socket_cliente);
 
-    log_info(logger_memory, "Atendiendo a un nuevo cliente en el socket %d", socket_cliente);
+    switch (cod_op) {
+        case HANDSHAKE_SCHEDULER: {
+            socket_scheduler = socket_cliente;
+            log_info(logger_memory, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
+            atender_scheduler(socket_cliente);
+            break;
+        }
+        case HANDSHAKE_CPU: {
+            t_list* paquete = recibir_paquete(socket_cliente);
+            char* id_cpu = (char*) list_get(paquete, 0);
+            log_info(logger_memory, "## CPU %s Conectada", id_cpu);
+            list_destroy_and_destroy_elements(paquete, free);
+            atender_cpu(socket_cliente);
+            break;
+        }
+        case CREACION_MSTICK: {
+            t_list* paquete = recibir_paquete(socket_cliente);
+            agregar_memoria(paquete, socket_cliente);
+            atender_stick(socket_cliente);
+            break;
+        }
+        default:
+            log_warning(logger_memory, "Handshake desconocido desde socket %d: %d", socket_cliente, cod_op);
+            break;
+    }
 
-        while (1) {
-            int cod_op = recibir_operacion(socket_cliente);
-            if (cod_op == -1) {
-            log_warning(logger_memory, "Cliente desconectado del socket %d", socket_cliente);
+    close(socket_cliente);
+    return NULL;
+}
 
-            bool findStick(void* mstick) 
-            {
-            t_mem_stick* stick = (t_mem_stick*) mstick;
-            return stick->socket == socket_cliente;
+void atender_scheduler(int socket) {
+    while (1) {
+        int cod_op = recibir_operacion(socket);
+        if (cod_op == -1) {
+            log_warning(logger_memory, "Kernel Scheduler desconectado");
+            break;
+        }
+
+        switch (cod_op) {
+            case CREAR_PROCESO: {
+                t_list* paquete = recibir_paquete(socket);
+                op_crear_proceso(paquete, socket);
+                break;
+            }
+            case CREAR_SEGMENTO: {
+                t_list* paquete = recibir_paquete(socket);
+                crear_segmento(paquete, socket);
+                break;
+            }
+            case ELIMINAR_SEGMENTO: {
+                t_list* paquete = recibir_paquete(socket);
+                eliminar_segmento(paquete, socket);
+                break;
+            }
+            case LEER_MEMORIA: {
+                t_list* paquete = recibir_paquete(socket);
+                op_leer_memoria(paquete, socket);
+                break;
+            }
+            case ESCRIBIR_MEMORIA: {
+                t_list* paquete = recibir_paquete(socket);
+                op_escribir_memoria(paquete, socket);
+                break;
+            }
+            default:
+                log_warning(logger_memory, "Operación desconocida del Scheduler: %d", cod_op);
+                break;
+        }
+    }
+}
+
+void atender_cpu(int socket) {
+    while (1) {
+        int cod_op = recibir_operacion(socket);
+        if (cod_op == -1) {
+            log_warning(logger_memory, "CPU desconectada");
+            break;
+        }
+
+        switch (cod_op) {
+            case FETCH_INSTRUCCION: {
+                t_list* paquete = recibir_paquete(socket);
+                op_fetch_instruccion(paquete, socket);
+                break;
+            }
+            default:
+                log_warning(logger_memory, "Operación desconocida de CPU: %d", cod_op);
+                break;
+        }
+    }
+}
+
+void atender_stick(int socket) {
+    while (1) {
+        int cod_op = recibir_operacion(socket);
+        if (cod_op == -1) {
+            bool findStick(void* mstick) {
+                t_mem_stick* stick = (t_mem_stick*) mstick;
+                return stick->socket == socket;
             }
 
             pthread_mutex_lock(&mutex_sticks);
             t_mem_stick* stick = list_remove_by_condition(sticks_conectados, findStick);
             pthread_mutex_unlock(&mutex_sticks);
 
-        if (stick != NULL) {
-            log_warning(logger_memory, "Memory Stick desconectado - memoria corrupta");
-            t_paquete* paquete = crear_paquete();
-            paquete->codigo_operacion = DESCONEXION_MSTICK;
-            enviar_paquete(paquete, socket_scheduler);
-            eliminar_paquete(paquete);
-            free(stick);
+            if (stick != NULL) {
+                log_warning(logger_memory, "Memory Stick desconectado - memoria corrupta");
+                t_paquete* paquete = crear_paquete();
+                paquete->codigo_operacion = DESCONEXION_MSTICK;
+                enviar_paquete(paquete, socket_scheduler);
+                eliminar_paquete(paquete);
+                free(stick);
             }
-        break;
+            break;
         }
 
-
-
-        switch (cod_op) {
-            case CREAR_PROCESO: {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                op_crear_proceso(paquete, socket_cliente);
-                break;
-            }
-            case FETCH_INSTRUCCION: {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                op_fetch_instruccion(paquete, socket_cliente);
-                break;
-            }
-            case LEER_MEMORIA: {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                op_leer_memoria(paquete, socket_cliente);
-                break;
-            }
-            case ESCRIBIR_MEMORIA: {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                op_escribir_memoria(paquete, socket_cliente);
-                break;
-            }
-            case CREACION_MSTICK :{
-                t_list* paquete = recibir_paquete(socket_cliente);
-                agregar_memoria(paquete, socket_cliente);
-                break;
-            }
-            case HANDSHAKE_SCHEDULER: {
-                socket_scheduler = socket_cliente;
-                break;
-            } 
-            case CREAR_SEGMENTO: {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                crear_segmento(paquete,socket_cliente);
-                break;
-            }
-            case ELIMINAR_SEGMENTO: {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                eliminar_segmento(paquete,socket_cliente);
-                break;
-            }
-            default:
-                log_warning(logger_memory, "Operacion desconocida en Kernel Memory: %d", cod_op);
-                break;
-        }
+        log_warning(logger_memory, "Operación inesperada del Memory Stick: %d", cod_op);
     }
-
-    close(socket_cliente);
-    return NULL;
 }

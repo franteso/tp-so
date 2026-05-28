@@ -60,6 +60,7 @@ typedef enum {
     LEER_MEMORIA,           // Leer de memoria
     ESCRIBIR_MEMORIA,       // Escribir en memoria
     HANDSHAKE_SCHEDULER,
+    HANDSHAKE_CPU,          // CPU se identifica al conectarse al KM
 
     //--- MEMORY_STICK -> KERNELL MEMORY
     CREACION_MSTICK,
