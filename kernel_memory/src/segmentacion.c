@@ -72,19 +72,15 @@ int buscar_hueco(int tamanio_requerido, char* algoritmo) {
 
     return base_asignada;
 }
-bool cmpid (void* elem)
-{
-    t_segmento* seg = (t_segmento*) elem;
-    return seg->id == id; 
-}
+
 void eliminar_segmento(t_list* content, int socket)
 {
     int pid = *(int*) list_get (content,0);
     int id  = *(int*) list_get (content,1);
-bool cmpid(void* elem) {
-t_segmento* seg = (t_segmento*) elem;
-return seg->id == id;
-}
+    bool cmpid(void* elem) {
+        t_segmento* seg = (t_segmento*) elem;
+        return seg->id == id;
+    }
     char pid_str[10];
     sprintf(pid_str, "%d", pid);
     pthread_mutex_lock(&mutex_procesos);
@@ -94,5 +90,31 @@ return seg->id == id;
     liberar_hueco(segmento->base,segmento->limite);
     free (segmento);
     list_destroy_and_destroy_elements(content,free);
-
 }
+
+void asignar_segmento(int pid, int tamanio, int id, char* algoritmo) {
+    int base_asignada = buscar_hueco(tamanio, algoritmo);
+
+    if (base_asignada == -1) {
+        log_warning(logger_memory, "No hay espacio para segmento de %d bytes", tamanio);
+        return; // Acá después iría compactación
+    }
+
+    t_segmento* nuevo_seg = malloc(sizeof(t_segmento));
+    nuevo_seg->id = id;
+    nuevo_seg->base = base_asignada;
+    nuevo_seg->limite = tamanio;
+
+    char pid_str[10];
+    sprintf(pid_str, "%d", pid);
+
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
+    if (proc != NULL) {
+        list_add(proc->contexto.tabla_segmentos, nuevo_seg);
+    }
+    pthread_mutex_unlock(&mutex_procesos);
+
+    log_info(logger_memory, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id, tamanio);
+}
+
