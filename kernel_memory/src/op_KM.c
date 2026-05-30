@@ -170,7 +170,7 @@ void crear_segmento(t_list* contenido, int socket)
 
     } else if(resp == 1) {
 
-        log_info(logger_memory, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id, tamanio);   
+        log_info(logger_memory, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_segmento, tamanio_segmento);   
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
         enviar_paquete(resp,socket_scheduler);
