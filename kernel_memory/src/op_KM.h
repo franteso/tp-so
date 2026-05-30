@@ -10,4 +10,5 @@ void op_escribir_memoria(t_list* paquete, int socket_cliente);
 void agregar_memoria(t_list* paquete, int socket_cliente);
 void crear_segmento(t_list* paquete, int socket_cliente);
 void compactar(int socket_cliente);
+void finalizar_proceso ( t_list* contenido , int socket);
 #endif

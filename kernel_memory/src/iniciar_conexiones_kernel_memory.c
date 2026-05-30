@@ -94,6 +94,11 @@ void atender_scheduler(int socket) {
                 compactar(socket);
                 break;
             }
+            case FINALIZAR_PROCESO: {
+                t_list* paquete = recibir_paquete(socket);
+                finalizar_proceso(paquete,socket);
+                break;
+            }
             default:
                 log_warning(logger_memory, "Operación desconocida del Scheduler: %d", cod_op);
                 break;

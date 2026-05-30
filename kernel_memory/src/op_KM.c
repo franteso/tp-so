@@ -151,20 +151,25 @@ void crear_segmento(t_list* contenido, int socket)
     int tamanio_segmento = *(int*) list_get (contenido,2);
     int resp = asignar_segmento(pid,tamanio_segmento,id_segmento,allocation_strategy);
     if (resp == COMPACTACION_NECESARIA) {
+
         log_info(logger_memory,"Compactacion necesaria, enviando al kernell scheduler");    
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = COMPACTACION_NECESARIA;
         enviar_paquete(resp,socket_scheduler);
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(contenido, free);
+
     } else if(resp == SIN_ESPACIO_MEMORIA) {
+
         log_info(logger_memory,"no hay espacio en memoria, ni con compactacion");    
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
         enviar_paquete(resp,socket_scheduler);
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(contenido, free);
+
     } else if(resp == 1) {
+
         log_info(logger_memory, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id, tamanio);   
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
@@ -194,4 +199,30 @@ void compactar(int socket_cliente) {
         eliminar_paquete(resp);
     }
 
+}
+
+void finalizar_proceso ( t_list* contenido , int socket) {
+    int p_id = *(int*) list_get(contenido,0);
+
+    char pid_str[10];
+    sprintf(pid_str, "%d", p_id);
+
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
+    
+    if (proc != NULL) {
+        for (int i = 0; i < list_size(proc->contexto.tabla_segmentos); i++) {
+            t_segmento* seg = list_get(proc->contexto.tabla_segmentos, i);
+            liberar_hueco(seg->base, seg->limite);
+        }
+        list_destroy_and_destroy_elements(proc->contexto.tabla_segmentos, free);
+        list_destroy_and_destroy_elements(proc->instrucciones, free);
+        free(proc);
+        dictionary_remove(procesos_activos, pid_str);
+    }
+    pthread_mutex_unlock(&mutex_procesos);
+
+    list_destroy_and_destroy_elements(contenido, free);
+
+    log_info(logger_memory, "## PID: %d - Proceso Finalizado", p_id);
 }

@@ -141,29 +141,29 @@ bool comparar_por_base(void* a, void* b) {
     return ((t_segmento*)a)->base < ((t_segmento*)b)->base;
 }
 int compactacion() {
-
     int base_actual = 0;
-    t_list* segmentos_actuales = list_create();
+    t_list* todos_los_segmentos = list_create();
     pthread_mutex_lock(&mutex_procesos);
     t_list* llaves_de_procesos = dictionary_keys(procesos_activos);
 
-    for (int i = 0; i< list_size(llaves_de_procesos) ; i++) {
-        char* key = list_get(keys, i);
+    for (int i = 0; i < list_size(llaves_de_procesos); i++) {
+        char* key = list_get(llaves_de_procesos, i);
         t_proceso_memoria* proc = dictionary_get(procesos_activos, key);
-        for ( int j = 0; j < list_size(proc->contexto.tabla_segmentos) ; j++) {
-            t_segmento* seg = list_get(proc->contexto.tabla_segmentos, j);
-            list_add(segmentos_actuales, seg);
+        if (proc != NULL) {
+            for (int j = 0; j < list_size(proc->contexto.tabla_segmentos); j++) {
+                t_segmento* seg = list_get(proc->contexto.tabla_segmentos, j);
+                list_add(todos_los_segmentos, seg);
+            }
         }
-
     }
+    
     list_sort(todos_los_segmentos, comparar_por_base);
     for (int k = 0; k < list_size(todos_los_segmentos); k++) {
-        t_segmento* segment = list_get(todos_los_segmentos,k);
+        t_segmento* segment = list_get(todos_los_segmentos, k);
         segment->base = base_actual;
         base_actual += segment->limite;
     }
-    
-    pthread_mutex_unlock(&procesos_activos);
+    pthread_mutex_unlock(&mutex_procesos);
 
     pthread_mutex_lock(&mutex_segment);
     list_clean_and_destroy_elements(huecos_libres, free);
@@ -174,7 +174,7 @@ int compactacion() {
     pthread_mutex_unlock(&mutex_segment);
 
     list_destroy(todos_los_segmentos);
-    list_destroy(keys);
+    list_destroy(llaves_de_procesos);
     return COMPACTACION_OK;
 }
 
