@@ -90,6 +90,10 @@ void atender_scheduler(int socket) {
                 op_escribir_memoria(paquete, socket);
                 break;
             }
+            case INICIAR_COMPACTACION: {
+                compactar(socket);
+                break;
+            }
             default:
                 log_warning(logger_memory, "Operación desconocida del Scheduler: %d", cod_op);
                 break;

@@ -149,6 +149,49 @@ void crear_segmento(t_list* contenido, int socket)
     int pid              = *(int*) list_get (contenido,0);
     int id_segmento      = *(int*) list_get (contenido,1);
     int tamanio_segmento = *(int*) list_get (contenido,2);
-    asignar_segmento(pid,tamanio_segmento,id_segmento,allocation_strategy);
-    
+    int resp = asignar_segmento(pid,tamanio_segmento,id_segmento,allocation_strategy);
+    if (resp == COMPACTACION_NECESARIA) {
+        log_info(logger_memory,"Compactacion necesaria, enviando al kernell scheduler");    
+        t_paquete* resp = crear_paquete();
+        resp->codigo_operacion = COMPACTACION_NECESARIA;
+        enviar_paquete(resp,socket_scheduler);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(contenido, free);
+    } else if(resp == SIN_ESPACIO_MEMORIA) {
+        log_info(logger_memory,"no hay espacio en memoria, ni con compactacion");    
+        t_paquete* resp = crear_paquete();
+        resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
+        enviar_paquete(resp,socket_scheduler);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(contenido, free);
+    } else if(resp == 1) {
+        log_info(logger_memory, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id, tamanio);   
+        t_paquete* resp = crear_paquete();
+        resp->codigo_operacion = RESPUESTA_OK;
+        enviar_paquete(resp,socket_scheduler);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(contenido, free);
+    }
+
+}
+
+void compactar(int socket_cliente) {
+    log_info(logger_memory,"iniciando compactacion");
+    usleep(compaction_delay * 1000);
+    int resp =  compactacion();
+    if (resp == COMPACTACION_OK ) {
+        log_info(logger_memory,"COMPACTACION exitosa, informando al scheduler");
+        t_paquete* resp = crear_paquete();
+        resp->codigo_operacion = RESPUESTA_OK;
+        enviar_paquete(resp,socket_scheduler);
+        eliminar_paquete(resp);
+        ///logica memory stick
+    } else {
+        log_error(logger_memory,"ERRor en la compactacion, informando al scheduler");
+        t_paquete* resp = crear_paquete();
+        resp->codigo_operacion = COMPACTACION_MAL;
+        enviar_paquete(resp,socket_scheduler);
+        eliminar_paquete(resp);
+    }
+
 }

@@ -72,7 +72,20 @@ int buscar_hueco(int tamanio_requerido, char* algoritmo) {
 
     return base_asignada;
 }
+int calcular_tamanio() {
+    int tamanio_total_memoria = 0;
+    pthread_mutex_lock(&mutex_segment);
 
+    t_list_iterator* it = list_iterator_create(huecos_libres);
+    while (list_iterator_has_next(it)) {
+        t_hueco* actual = list_iterator_next(it);
+        tamanio_total_memoria += actual->tamanio;
+    }
+    list_iterator_destroy(it);
+    pthread_mutex_unlock(&mutex_segment);
+
+    return tamanio_total_memoria;
+}
 void eliminar_segmento(t_list* content, int socket)
 {
     int pid = *(int*) list_get (content,0);
@@ -83,21 +96,29 @@ void eliminar_segmento(t_list* content, int socket)
     }
     char pid_str[10];
     sprintf(pid_str, "%d", pid);
+
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria* proceso = dictionary_get(procesos_activos,pid_str);
     t_segmento* segmento = list_remove_by_condition(proceso->contexto.tabla_segmentos,cmpid);
     pthread_mutex_unlock(&mutex_procesos);
+    
     liberar_hueco(segmento->base,segmento->limite);
+
     free (segmento);
     list_destroy_and_destroy_elements(content,free);
 }
 
-void asignar_segmento(int pid, int tamanio, int id, char* algoritmo) {
+int asignar_segmento(int pid, int tamanio, int id, char* algoritmo) {
     int base_asignada = buscar_hueco(tamanio, algoritmo);
 
     if (base_asignada == -1) {
         log_warning(logger_memory, "No hay espacio para segmento de %d bytes", tamanio);
-        return; // Acá después iría compactación
+        int tamanio_memoria = calcular_tamanio();
+        if (tamanio_memoria > tamanio) {
+        return COMPACTACION_NECESARIA;
+        } else {
+        return SIN_ESPACIO_MEMORIA;
+        }
     }
 
     t_segmento* nuevo_seg = malloc(sizeof(t_segmento));
@@ -114,7 +135,46 @@ void asignar_segmento(int pid, int tamanio, int id, char* algoritmo) {
         list_add(proc->contexto.tabla_segmentos, nuevo_seg);
     }
     pthread_mutex_unlock(&mutex_procesos);
+    return 1;
+}
+bool comparar_por_base(void* a, void* b) {
+    return ((t_segmento*)a)->base < ((t_segmento*)b)->base;
+}
+int compactacion() {
 
-    log_info(logger_memory, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id, tamanio);
+    int base_actual = 0;
+    t_list* segmentos_actuales = list_create();
+    pthread_mutex_lock(&mutex_procesos);
+    t_list* llaves_de_procesos = dictionary_keys(procesos_activos);
+
+    for (int i = 0; i< list_size(llaves_de_procesos) ; i++) {
+        char* key = list_get(keys, i);
+        t_proceso_memoria* proc = dictionary_get(procesos_activos, key);
+        for ( int j = 0; j < list_size(proc->contexto.tabla_segmentos) ; j++) {
+            t_segmento* seg = list_get(proc->contexto.tabla_segmentos, j);
+            list_add(segmentos_actuales, seg);
+        }
+
+    }
+    list_sort(todos_los_segmentos, comparar_por_base);
+    for (int k = 0; k < list_size(todos_los_segmentos); k++) {
+        t_segmento* segment = list_get(todos_los_segmentos,k);
+        segment->base = base_actual;
+        base_actual += segment->limite;
+    }
+    
+    pthread_mutex_unlock(&procesos_activos);
+
+    pthread_mutex_lock(&mutex_segment);
+    list_clean_and_destroy_elements(huecos_libres, free);
+    t_hueco* hueco_final = malloc(sizeof(t_hueco));
+    hueco_final->base = base_actual;
+    hueco_final->tamanio = total_mem_size - base_actual;
+    list_add(huecos_libres, hueco_final);
+    pthread_mutex_unlock(&mutex_segment);
+
+    list_destroy(todos_los_segmentos);
+    list_destroy(keys);
+    return COMPACTACION_OK;
 }
 
