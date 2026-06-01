@@ -25,6 +25,14 @@ pthread_mutex_t mutex_segment;
 int total_mem_size;
 
 int socket_scheduler;
+int socket_swap;
+
+int file_size;
+int block_size;
+
+bool* swap_bloques_libres;
+int total_bloques_swap;
+pthread_mutex_t mutex_swap;
 
 int main(int argc, char* argv[]) 
 {

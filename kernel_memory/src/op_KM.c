@@ -20,6 +20,7 @@ void op_crear_proceso(t_list* paquete, int socket_cliente) {
         proc->instrucciones = list_create();
         memset(&(proc->contexto.registros), 0, sizeof(t_registro));
         proc->contexto.tabla_segmentos = list_create();
+        proc->segmentos_swap = dictionary_create();
 
         char* line = NULL;
         size_t len = 0;
@@ -91,10 +92,31 @@ void op_fetch_instruccion(t_list* paquete, int socket_cliente) {
 void op_leer_memoria(t_list* paquete, int socket_cliente) {
     // MOCK
     log_info(logger_memory, "## PID: MOCK - Lectura - Dir. Física: 0 - Tamaño: 0");
-    int ok = 1;
+    int segment_id      = *(int*)list_get(paquete,0);
+    int offset          = *(int*)list_get(paquete,1);
+    int tamanio         = *(int*)list_get(paquete,2);
+
+    bool cmpid(void* elem) {
+    t_segmento* seg = (t_segmento*) elem;
+    return seg->id == id;
+    }
+    
+    pthread_mutex_lock(&mutex_segment);
+
+    int hueco_seg = list_get_by_condition(sticks_conectados,cmpid);
+    t_hueco* stick_seg = list_get(sticks_conectados,hueco_seg);
+
+    
+
+
+
+
+
+
+
+    ////respuesta a kernell scheduler
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
-    agregar_a_paquete(resp, &ok, sizeof(int));
     enviar_paquete(resp, socket_cliente);
     eliminar_paquete(resp);
     list_destroy_and_destroy_elements(paquete, free);
@@ -200,6 +222,60 @@ void compactar(int socket_cliente) {
     }
 
 }
+void suspender_proceso(t_list* contendido, int socket_client) {
+
+    int pid = *(int*) list_get(contendido,socket_client);
+
+    char pid_str[10];
+    sprintf(pid_str, "%d", pid);
+    
+    pthread_mutex_lock(&mutex_procesos);
+
+    t_proceso_memoria* proc = dictionary_get(procesos_activos,pid_str);
+    t_list* segmentos = proc->contexto.tabla_segmentos;
+
+    for (int i = 0; i< list_size(segmentos);i++) {
+        t_segmento* segmento = pedir_segmento_stick(segmentos,i);
+        mandar_segmento_swap(segmento);
+        
+    }
+
+
+}
+
+void dessuspender_proceso(t_list* contendido, int socket_client) {
+    
+
+
+
+}
+
+void iniciar_conexion_swap(t_list* contenido,int socket) {
+
+    socket_swap = socket;
+    block_size      = *(int*) list_get(contenido,0);
+    file_size       = *(int*) list_get(contenido,1);
+    log_info(logger_memory, "## SWAP Conectado - FD: %d - Block Size: %d - File Size: %d", socket, block_size, file_size);
+    pthread_mutex_init(&mutex_swap, NULL);
+
+    pthread_mutex_lock(&mutex_swap);
+
+    total_bloques_swap = file_size / block_size;
+    swap_bloques_libres = (bool*) malloc(sizeof(bool) * total_bloques_swap);
+    for (int i = 0; i<total_bloques_swap; i++) {
+        swap_bloques_libres[i] = true;
+    }
+    
+    pthread_mutex_unlock(&mutex_swap);
+
+    list_destroy_and_destroy_elements(contenido, free);
+}
+
+
+void destruir_lista_de_bloques(void* elemento) {
+    t_list* lista = (t_list*) elemento;
+    list_destroy_and_destroy_elements(lista, free);
+}
 
 void finalizar_proceso ( t_list* contenido , int socket) {
     int p_id = *(int*) list_get(contenido,0);
@@ -215,6 +291,7 @@ void finalizar_proceso ( t_list* contenido , int socket) {
             t_segmento* seg = list_get(proc->contexto.tabla_segmentos, i);
             liberar_hueco(seg->base, seg->limite);
         }
+        dictionary_destroy_and_destroy_elements(proc->segmentos_swap, destruir_lista_de_bloques);
         list_destroy_and_destroy_elements(proc->contexto.tabla_segmentos, free);
         list_destroy_and_destroy_elements(proc->instrucciones, free);
         free(proc);

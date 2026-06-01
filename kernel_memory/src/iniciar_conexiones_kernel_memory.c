@@ -47,6 +47,11 @@ void* atender_cliente_memoria(void* socket_client) {
             atender_stick(socket_cliente);
             break;
         }
+        case HANDSHAKE_SWAP: {
+            t_list* paquete = recibir_paquete(socket_cliente);
+            iniciar_conexion_swap(paquete, socket_cliente);
+            return NULL;
+        }
         default:
             log_warning(logger_memory, "Handshake desconocido desde socket %d: %d", socket_cliente, cod_op);
             break;
@@ -97,6 +102,16 @@ void atender_scheduler(int socket) {
             case FINALIZAR_PROCESO: {
                 t_list* paquete = recibir_paquete(socket);
                 finalizar_proceso(paquete,socket);
+                break;
+            }
+            case SUSPENDER_PROCESO: {
+                t_list* paquete = recibir_paquete(socket);
+                suspender_proceso(paquete,socket);
+                break;
+            }
+            case DESSUSPENDER_PROCESO: {
+                t_list* paquete = recibir_paquete(socket);
+                dessuspender_proceso(paquete,socket);
                 break;
             }
             default:
