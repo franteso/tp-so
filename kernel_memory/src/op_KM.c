@@ -1,5 +1,6 @@
 #include "op_KM.h"
 #include "segmentacion.h"
+#include "com_stick_swap.h"
 
 
 void op_crear_proceso(t_list* paquete, int socket_cliente) {
@@ -222,32 +223,129 @@ void compactar(int socket_cliente) {
     }
 
 }
-void suspender_proceso(t_list* contendido, int socket_client) {
-
-    int pid = *(int*) list_get(contendido,socket_client);
-
+void suspender_proceso(t_list* contenido, int socket_client) {
+    int pid = *(int*) list_get(contenido, 0);
     char pid_str[10];
     sprintf(pid_str, "%d", pid);
     
     pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
 
-    t_proceso_memoria* proc = dictionary_get(procesos_activos,pid_str);
-    t_list* segmentos = proc->contexto.tabla_segmentos;
-
-    for (int i = 0; i< list_size(segmentos);i++) {
-        t_segmento* segmento = pedir_segmento_stick(segmentos,i);
-        mandar_segmento_swap(segmento);
-        
+    if (proc != NULL) {
+        t_list* segmentos = proc->contexto.tabla_segmentos;
+        for (int i = 0; i < list_size(segmentos); i++) {
+            t_segmento* segmento = list_get(segmentos, i);
+            mandar_segmento_swap(proc, segmento);
+        }
     }
+    pthread_mutex_unlock(&mutex_procesos);
 
 
+    t_paquete* resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    enviar_paquete(resp, socket_client);
+    eliminar_paquete(resp);
+
+    list_destroy_and_destroy_elements(contenido, free);
 }
 
-void dessuspender_proceso(t_list* contendido, int socket_client) {
+void dessuspender_proceso(t_list* contenido, int socket_client) {
+    int pid = *(int*) list_get(contenido, 0);
+    char pid_str[10];
+    sprintf(pid_str, "%d", pid);
     
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
+    if (proc == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        list_destroy_and_destroy_elements(contenido, free);
+        return;
+    }
+    t_list* segmentos = proc->contexto.tabla_segmentos;
+    log_info(logger_memory, "## PID: %d - Solicitud de Des-suspensión recibida.", pid);
 
+    int total_requerido = 0;
+    for (int i = 0; i < list_size(segmentos); i++) {
+        t_segmento* segmento = list_get(segmentos, i);
+        if (segmento->base == -1 && segmento->limite > 0) {
+            total_requerido += segmento->limite;
+        }
+    }
+/////////////por si llega a no haber memoria
+    int total_libre = calcular_tamanio();
+    if (total_libre < total_requerido) {
+        log_error(logger_memory, "## PID: %d - Sin espacio total en memoria principal. Requerido: %d, Libre: %d", 
+                  pid, total_requerido, total_libre);
+        pthread_mutex_unlock(&mutex_procesos);
+        
+        t_paquete* resp = crear_paquete();
+        resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
+        enviar_paquete(resp, socket_scheduler);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(contenido, free);
+        return;
+    }
+/////////////por si hace falta compactar
+    t_list* asignados_temporalmente = list_create();
+    bool requiere_compactacion = false;
 
+    for (int i = 0; i < list_size(segmentos); i++) {
+        t_segmento* segmento = list_get(segmentos, i);
+        
+        if (segmento->base == -1 && segmento->limite > 0) {
+            int nueva_base = buscar_hueco(segmento->limite, allocation_strategy);
+            
+            if (nueva_base == -1) {
+                requiere_compactacion = true;
+                break; // Detener asignación e iniciar Rollback
+            }
+            
+            // Asignación temporal exitosa
+            segmento->base = nueva_base;
+            list_add(asignados_temporalmente, segmento);
+        }
+    }
+//////////si necesitamos compactar
+    if (requiere_compactacion) {
+        log_warning(logger_memory, "## PID: %d - Espacio contiguo insuficiente. desasignando  %d segmentos.", 
+                    pid, list_size(asignados_temporalmente));
 
+        // Deshacemos las asignaciones hechas hasta el momento en este bucle
+        for (int j = 0; j < list_size(asignados_temporalmente); j++) {
+            t_segmento* seg_temp = list_get(asignados_temporalmente, j);
+            liberar_hueco(seg_temp->base, seg_temp->limite);
+            seg_temp->base = -1; // Retorna al estado SWAP
+        }
+        list_destroy(asignados_temporalmente);
+        pthread_mutex_unlock(&mutex_procesos);
+
+        t_paquete* resp = crear_paquete();
+        resp->codigo_operacion = COMPACTACION_NECESARIA;
+        enviar_paquete(resp, socket_scheduler);
+        eliminar_paquete(resp);
+        
+        list_destroy_and_destroy_elements(contenido, free);
+        return;
+    }
+
+    // dessuspendemos
+    list_destroy(asignados_temporalmente); 
+
+    for (int i = 0; i < list_size(segmentos); i++) {
+        t_segmento* segmento = list_get(segmentos, i);
+        pedir_segmento_swap(proc, segmento);
+    }
+    pthread_mutex_unlock(&mutex_procesos);
+
+    log_info(logger_memory, "## PID: %d - Proceso Des-suspendido de forma exitosa.", pid);
+
+ 
+    t_paquete* resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    enviar_paquete(resp, socket_client);
+    eliminar_paquete(resp);
+
+    list_destroy_and_destroy_elements(contenido, free);
 }
 
 void iniciar_conexion_swap(t_list* contenido,int socket) {
