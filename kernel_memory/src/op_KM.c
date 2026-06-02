@@ -81,7 +81,7 @@ void op_escribir_memoria(t_list* paquete, int socket_cliente) {
     int ok = 1;
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
-    enviar_paquete_scheduler(resp, socket_cliente);
+    enviar_paquete_scheduler(resp);
     eliminar_paquete(resp);
     list_destroy_and_destroy_elements(paquete, free);
 }
@@ -181,6 +181,7 @@ void suspender_proceso(t_list* contenido, int socket_client) {
     
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
+    pthread_mutex_unlock(&mutex_procesos);
 
     if (proc != NULL) {
         t_list* segmentos = proc->contexto.tabla_segmentos;
@@ -189,7 +190,6 @@ void suspender_proceso(t_list* contenido, int socket_client) {
             mandar_segmento_swap(proc, segmento);
         }
     }
-    pthread_mutex_unlock(&mutex_procesos);
 
 
     t_paquete* resp = crear_paquete();
@@ -281,12 +281,12 @@ void dessuspender_proceso(t_list* contenido, int socket_client) {
 
     // dessuspendemos
     list_destroy(asignados_temporalmente); 
+    pthread_mutex_unlock(&mutex_procesos);
 
     for (int i = 0; i < list_size(segmentos); i++) {
         t_segmento* segmento = list_get(segmentos, i);
         pedir_segmento_swap(proc, segmento);
     }
-    pthread_mutex_unlock(&mutex_procesos);
 
     log_info(logger_memory, "## PID: %d - Proceso Des-suspendido de forma exitosa.", pid);
 

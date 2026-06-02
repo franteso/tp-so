@@ -116,7 +116,6 @@ void eliminar_segmento(t_list* content, int socket)
         return;
     }
     t_segmento* segmento = list_remove_by_condition(proceso->contexto.tabla_segmentos,cmpid);
-    pthread_mutex_unlock(&mutex_procesos);
     
     if (segmento != NULL) {
         if (segmento->base == -1) {
@@ -128,6 +127,7 @@ void eliminar_segmento(t_list* content, int socket)
         }
         free(segmento);
     }
+    pthread_mutex_unlock(&mutex_procesos);
     list_destroy_and_destroy_elements(content,free);
 }
 
@@ -156,9 +156,14 @@ int asignar_segmento(int pid, int tamanio, int id, char* algoritmo) {
     t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
     if (proc != NULL) {
         list_add(proc->contexto.tabla_segmentos, nuevo_seg);
+        pthread_mutex_unlock(&mutex_procesos);
+        return 1;
+    } else {
+        pthread_mutex_unlock(&mutex_procesos);
+        liberar_hueco(base_asignada, tamanio);
+        free(nuevo_seg);
+        return -1;
     }
-    pthread_mutex_unlock(&mutex_procesos);
-    return 1;
 }
 bool comparar_por_base(void* a, void* b) {
     return ((t_segmento*)a)->base < ((t_segmento*)b)->base;

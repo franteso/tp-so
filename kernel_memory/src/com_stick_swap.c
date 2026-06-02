@@ -38,6 +38,14 @@ void mandar_segmento_swap(t_proceso_memoria* proc, t_segmento* segmento) {
 
     if (encontrados < cant_bloques) {
         log_error(logger_memory, "## PID: %d - Sin espacio libre en SWAP para sus segmentos", proc->pid);
+        
+        pthread_mutex_lock(&mutex_swap);
+        for (int i = 0; i < list_size(bloques_elegidos); i++) {
+            int block_id = *(int*)list_get(bloques_elegidos, i);
+            swap_bloques_libres[block_id] = true;
+        }
+        pthread_mutex_unlock(&mutex_swap);
+
         list_destroy_and_destroy_elements(bloques_elegidos, free);
         return;
     }
