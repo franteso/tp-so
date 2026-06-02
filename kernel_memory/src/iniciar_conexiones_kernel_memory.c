@@ -1,7 +1,8 @@
 #include "iniciar_conexiones_kernel_memory.h"
 #include "op_KM.h"
 #include "segmentacion.h"
-
+#include "procesos.h"
+#include "com_stick_swap.h"
 void inicializar_gestor(char* path_config) {
     memory_config = config_create(path_config);
     if (memory_config == NULL) {

@@ -15,39 +15,11 @@ void mandar_segmento_stick(t_segmento* segmento,void* datos) {
 
 
 
-void mandar_segmento_swap(t_proceso_memoria* proc, t_segmento* segmento) {
+void mandar_segmento_swap(t_proceso_memoria* proc, t_segmento* segmento, t_list* bloques_elegidos) {
 
     if (segmento->base == -1 || segmento->limite == 0) {
+        if(bloques_elegidos != NULL) list_destroy_and_destroy_elements(bloques_elegidos, free);
         return; 
-    }
-    int cant_bloques = (segmento->limite + block_size - 1) / block_size;
-    t_list* bloques_elegidos = list_create();
-
-    pthread_mutex_lock(&mutex_swap);
-    int encontrados = 0;
-    for (int i = 0; i < total_bloques_swap && encontrados < cant_bloques; i++) {
-        if (swap_bloques_libres[i]) {
-            int* pos_block = malloc(sizeof(int));
-            *pos_block = i;
-            list_add(bloques_elegidos, pos_block);
-            swap_bloques_libres[i] = false; 
-            encontrados++;
-        }
-    }
-    pthread_mutex_unlock(&mutex_swap);
-
-    if (encontrados < cant_bloques) {
-        log_error(logger_memory, "## PID: %d - Sin espacio libre en SWAP para sus segmentos", proc->pid);
-        
-        pthread_mutex_lock(&mutex_swap);
-        for (int i = 0; i < list_size(bloques_elegidos); i++) {
-            int block_id = *(int*)list_get(bloques_elegidos, i);
-            swap_bloques_libres[block_id] = true;
-        }
-        pthread_mutex_unlock(&mutex_swap);
-
-        list_destroy_and_destroy_elements(bloques_elegidos, free);
-        return;
     }
     char seg_id_str[10];
     sprintf(seg_id_str, "%d", segmento->id);
@@ -67,7 +39,7 @@ void mandar_segmento_swap(t_proceso_memoria* proc, t_segmento* segmento) {
         eliminar_paquete(paquete);
 
         
-        int op = recibir_operacion(socket_swap);
+        recibir_operacion(socket_swap);
         t_list* resp = recibir_paquete(socket_swap);
         list_destroy_and_destroy_elements(resp, free);
     }
@@ -100,7 +72,7 @@ void pedir_segmento_swap(t_proceso_memoria* proc, t_segmento* segmento) {
         eliminar_paquete(paquete);
 
         
-        int op = recibir_operacion(socket_swap);
+        recibir_operacion(socket_swap);
         t_list* resp = recibir_paquete(socket_swap);
         void* datos = list_get(resp, 0); 
         mandar_segmento_stick(segmento,datos);
@@ -120,7 +92,8 @@ void pedir_segmento_swap(t_proceso_memoria* proc, t_segmento* segmento) {
     pthread_mutex_unlock(&mutex_swap);
 
     
-    dictionary_remove_and_destroy_element(proc->segmentos_swap, seg_id_str, destruir_lista_bloques);
+    void* removed = dictionary_remove(proc->segmentos_swap, seg_id_str);
+    if (removed != NULL) destruir_lista_bloques(removed);
 }
 
 void iniciar_conexion_swap(t_list* contenido, int socket) {

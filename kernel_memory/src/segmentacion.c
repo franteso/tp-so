@@ -121,7 +121,8 @@ void eliminar_segmento(t_list* content, int socket)
         if (segmento->base == -1) {
             char seg_id_str[10];
             sprintf(seg_id_str, "%d", segmento->id);
-            dictionary_remove_and_destroy_element(proceso->segmentos_swap, seg_id_str, destruir_bloques_swap_seg);
+            void* removed = dictionary_remove(proceso->segmentos_swap, seg_id_str);
+            if (removed != NULL) destruir_bloques_swap_seg(removed);
         } else {
             liberar_hueco(segmento->base, segmento->limite);
         }

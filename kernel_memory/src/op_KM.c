@@ -162,10 +162,59 @@ void suspender_proceso(t_list* contenido, int socket_client) {
 
     if (proc != NULL) {
         t_list* segmentos = proc->contexto.tabla_segmentos;
+        int total_bloques_requeridos = 0;
+        
         for (int i = 0; i < list_size(segmentos); i++) {
             t_segmento* segmento = list_get(segmentos, i);
-            mandar_segmento_swap(proc, segmento);
+            if (segmento->base != -1 && segmento->limite > 0) {
+                total_bloques_requeridos += (segmento->limite + block_size - 1) / block_size;
+            }
         }
+
+        t_list* bloques_reservados = list_create();
+        pthread_mutex_lock(&mutex_swap);
+        for (int i = 0; i < total_bloques_swap && list_size(bloques_reservados) < total_bloques_requeridos; i++) {
+            if (swap_bloques_libres[i]) {
+                swap_bloques_libres[i] = false;
+                int* b = malloc(sizeof(int));
+                *b = i;
+                list_add(bloques_reservados, b);
+            }
+        }
+        pthread_mutex_unlock(&mutex_swap);
+
+        if (list_size(bloques_reservados) < total_bloques_requeridos) {
+            log_error(logger_memory, "## PID: %d - Sin espacio libre en SWAP. Suspensión abortada.", proc->pid);
+            
+            pthread_mutex_lock(&mutex_swap);
+            for (int i = 0; i < list_size(bloques_reservados); i++) {
+                int block_id = *(int*)list_get(bloques_reservados, i);
+                swap_bloques_libres[block_id] = true;
+            }
+            pthread_mutex_unlock(&mutex_swap);
+            list_destroy_and_destroy_elements(bloques_reservados, free);
+
+            t_paquete* resp = crear_paquete();
+            resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
+            enviar_paquete_scheduler(resp);
+            eliminar_paquete(resp);
+            list_destroy_and_destroy_elements(contenido, free);
+            return;
+        }
+
+        int indice_reserva = 0;
+        for (int i = 0; i < list_size(segmentos); i++) {
+            t_segmento* segmento = list_get(segmentos, i);
+            if (segmento->base != -1 && segmento->limite > 0) {
+                int cant_bloques = (segmento->limite + block_size - 1) / block_size;
+                t_list* bloques_asignados = list_create();
+                for (int j = 0; j < cant_bloques; j++) {
+                    list_add(bloques_asignados, list_get(bloques_reservados, indice_reserva++));
+                }
+                mandar_segmento_swap(proc, segmento, bloques_asignados);
+            }
+        }
+        list_destroy(bloques_reservados);
     }
 
 
