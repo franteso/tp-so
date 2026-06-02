@@ -25,6 +25,7 @@ pthread_mutex_t mutex_segment;
 int total_mem_size;
 
 int socket_scheduler;
+pthread_mutex_t mutex_socket_scheduler;
 int socket_swap;
 
 int file_size;
@@ -47,6 +48,10 @@ int main(int argc, char* argv[])
 
     huecos_libres = list_create();
     pthread_mutex_init(&mutex_segment, NULL);
+
+    pthread_mutex_init(&mutex_swap, NULL);
+    
+    pthread_mutex_init(&mutex_socket_scheduler, NULL);
 
     total_mem_size = 0;
 

@@ -2,6 +2,7 @@
 #include "segmentacion.h"
 #include "com_stick_swap.h"
 #include "procesos.h"
+#include "iniciar_conexiones_kernel_memory.h"
 
 void op_fetch_instruccion(t_list* paquete, int socket_cliente) {
     int pid = *(int*)list_get(paquete, 0);
@@ -69,7 +70,7 @@ void op_leer_memoria(t_list* paquete, int socket_cliente) {
     ////respuesta a kernell scheduler
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
-    enviar_paquete(resp, socket_cliente);
+    enviar_paquete_scheduler(resp);
     eliminar_paquete(resp);
     list_destroy_and_destroy_elements(paquete, free);
 }
@@ -80,8 +81,7 @@ void op_escribir_memoria(t_list* paquete, int socket_cliente) {
     int ok = 1;
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
-    agregar_a_paquete(resp, &ok, sizeof(int));
-    enviar_paquete(resp, socket_cliente);
+    enviar_paquete_scheduler(resp, socket_cliente);
     eliminar_paquete(resp);
     list_destroy_and_destroy_elements(paquete, free);
 }
@@ -114,7 +114,7 @@ void agregar_memoria(t_list* paquete, int socket_cliente){
     t_paquete* resp = crear_paquete();
     resp ->codigo_operacion = NOTIFICACION_MEMORIA;
     agregar_a_paquete(resp,&sizeM,sizeof(int));
-    enviar_paquete(resp,socket_scheduler);
+    enviar_paquete_scheduler(resp);
     eliminar_paquete(resp);
 }
 
@@ -129,7 +129,7 @@ void crear_segmento(t_list* contenido, int socket)
         log_info(logger_memory,"Compactacion necesaria, enviando al kernell scheduler");    
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = COMPACTACION_NECESARIA;
-        enviar_paquete(resp,socket_scheduler);
+        enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(contenido, free);
 
@@ -138,7 +138,7 @@ void crear_segmento(t_list* contenido, int socket)
         log_info(logger_memory,"no hay espacio en memoria, ni con compactacion");    
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
-        enviar_paquete(resp,socket_scheduler);
+        enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(contenido, free);
 
@@ -147,7 +147,7 @@ void crear_segmento(t_list* contenido, int socket)
         log_info(logger_memory, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_segmento, tamanio_segmento);   
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
-        enviar_paquete(resp,socket_scheduler);
+        enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(contenido, free);
     }
@@ -162,14 +162,14 @@ void compactar(int socket_cliente) {
         log_info(logger_memory,"COMPACTACION exitosa, informando al scheduler");
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
-        enviar_paquete(resp,socket_scheduler);
+        enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
         ///logica memory stick
     } else {
         log_error(logger_memory,"ERRor en la compactacion, informando al scheduler");
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = COMPACTACION_MAL;
-        enviar_paquete(resp,socket_scheduler);
+        enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
     }
 
@@ -194,7 +194,7 @@ void suspender_proceso(t_list* contenido, int socket_client) {
 
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
-    enviar_paquete(resp, socket_client);
+    enviar_paquete_scheduler(resp);
     eliminar_paquete(resp);
 
     list_destroy_and_destroy_elements(contenido, free);
@@ -231,7 +231,7 @@ void dessuspender_proceso(t_list* contenido, int socket_client) {
         
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
-        enviar_paquete(resp, socket_scheduler);
+        enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(contenido, free);
         return;
@@ -272,7 +272,7 @@ void dessuspender_proceso(t_list* contenido, int socket_client) {
 
         t_paquete* resp = crear_paquete();
         resp->codigo_operacion = COMPACTACION_NECESARIA;
-        enviar_paquete(resp, socket_scheduler);
+        enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
         
         list_destroy_and_destroy_elements(contenido, free);
@@ -293,10 +293,10 @@ void dessuspender_proceso(t_list* contenido, int socket_client) {
  
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
-    enviar_paquete(resp, socket_client);
+    enviar_paquete_scheduler(resp);
     eliminar_paquete(resp);
 
     list_destroy_and_destroy_elements(contenido, free);
 }
 
-
+

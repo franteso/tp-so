@@ -159,7 +159,7 @@ void atender_stick(int socket) {
                 log_warning(logger_memory, "Memory Stick desconectado - memoria corrupta");
                 t_paquete* paquete = crear_paquete();
                 paquete->codigo_operacion = DESCONEXION_MSTICK;
-                enviar_paquete(paquete, socket_scheduler);
+                enviar_paquete_scheduler(paquete);
                 eliminar_paquete(paquete);
                 free(stick);
             }
@@ -168,4 +168,10 @@ void atender_stick(int socket) {
 
         log_warning(logger_memory, "Operación inesperada del Memory Stick: %d", cod_op);
     }
+}
+
+void enviar_paquete_scheduler(t_paquete* paquete) {
+    pthread_mutex_lock(&mutex_socket_scheduler);
+    enviar_paquete(paquete, socket_scheduler);
+    pthread_mutex_unlock(&mutex_socket_scheduler);
 }

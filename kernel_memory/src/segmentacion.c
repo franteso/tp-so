@@ -1,5 +1,16 @@
 #include "segmentacion.h"
 
+static void destruir_bloques_swap_seg(void* elemento) {
+    t_list* lista = (t_list*) elemento;
+    pthread_mutex_lock(&mutex_swap);
+    for (int i = 0; i < list_size(lista); i++) {
+        int block_id = *(int*)list_get(lista, i);
+        swap_bloques_libres[block_id] = true;
+    }
+    pthread_mutex_unlock(&mutex_swap);
+    list_destroy_and_destroy_elements(lista, free);
+}
+
 bool comparar_huecos_por_base_minimo(void* a, void* b) {
     t_hueco* hueco_a = (t_hueco*) a;
     t_hueco* hueco_b = (t_hueco*) b;
@@ -99,12 +110,24 @@ void eliminar_segmento(t_list* content, int socket)
 
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria* proceso = dictionary_get(procesos_activos,pid_str);
+    if (proceso == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        list_destroy_and_destroy_elements(content, free);
+        return;
+    }
     t_segmento* segmento = list_remove_by_condition(proceso->contexto.tabla_segmentos,cmpid);
     pthread_mutex_unlock(&mutex_procesos);
     
-    liberar_hueco(segmento->base,segmento->limite);
-
-    free (segmento);
+    if (segmento != NULL) {
+        if (segmento->base == -1) {
+            char seg_id_str[10];
+            sprintf(seg_id_str, "%d", segmento->id);
+            dictionary_remove_and_destroy_element(proceso->segmentos_swap, seg_id_str, destruir_bloques_swap_seg);
+        } else {
+            liberar_hueco(segmento->base, segmento->limite);
+        }
+        free(segmento);
+    }
     list_destroy_and_destroy_elements(content,free);
 }
 
@@ -152,7 +175,9 @@ int compactacion() {
         if (proc != NULL) {
             for (int j = 0; j < list_size(proc->contexto.tabla_segmentos); j++) {
                 t_segmento* seg = list_get(proc->contexto.tabla_segmentos, j);
-                list_add(todos_los_segmentos, seg);
+                if (seg->base != -1) {
+                    list_add(todos_los_segmentos, seg);
+                }
             }
         }
     }

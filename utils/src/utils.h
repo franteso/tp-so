@@ -60,8 +60,9 @@ typedef enum {
     ESCRIBIR_MEMORIA,       // Escribir en memoria
     HANDSHAKE_SCHEDULER,    // scheduler se identifica con el km
     INICIAR_COMPACTACION, 
-    FINALIZAR_PROCESO,         
-    
+    FINALIZAR_PROCESO,
+    SUSPENDER_PROCESO,         
+    DESSUSPENDER_PROCESO,
     //--- MEMORY_STICK -> KERNELL MEMORY
     CREACION_MSTICK,
 
@@ -69,6 +70,10 @@ typedef enum {
     // ----SWAP y KERNELL MEMORY
     SWAP_ESCRITURA,
     SWAP_LECTURA,
+    HANDSHAKE_SWAP,
+    LEER_BLOQUE,
+    ESCRIBIR_BLOQUE,
+    RESPUESTA_BLOQUE,
 
     // -----KERNELL_MEMORY -> KERNELL_SCHEDULER
     NOTIFICACION_MEMORIA,
