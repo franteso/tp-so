@@ -45,28 +45,6 @@ void op_fetch_instruccion(t_list* paquete, int socket_cliente) {
 void op_leer_memoria(t_list* paquete, int socket_cliente) {
     // MOCK
     log_info(logger_memory, "## PID: MOCK - Lectura - Dir. Física: 0 - Tamaño: 0");
-    int segment_id      = *(int*)list_get(paquete,0);
-    int offset          = *(int*)list_get(paquete,1);
-    int tamanio         = *(int*)list_get(paquete,2);
-
-    bool cmpid(void* elem) {
-    t_segmento* seg = (t_segmento*) elem;
-    return seg->id == id;
-    }
-    
-    pthread_mutex_lock(&mutex_segment);
-
-    int hueco_seg = list_get_by_condition(sticks_conectados,cmpid);
-    t_hueco* stick_seg = list_get(sticks_conectados,hueco_seg);
-
-    
-
-
-
-
-
-
-
     ////respuesta a kernell scheduler
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
@@ -78,7 +56,6 @@ void op_leer_memoria(t_list* paquete, int socket_cliente) {
 void op_escribir_memoria(t_list* paquete, int socket_cliente) {
     // MOCK
     log_info(logger_memory, "## PID: MOCK - Escritura - Dir. Física: 0 - Tamaño: 0");
-    int ok = 1;
     t_paquete* resp = crear_paquete();
     resp->codigo_operacion = RESPUESTA_OK;
     enviar_paquete_scheduler(resp);

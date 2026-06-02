@@ -12,4 +12,5 @@ int  buscar_hueco(int tamanio_requerido, char* algoritmo);
 int  asignar_segmento(int pid, int tamanio, int id, char* algoritmo);
 void eliminar_segmento(t_list* content, int socket);
 int compactacion();
+int calcular_tamanio();
 #endif
