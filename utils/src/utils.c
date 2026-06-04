@@ -2,6 +2,24 @@
 
 // ─── SERVIDOR ───────────────────────────────────────────────
 
+t_dir_fisica* traducir_direccion(t_list* tabla_segmentos, t_dir_logica logica, int tamanio) {
+    for (int i = 0; i < list_size(tabla_segmentos); i++) {
+        t_segmento* seg = list_get(tabla_segmentos, i);
+        
+        if (seg->id == logica.id_segmento) {
+            // Validar Segmentation Fault
+            if (logica.offset + tamanio <= seg->limite) {
+                t_dir_fisica* fisica = malloc(sizeof(t_dir_fisica));
+                fisica->base = seg->base;
+                fisica->offset = logica.offset;
+                return fisica; // Ok!
+            } else {
+                return NULL; // Segfault por pasarse del límite
+            }
+        }
+    }
+    return NULL; // Segfault porque el ID de segmento no existe
+}
 int iniciar_servidor(char* puerto) 
 {
     int socket_servidor;

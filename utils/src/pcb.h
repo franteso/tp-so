@@ -43,5 +43,13 @@ typedef struct {
     t_list* tabla_segmentos; 
 } t_contexto_ejecucion;
 
+typedef struct {
+    int id_segmento;
+    int offset;
+} t_dir_logica;
+typedef struct {
+    int base;
+    int offset;
+} t_dir_fisica;
 
 #endif
