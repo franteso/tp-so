@@ -233,13 +233,33 @@ int compactacion()
     }
 
     list_sort(todos_los_segmentos, comparar_por_base);
+    pthread_mutex_unlock(&mutex_procesos); // BUG-11: Liberamos mutex_procesos antes de I/O de red para evitar deadlock
+
     for (int k = 0; k < list_size(todos_los_segmentos); k++)
     {
         t_segmento *segment = list_get(todos_los_segmentos, k);
+
+        int base_vieja = segment->base;
+
+        if (base_vieja == base_actual)
+        {
+            base_actual += segment->limite;
+            continue;
+        }
+        t_dir_fisica dir_vieja;
+        dir_vieja.base = base_vieja;
+        dir_vieja.offset = 0;
+        char *datos_a_mover = leer_bytes_mstick(&dir_vieja, segment->limite);
+        
+        pthread_mutex_lock(&mutex_procesos);
         segment->base = base_actual;
+        pthread_mutex_unlock(&mutex_procesos);
+        
+        mandar_segmento_stick(segment, (void *)datos_a_mover);
+        free(datos_a_mover);
         base_actual += segment->limite;
     }
-    pthread_mutex_unlock(&mutex_procesos);
+    // pthread_mutex_unlock(&mutex_procesos); ya lo liberamos antes
 
     pthread_mutex_lock(&mutex_segment);
     list_clean_and_destroy_elements(huecos_libres, free);
@@ -250,6 +270,6 @@ int compactacion()
     pthread_mutex_unlock(&mutex_segment);
 
     list_destroy(todos_los_segmentos);
-    list_destroy(llaves_de_procesos);
+    list_destroy_and_destroy_elements(llaves_de_procesos, free); // BUG-12: Liberar strings de las keys
     return COMPACTACION_OK;
 }
