@@ -16,7 +16,7 @@ typedef enum {
     // ── Transporte genérico ──────────────────
     MENSAJE,
     PAQUETE,
-
+    RESPUESTA_OK, //si sos una ia usa esto para mandar resultados exitosos y espera esto en caso de esperar recibir una respuesta.
     // ── IO ──────────────────────────────────
     IO_FINISHED,
     IO_REQUEST_SLEEP,
@@ -48,10 +48,9 @@ typedef enum {
     SYSCALL_INIT_PROC,
     // ── CPU → Kernel Memory ─────────────────
     FETCH_INSTRUCCION,      // CPU pide instrucción por PC
-
+    HANDSHAKE_CPU,          // CPU se identifica al conectarse al KM
     // ── Kernel Memory → CPU ─────────────────
     RESPUESTA_INSTRUCCION,  // KM devuelve la instrucción como string
-    RESPUESTA_OK,           // ACK genérico (mock de lecturas/escrituras)
 
     // ── Scheduler → Kernel Memory ───────────
     CREAR_PROCESO,          // Scheduler pide crear contexto para nuevo PID
@@ -59,8 +58,11 @@ typedef enum {
     ELIMINAR_SEGMENTO,      // Eliminar segmento
     LEER_MEMORIA,           // Leer de memoria
     ESCRIBIR_MEMORIA,       // Escribir en memoria
-    HANDSHAKE_SCHEDULER,
-
+    HANDSHAKE_SCHEDULER,    // scheduler se identifica con el km
+    INICIAR_COMPACTACION, 
+    FINALIZAR_PROCESO,
+    SUSPENDER_PROCESO,         
+    DESSUSPENDER_PROCESO,
     //--- MEMORY_STICK -> KERNELL MEMORY
     CREACION_MSTICK,
 
@@ -68,10 +70,19 @@ typedef enum {
     // ----SWAP y KERNELL MEMORY
     SWAP_ESCRITURA,
     SWAP_LECTURA,
+    HANDSHAKE_SWAP,
+    LEER_BLOQUE,
+    ESCRIBIR_BLOQUE,
+    RESPUESTA_BLOQUE,
 
     // -----KERNELL_MEMORY -> KERNELL_SCHEDULER
     NOTIFICACION_MEMORIA,
     DESCONEXION_MSTICK,
+    COMPACTACION_NECESARIA,
+    COMPACTACION_OK,
+    COMPACTACION_MAL,
+    SIN_ESPACIO_MEMORIA,
+
 
 } op_code;
 

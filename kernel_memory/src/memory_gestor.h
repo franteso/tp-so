@@ -25,12 +25,17 @@ extern int instruction_delay;
 extern int compaction_delay;
 extern char* scripts_basepath;
 
-extern int socket_scheduler;
+extern int file_size;
+extern int block_size;
+extern int total_bloques_swap;
+
+
 // Estructura para almacenar las instrucciones de un proceso
 typedef struct {
     int pid;
     t_contexto_ejecucion contexto;
     t_list* instrucciones; // Lista de char* (líneas del pseudocódigo)
+    t_dictionary* segmentos_swap;
 } t_proceso_memoria;
 
 
@@ -58,5 +63,13 @@ extern pthread_mutex_t mutex_sticks;
 //lista de huecos
 extern t_list* huecos_libres;
 extern pthread_mutex_t mutex_segment;
+
+//lista de bloques libres
+extern bool* swap_bloques_libres;
+extern int socket_swap;
+extern pthread_mutex_t mutex_swap;
+
+extern int socket_scheduler;
+extern pthread_mutex_t mutex_socket_scheduler;
 
 #endif
