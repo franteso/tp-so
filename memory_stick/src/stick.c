@@ -11,6 +11,8 @@ t_config* config_stick;
 char* puerto_escucha;
 char* ip_memoria;     
 char* puerto_memoria;
+void* memoria_datos_stick;
+int tamanio_stick;
 
 
 int main(int argc, char* argv[]) {
@@ -18,12 +20,19 @@ int main(int argc, char* argv[]) {
     logger_stick = log_create("memory_stick.log", "MEMORY_STICK", 1, LOG_LEVEL_INFO);
     log_info(logger_stick, "Iniciando Memory Stick...");
 
-    if (argc<2){
-        log_error(logger_stick, "Faltan parámetros. Uso: %s [Archivo Config]", argv[0]);
+    if (argc<3){
+        log_error(logger_stick, "Faltan parámetros. Uso: %s [Archivo Config][Tamaño]", argv[0]);
         return EXIT_FAILURE;
     }
     char* path_config = argv[1];
     inicializar_gestor(path_config);
+    tamanio_stick = atoi (argv[2]);
+    memoria_datos_stick = malloc(tamanio_stick);
+
+    if (memoria_datos_stick == NULL){
+        log_error (logger_stick, "No se pudo reservar la memoria del espacio de usuario.");
+        return EXIT_FAILURE;
+    }
     
     int socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_stick, "Kernel Memory");
     

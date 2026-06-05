@@ -25,9 +25,56 @@ void* atender_cliente_memory_stick(void* arg) {
     log_info(logger_stick, "Atendiendo nuevo cliente (CPU) en el socket: %d", socket_cliente);
 
     while(1) {
-        // Acá el Memory Stick recibirá peticiones de LECTURA/ESCRITURA de la CPU
-        break; 
-    }
+        int op_code = recibir_operacion(socket_cliente);
+
+        if (op_code == -1){
+            log_warning (logger_stick, "El cliente se desconecto del Memory Stick. Cerrando conexion...");
+            close (socket_cliente);
+            return NULL;
+        }
+        switch (op_code){
+
+            case LEER_MEMORIA:
+            {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                int offset_recibido = *(int*)list_get(paquete, 0);
+                int tamanio_recibido = *(int*)list_get(paquete, 1);
+                usleep (memory_delay * 1000);
+                void* datos_leidos = malloc(tamanio_recibido);
+
+                memcpy (datos_leidos, memoria_datos_stick + offset_recibido, tamanio_recibido);
+                log_info(logger_stick, "## Lectura de %d bytes", tamanio_recibido);
+                t_paquete* respuesta_lectura = crear_paquete();
+                respuesta_lectura -> codigo_operacion = RESPUESTA_OK;
+                agregar_a_paquete (respuesta_lectura, datos_leidos, tamanio_recibido);
+                enviar_paquete (respuesta_lectura, socket_cliente);
+                eliminar_paquete (respuesta_lectura);
+
+                free (datos_leidos);
+                list_clean_and_destroy_elements (paquete, free);
+                break;
+            }
+            
+            case ESCRIBIR_MEMORIA:
+            {
+                t_list* paquete = recibir_paquete(socket_cliente);
+                int offset_recibido = *(int*)list_get(paquete, 0);
+                int tamanio_recibido = *(int*)list_get(paquete, 1);
+                void* datos_a_escribir = list_get(paquete, 2);
+                usleep(memory_delay * 1000);
+
+                memcpy (memoria_datos_stick + offset_recibido, datos_a_escribir, tamanio_recibido);
+                log_info(logger_stick, "## Escritura de %d bytes", tamanio_recibido);
+                t_paquete* respuesta_escritura = crear_paquete();
+                respuesta_escritura -> codigo_operacion = RESPUESTA_OK;
+                enviar_paquete (respuesta_escritura, socket_cliente);
+                eliminar_paquete (respuesta_escritura);
+
+                list_clean_and_destroy_elements (paquete, free);
+                break;
+            }
+            }
+        }
 
     log_info(logger_stick, "Finalizando atención del cliente en socket %d", socket_cliente);
     // close(socket_cliente);
