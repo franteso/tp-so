@@ -7,19 +7,19 @@
 #include "utils.h"
 #include "operaciones_cpu.h"
 // 1. VARIABLES GLOBALES
+
 t_log* logger_cpu;
 t_config* config_cpu;
 
+char* log_level;
 char* ip_memoria;
 char* puerto_memoria;
 char* ip_scheduler;
 char* puerto_scheduler;
-char* ip_memory_stick;     
-char* puerto_memory_stick;
 
 int socket_memoria;
 int socket_kernel;
-int socket_memory_stick;
+
 
 int pid_a_ejecutar=0;            
 int hay_interrupcion=0;          
@@ -36,34 +36,45 @@ int cant_parametros = 0;
 // 3. MAIN
 int main(int argc, char* argv[]) {
 
-    logger_cpu = log_create("cpu.log", "CPU", 1, LOG_LEVEL_INFO);
-    log_info(logger_cpu, "Iniciando módulo CPU...");
-
     if (argc < 3) {
-        log_error(logger_cpu, "Error: faltan argumentos. Uso: ./bin/cpu [Archivo Config] [Identificador]");
+        printf("Error: faltan argumentos. Uso: ./bin/cpu [Archivo Config] [Identificador]\n");
         return EXIT_FAILURE;
     }
 
     char* path_config = argv[1];
     char* id_cpu = argv[2];
 
-    log_info(logger_cpu, "Identificador recibido: %s", id_cpu);
-
     inicializar_gestor(path_config);
 
+    char log_name[64];
+    snprintf(log_name, sizeof(log_name), "cpu_%s.log", id_cpu);
+    logger_cpu = log_create(log_name, "CPU", 1, log_level_from_string(log_level));
+
+    log_info(logger_cpu, "Iniciando módulo CPU...");
+    log_info(logger_cpu, "Identificador recibido: %s", id_cpu);
+
     socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_cpu, "Kernel Memory");
+    
+    if (socket_memoria != -1) {
+        t_paquete* handshake_memoria = crear_paquete();
+        handshake_memoria->codigo_operacion = HANDSHAKE_CPU;
+        agregar_a_paquete(handshake_memoria, id_cpu, strlen(id_cpu) + 1);
+        enviar_paquete(handshake_memoria, socket_memoria);
+        eliminar_paquete(handshake_memoria);
+    }
+
     socket_kernel = conectar_a_modulo(ip_scheduler, puerto_scheduler, logger_cpu, "Kernel Scheduler");
     
-    // --- NUEVO: HANDSHAKE DE LA CPU ---
-    int id_numerico = atoi(id_cpu);
-    t_paquete* handshake_cpu = crear_paquete();
-    handshake_cpu->codigo_operacion = id_numerico; // Mandamos el 1 como operación
-    enviar_paquete(handshake_cpu, socket_kernel);
-    eliminar_paquete(handshake_cpu);
-    
-    socket_memory_stick = conectar_a_modulo(ip_memory_stick, puerto_memory_stick, logger_cpu, "Memory Stick");
+    if (socket_kernel != -1) {
+        int id_numerico = atoi(id_cpu);
+        t_paquete* handshake_cpu = crear_paquete();
+        handshake_cpu->codigo_operacion = HANDSHAKE_CPU;
+        agregar_a_paquete(handshake_cpu, &id_numerico, sizeof(int));
+        enviar_paquete(handshake_cpu, socket_kernel);
+        eliminar_paquete(handshake_cpu);
+    }
 
-    if (socket_memoria == -1 || socket_kernel == -1 || socket_memory_stick == -1) {
+    if (socket_memoria == -1 || socket_kernel == -1) {
         log_error(logger_cpu, "No se pudo iniciar CPU porque falló una conexión.");
         return EXIT_FAILURE;
     }

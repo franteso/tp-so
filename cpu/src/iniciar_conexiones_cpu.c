@@ -28,7 +28,6 @@ void* listen_scheduler(void* socket_kernel)
                 memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
                 list_destroy_and_destroy_elements(paquete, free);
                 sem_post(&hay_trabajo);
-            
             }
             break;
 
@@ -68,9 +67,7 @@ void inicializar_gestor(char* path_config) {
     puerto_memoria      = config_get_string_value(config_cpu, "PUERTO_MEMORIA");
     ip_scheduler        = config_get_string_value(config_cpu, "IP_SCHEDULER");
     puerto_scheduler    = config_get_string_value(config_cpu, "PUERTO_SCHEDULER");
-    ip_memory_stick     = config_get_string_value(config_cpu, "IP_MEMORY_STICK");
-    puerto_memory_stick = config_get_string_value(config_cpu, "PUERTO_MEMORY_STICK");
-
+    log_level           = config_get_string_value(config_cpu, "LOG_LEVEL");
+    
     log_info(logger_cpu, "Configuración cargada correctamente.");
 }
-

@@ -7,21 +7,14 @@
 #include <pthread.h>
 #include "utils.h"
 #include "pcb.h"
+
 extern t_log* logger_cpu;
 extern t_config* config_cpu;
 
-extern char* ip_memoria;
-extern char* puerto_memoria;
-extern char* ip_scheduler;
-extern char* puerto_scheduler;
-extern char* ip_memory_stick;
-extern char* puerto_memory_stick;
-
 extern int socket_memoria;
 extern int socket_kernel;
-extern int socket_memory_stick; 
+ 
 
-extern int retardo_instruccion;
 extern char* log_level;
 
 extern int pid_a_ejecutar;            
