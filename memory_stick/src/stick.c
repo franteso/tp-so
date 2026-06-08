@@ -43,6 +43,12 @@ int main(int argc, char* argv[]) {
     
     log_info(logger_stick, "## Conectado a Kernel Memory"); 
 
+    t_paquete* handshake = crear_paquete();
+    handshake -> codigo_operacion = CREACION_MSTICK;
+    agregar_a_paquete (handshake, &tamanio_stick, sizeof(int));
+    enviar_paquete (handshake, socket_memoria);
+    eliminar_paquete (handshake);
+
     iniciar_servidor_modulo(puerto_escucha, logger_stick, "Memory Stick", atender_cliente_memory_stick);
 
     return 0;

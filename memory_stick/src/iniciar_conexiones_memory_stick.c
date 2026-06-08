@@ -20,9 +20,13 @@ void inicializar_gestor(char* path_config) {
 
 void* atender_cliente_memory_stick(void* arg) {
     int socket_cliente = *(int*)arg;
-    free(arg); 
+    free(arg);
 
-    log_info(logger_stick, "Atendiendo nuevo cliente (CPU) en el socket: %d", socket_cliente);
+    int op_handshake = recibir_operacion(socket_cliente);
+    t_list* paquete_hs_cpu = recibir_paquete(socket_cliente);
+    char* id_cpu = (char*)list_get(paquete_hs_cpu, 0);
+    log_info(logger_stick, "## CPU %s conectada", id_cpu);
+    list_clean_and_destroy_elements(paquete_hs_cpu, free);
 
     while(1) {
         int op_code = recibir_operacion(socket_cliente);
