@@ -28,6 +28,9 @@ int motivo_interrupcion=0;
 sem_t hay_trabajo;               
 pthread_mutex_t mutex_interrupcion; 
 
+t_list* tabla_segmentos = NULL;
+int segment_max_size = 0;
+
 t_registro registros_cpu;
 int motivo_salida = 0;
 char* parametros_syscall[3] = {NULL, NULL, NULL};
@@ -61,6 +64,11 @@ int main(int argc, char* argv[]) {
         agregar_a_paquete(handshake_memoria, id_cpu, strlen(id_cpu) + 1);
         enviar_paquete(handshake_memoria, socket_memoria);
         eliminar_paquete(handshake_memoria);
+
+        recibir_operacion(socket_memoria);
+        t_list* lista_memoria = recibir_paquete(socket_memoria);
+        segment_max_size = *(int*) list_get(lista_memoria,0)
+        list_clean_and_destroy_elements(lista_memoria,free);
     }
 
     socket_kernel = conectar_a_modulo(ip_scheduler, puerto_scheduler, logger_cpu, "Kernel Scheduler");
@@ -83,6 +91,8 @@ int main(int argc, char* argv[]) {
     pthread_mutex_init(&mutex_interrupcion, NULL);
 
     log_info(logger_cpu, "CPU iniciada y conectada a todos los módulos.");
+
+
 
     pthread_t hilo_listener;
     pthread_create(&hilo_listener, NULL, listen_scheduler, &socket_kernel);

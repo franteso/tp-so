@@ -26,6 +26,27 @@ void* listen_scheduler(void* socket_kernel)
                 t_list* paquete = recibir_paquete(socket);
                 pid_a_ejecutar = *(int*)list_get(paquete, 0);
                 memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
+
+                t_paquete* msg_context = crear_paquete();
+                msg_context->codigo_operacion=PEDIR_CONTEXTO;
+                agregar_a_paquete(msg_context,&pid_a_ejecutar,sizeof(int));
+                enviar_paquete(msg_context,socket_memoria);
+                if (tabla_segmentos != NULL)
+                    list_clean_and_destroy_elements(tabla_segmentos, free);
+                else
+                    tabla_segmentos = list_create();
+
+                int op = recibir_operacion(socket_memoria);
+                t_list* contexto = recibir_paquete(socket_memoria);
+                int cant_segmentos = *(int*)list_get(contexto, 0);
+                
+                for (int i = 0; i < cant_segmentos; i++) {
+                    t_segmento* seg = malloc(sizeof(t_segmento));
+                    memcpy(seg, list_get(contexto, i + 1), sizeof(t_segmento));
+                    list_add(tabla_segmentos, seg);
+                }
+
+                list_destroy_and_destroy_elements(contexto, free);
                 list_destroy_and_destroy_elements(paquete, free);
                 sem_post(&hay_trabajo);
             }

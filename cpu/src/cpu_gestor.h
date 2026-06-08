@@ -25,6 +25,9 @@ extern sem_t hay_trabajo;
 extern pthread_mutex_t mutex_interrupcion; 
 
 extern t_registro registros_cpu;
+extern t_list* tabla_segmentos;
+extern int segment_max_size;
+
 extern int motivo_salida;           
 extern char* parametros_syscall[3]; 
 extern int cant_parametros;        
