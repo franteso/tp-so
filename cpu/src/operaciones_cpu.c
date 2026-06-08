@@ -23,6 +23,13 @@ int ejecutar_proceso_en_cpu(int pid)
 
 void devolver_proceso(int pid, int motivo)
 {
+    t_paquete* actualizacion = crear_paquete();
+    actualizacion->codigo_operacion = ACTUALIZAR_CONTEXTO;
+    agregar_a_paquete(actualizacion, &pid, sizeof(int));
+    agregar_a_paquete(actualizacion, &registros_cpu, sizeof(t_registro));
+    enviar_paquete(actualizacion, socket_memoria);
+    eliminar_paquete(actualizacion);
+    
     t_paquete *paquete = crear_paquete();
     paquete->codigo_operacion = motivo;
     agregar_a_paquete(paquete, &pid, sizeof(int));
@@ -126,179 +133,219 @@ int decode_execute(char *linea_instruccion)
 
         else if (strcmp(partes[0], "MOV_OUT") == 0)
         {
-            //////////mock checkpoint 2
-        }
-        else if (strcmp(partes[0], "COPY_MEM") == 0)
-        {
-            //////////mock checkpoint 2
-
-            ///////////////syscalls /////////////
-        }
-        else if (strcmp(partes[0], "EXIT") == 0)
-        {
-            motivo_salida = SYSCALL_EXIT;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "SLEEP") == 0)
-        {
-            motivo_salida = SYSCALL_SLEEP;
-            parametros_syscall[0] = strdup(partes[1]); // tiempo
-            cant_parametros = 1;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "MUTEX_CREATE") == 0)
-        {
-            motivo_salida = SYSCALL_MUTEX_CREATE;
-            parametros_syscall[0] = strdup(partes[1]); // nombre mutex
-            cant_parametros = 1;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "MUTEX_LOCK") == 0)
-        {
-            motivo_salida = SYSCALL_MUTEX_LOCK;
-            parametros_syscall[0] = strdup(partes[1]); // nombre mutex
-            cant_parametros = 1;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "MUTEX_UNLOCK") == 0)
-        {
-            motivo_salida = SYSCALL_MUTEX_UNLOCK;
-            parametros_syscall[0] = strdup(partes[1]); // nombre mutex
-            cant_parametros = 1;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "MEM_ALLOC") == 0)
-        {
-            motivo_salida = SYSCALL_MEM_ALLOC;
-            parametros_syscall[0] = strdup(partes[1]); // id segmento
-            parametros_syscall[1] = strdup(partes[2]); // tamaño
-            cant_parametros = 2;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "MEM_FREE") == 0)
-        {
-            motivo_salida = SYSCALL_MEM_FREE;
-            parametros_syscall[0] = strdup(partes[1]); // id segmento
-            cant_parametros = 1;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "STDOUT") == 0)
-        {
-            motivo_salida = SYSCALL_STDOUT;
-            parametros_syscall[0] = strdup(partes[1]); // registro dir lógica
-            parametros_syscall[1] = strdup(partes[2]); // registro tamaño
-            cant_parametros = 2;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "STDIN") == 0)
-        {
-            motivo_salida = SYSCALL_STDIN;
-            parametros_syscall[0] = strdup(partes[1]); // registro dir lógica
-            parametros_syscall[1] = strdup(partes[2]); // registro tamaño
-            cant_parametros = 2;
-            seguir = 0;
-        }
-        else if (strcmp(partes[0], "INIT_PROC") == 0)
-        {
-            motivo_salida = SYSCALL_INIT_PROC;
-            parametros_syscall[0] = strdup(partes[1]); // archivo instrucciones
-            parametros_syscall[1] = strdup(partes[2]); // prioridad
-            cant_parametros = 2;
-            seguir = 0;
-        }
-        else
-        {
-            log_error(logger_cpu, "Instrucción desconocida: %s", partes[0]);
-        }
-
-        if (pcmarc == 0)
-        {
-            registros_cpu.PC++;
-        }
-        string_array_destroy(partes);
-        return seguir;
-    }
-
-    int check_interrupt(void)
-    {
-        pthread_mutex_lock(&mutex_interrupcion);
-        int resultado = hay_interrupcion;
-        hay_interrupcion = 0;
-        motivo_interrupcion = 0;
-        pthread_mutex_unlock(&mutex_interrupcion);
-        return resultado;
-    }
-
-    void escribir_registro(char *nombre, uint32_t valor)
-    {
-        if (strcmp(nombre, "AX") == 0)
-            registros_cpu.AX = (uint8_t)valor;
-        else if (strcmp(nombre, "BX") == 0)
-            registros_cpu.BX = (uint8_t)valor;
-        else if (strcmp(nombre, "CX") == 0)
-            registros_cpu.CX = (uint8_t)valor;
-        else if (strcmp(nombre, "DX") == 0)
-            registros_cpu.DX = (uint8_t)valor;
-        else if (strcmp(nombre, "EAX") == 0)
-            registros_cpu.EAX = valor;
-        else if (strcmp(nombre, "EBX") == 0)
-            registros_cpu.EBX = valor;
-        else if (strcmp(nombre, "ECX") == 0)
-            registros_cpu.ECX = valor;
-        else if (strcmp(nombre, "EDX") == 0)
-            registros_cpu.EDX = valor;
-        else if (strcmp(nombre, "SI") == 0)
-            registros_cpu.SI = valor;
-        else if (strcmp(nombre, "DI") == 0)
-            registros_cpu.DI = valor;
-        else if (strcmp(nombre, "PC") == 0)
-            registros_cpu.PC = valor;
-    }
-
-    uint32_t leer_registro(char *nombre)
-    {
-        if (strcmp(nombre, "AX") == 0)
-            return registros_cpu.AX;
-        else if (strcmp(nombre, "BX") == 0)
-            return registros_cpu.BX;
-        else if (strcmp(nombre, "CX") == 0)
-            return registros_cpu.CX;
-        else if (strcmp(nombre, "DX") == 0)
-            return registros_cpu.DX;
-        else if (strcmp(nombre, "EAX") == 0)
-            return registros_cpu.EAX;
-        else if (strcmp(nombre, "EBX") == 0)
-            return registros_cpu.EBX;
-        else if (strcmp(nombre, "ECX") == 0)
-            return registros_cpu.ECX;
-        else if (strcmp(nombre, "EDX") == 0)
-            return registros_cpu.EDX;
-        else if (strcmp(nombre, "SI") == 0)
-            return registros_cpu.SI;
-        else if (strcmp(nombre, "DI") == 0)
-            return registros_cpu.DI;
-        else if (strcmp(nombre, "PC") == 0)
-            return registros_cpu.PC;
-        return 0;
-    }
-
-    int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_dir_fisica *dir_fisica)
-    {
-        int id_segmento = dir_logica_cruda / segment_max_size;
-        int offset = dir_logica_cruda % segment_max_size;
-        for (int i = 0; i < list_size(tabla_segmentos); i++)
-        {
-            t_segmento *seg = list_get(tabla_segmentos, i);
-            if (seg->id == id_segmento)
+            uint32_t dir_logica = registros_cpu.DI;
+            uint32_t valor_a_escribir = leer_registro(partes[1]);
+            t_dir_fisica dir_fisica;
+            if (mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica))
             {
-                if (offset + tamanio <= seg->limite)
+
+                escribir_en_memoria(&dir_fisica, sizeof(uint32_t), valor_a_escribir);
+
+                log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u",
+                         pid_a_ejecutar, dir_fisica.base + dir_fisica.offset, valor_a_escribir);
+            }
+            else
+            {
+                log_error(logger_cpu, "## PID: %d - SEG_FAULT - Dir. Lógica: %d", pid_a_ejecutar, dir_logica);
+                motivo_salida = PROCESO_SEG_FAULT;
+                seguir = 0;
+            }
+            else if (strcmp(partes[0], "COPY_MEM") == 0)
+            {
+                uint32_t tamanio_a_copiar = leer_registro(partes[1]);
+                uint32_t dir_logica_origen = registros_cpu.SI;
+                uint32_t dir_logica_destino = registros_cpu.DI;
+
+                t_dir_fisica dir_fisica_origen;
+                t_dir_fisica dir_fisica_destino;
+
+                int ok_origen = mmu_traducir(dir_logica_origen, tamanio_a_copiar, &dir_fisica_origen);
+                int ok_destino = mmu_traducir(dir_logica_destino, tamanio_a_copiar, &dir_fisica_destino);
+                if (ok_origen && ok_destino)
                 {
-                    dir_fisica->base = seg->base;
-                    dir_fisica->offset = offset;
-                    return 1;
+                    void *datos = leer_bloque_de_memoria(&dir_fisica_origen, tamanio_a_copiar);
+                    log_info(logger_cpu, "## PID: %d - Acción: LEER - Dirección Física: %d - Tamaño: %u",
+                             pid_a_ejecutar, dir_fisica_origen.base + dir_fisica_origen.offset, tamanio_a_copiar);
+
+                    escribir_bloque_en_memoria(&dir_fisica_destino, tamanio_a_copiar, datos);
+                    log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %u",
+                             pid_a_ejecutar, dir_fisica_destino.base + dir_fisica_destino.offset, tamanio_a_copiar);
+
+                    free(datos);
+                }
+                else
+                {
+                    log_error(logger_cpu, "## PID: %d - SEG_FAULT en COPY_MEM", pid_a_ejecutar);
+                    motivo_salida = PROCESO_SEG_FAULT;
+                    seguir = 0;
+
+                    ///////////////syscalls /////////////
+                }
+                else if (strcmp(partes[0], "EXIT") == 0)
+                {
+                    motivo_salida = SYSCALL_EXIT;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "SLEEP") == 0)
+                {
+                    motivo_salida = SYSCALL_SLEEP;
+                    parametros_syscall[0] = strdup(partes[1]); // tiempo
+                    cant_parametros = 1;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "MUTEX_CREATE") == 0)
+                {
+                    motivo_salida = SYSCALL_MUTEX_CREATE;
+                    parametros_syscall[0] = strdup(partes[1]); // nombre mutex
+                    cant_parametros = 1;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "MUTEX_LOCK") == 0)
+                {
+                    motivo_salida = SYSCALL_MUTEX_LOCK;
+                    parametros_syscall[0] = strdup(partes[1]); // nombre mutex
+                    cant_parametros = 1;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "MUTEX_UNLOCK") == 0)
+                {
+                    motivo_salida = SYSCALL_MUTEX_UNLOCK;
+                    parametros_syscall[0] = strdup(partes[1]); // nombre mutex
+                    cant_parametros = 1;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "MEM_ALLOC") == 0)
+                {
+                    motivo_salida = SYSCALL_MEM_ALLOC;
+                    parametros_syscall[0] = strdup(partes[1]); // id segmento
+                    parametros_syscall[1] = strdup(partes[2]); // tamaño
+                    cant_parametros = 2;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "MEM_FREE") == 0)
+                {
+                    motivo_salida = SYSCALL_MEM_FREE;
+                    parametros_syscall[0] = strdup(partes[1]); // id segmento
+                    cant_parametros = 1;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "STDOUT") == 0)
+                {
+                    motivo_salida = SYSCALL_STDOUT;
+                    parametros_syscall[0] = strdup(partes[1]); // registro dir lógica
+                    parametros_syscall[1] = strdup(partes[2]); // registro tamaño
+                    cant_parametros = 2;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "STDIN") == 0)
+                {
+                    motivo_salida = SYSCALL_STDIN;
+                    parametros_syscall[0] = strdup(partes[1]); // registro dir lógica
+                    parametros_syscall[1] = strdup(partes[2]); // registro tamaño
+                    cant_parametros = 2;
+                    seguir = 0;
+                }
+                else if (strcmp(partes[0], "INIT_PROC") == 0)
+                {
+                    motivo_salida = SYSCALL_INIT_PROC;
+                    parametros_syscall[0] = strdup(partes[1]); // archivo instrucciones
+                    parametros_syscall[1] = strdup(partes[2]); // prioridad
+                    cant_parametros = 2;
+                    seguir = 0;
+                }
+                else
+                {
+                    log_error(logger_cpu, "Instrucción desconocida: %s", partes[0]);
+                }
+
+                if (pcmarc == 0)
+                {
+                    registros_cpu.PC++;
+                }
+                string_array_destroy(partes);
+                return seguir;
+            }
+
+            int check_interrupt(void)
+            {
+                pthread_mutex_lock(&mutex_interrupcion);
+                int resultado = hay_interrupcion;
+                hay_interrupcion = 0;
+                motivo_interrupcion = 0;
+                pthread_mutex_unlock(&mutex_interrupcion);
+                return resultado;
+            }
+
+            void escribir_registro(char *nombre, uint32_t valor)
+            {
+                if (strcmp(nombre, "AX") == 0)
+                    registros_cpu.AX = (uint8_t)valor;
+                else if (strcmp(nombre, "BX") == 0)
+                    registros_cpu.BX = (uint8_t)valor;
+                else if (strcmp(nombre, "CX") == 0)
+                    registros_cpu.CX = (uint8_t)valor;
+                else if (strcmp(nombre, "DX") == 0)
+                    registros_cpu.DX = (uint8_t)valor;
+                else if (strcmp(nombre, "EAX") == 0)
+                    registros_cpu.EAX = valor;
+                else if (strcmp(nombre, "EBX") == 0)
+                    registros_cpu.EBX = valor;
+                else if (strcmp(nombre, "ECX") == 0)
+                    registros_cpu.ECX = valor;
+                else if (strcmp(nombre, "EDX") == 0)
+                    registros_cpu.EDX = valor;
+                else if (strcmp(nombre, "SI") == 0)
+                    registros_cpu.SI = valor;
+                else if (strcmp(nombre, "DI") == 0)
+                    registros_cpu.DI = valor;
+                else if (strcmp(nombre, "PC") == 0)
+                    registros_cpu.PC = valor;
+            }
+
+            uint32_t leer_registro(char *nombre)
+            {
+                if (strcmp(nombre, "AX") == 0)
+                    return registros_cpu.AX;
+                else if (strcmp(nombre, "BX") == 0)
+                    return registros_cpu.BX;
+                else if (strcmp(nombre, "CX") == 0)
+                    return registros_cpu.CX;
+                else if (strcmp(nombre, "DX") == 0)
+                    return registros_cpu.DX;
+                else if (strcmp(nombre, "EAX") == 0)
+                    return registros_cpu.EAX;
+                else if (strcmp(nombre, "EBX") == 0)
+                    return registros_cpu.EBX;
+                else if (strcmp(nombre, "ECX") == 0)
+                    return registros_cpu.ECX;
+                else if (strcmp(nombre, "EDX") == 0)
+                    return registros_cpu.EDX;
+                else if (strcmp(nombre, "SI") == 0)
+                    return registros_cpu.SI;
+                else if (strcmp(nombre, "DI") == 0)
+                    return registros_cpu.DI;
+                else if (strcmp(nombre, "PC") == 0)
+                    return registros_cpu.PC;
+                return 0;
+            }
+
+            int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_dir_fisica *dir_fisica)
+            {
+                int id_segmento = dir_logica_cruda / segment_max_size;
+                int offset = dir_logica_cruda % segment_max_size;
+                for (int i = 0; i < list_size(tabla_segmentos); i++)
+                {
+                    t_segmento *seg = list_get(tabla_segmentos, i);
+                    if (seg->id == id_segmento)
+                    {
+                        if (offset + tamanio <= seg->limite)
+                        {
+                            dir_fisica->base = seg->base;
+                            dir_fisica->offset = offset;
+                            return 1;
+                        }
+                        return 0;
+                    }
                 }
                 return 0;
             }
-        }
-        return 0;
-    }

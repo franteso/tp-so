@@ -459,3 +459,18 @@ void op_enviar_contexto(t_list *paquete, int socket)
     eliminar_paquete(respuesta);
     list_destroy_and_destroy_elements(paquete, free);
 }
+
+void op_actualizar_contexto(t_list* paquete, int socket_cliente) {
+    int pid = *(int*)list_get(paquete, 0);
+    t_registro* nuevos_registros = (t_registro*)list_get(paquete, 1);
+    char pid_str[10];
+    sprintf(pid_str, "%d", pid);
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
+    
+    if (proc != NULL) {
+        memcpy(&(proc->contexto.registros), nuevos_registros, sizeof(t_registro));
+        log_info(logger_memory, "## PID: %d - Contexto Actualizado", pid);
+    }
+    pthread_mutex_unlock(&mutex_procesos);
+}

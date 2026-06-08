@@ -50,6 +50,7 @@ typedef enum {
     FETCH_INSTRUCCION,      // CPU pide instrucción por PC
     HANDSHAKE_CPU,          // CPU se identifica al conectarse al KM
     PEDIR_CONTEXTO,
+    ACTUALIZAR_CONTEXTO,
     // ── Kernel Memory → CPU ─────────────────
     RESPUESTA_INSTRUCCION,  // KM devuelve la instrucción como string
     RESPUESTA_CONTEXTO,
