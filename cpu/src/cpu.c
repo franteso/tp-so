@@ -36,6 +36,10 @@ int motivo_salida = 0;
 char* parametros_syscall[3] = {NULL, NULL, NULL};
 int cant_parametros = 0;
 
+t_list* sticks_conocidos = NULL;
+pthread_mutex_t mutex_sticks_conocidos;
+sem_t sem_respuesta_memoria;
+
 // 3. MAIN
 int main(int argc, char* argv[]) {
 
@@ -67,7 +71,7 @@ int main(int argc, char* argv[]) {
 
         recibir_operacion(socket_memoria);
         t_list* lista_memoria = recibir_paquete(socket_memoria);
-        segment_max_size = *(int*) list_get(lista_memoria,0)
+        segment_max_size = *(int*) list_get(lista_memoria,0);
         list_clean_and_destroy_elements(lista_memoria,free);
     }
 
@@ -86,9 +90,16 @@ int main(int argc, char* argv[]) {
         log_error(logger_cpu, "No se pudo iniciar CPU porque falló una conexión.");
         return EXIT_FAILURE;
     }
-
+    
     sem_init(&hay_trabajo, 0, 0);
+    sem_init(&sem_respuesta_memoria, 0, 0);
     pthread_mutex_init(&mutex_interrupcion, NULL);
+    pthread_mutex_init(&mutex_sticks_conocidos, NULL);
+    sticks_conocidos = list_create();
+
+    pthread_t hilo_memoria;
+    pthread_create(&hilo_memoria, NULL, listen_memoria, &socket_memoria);
+    pthread_detach(hilo_memoria);
 
     log_info(logger_cpu, "CPU iniciada y conectada a todos los módulos.");
 

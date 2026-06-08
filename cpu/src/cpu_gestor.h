@@ -9,11 +9,17 @@
 #include "pcb.h"
 
 extern t_log* logger_cpu;
-extern t_config* config_cpu;
+extern char* puerto_scheduler;
+
+typedef struct {
+    int socket;
+    int base;
+    int tamanio;
+} t_stick_cpu;
 
 extern int socket_memoria;
 extern int socket_kernel;
- 
+extern int id_cpu;
 
 extern char* log_level;
 
@@ -28,8 +34,21 @@ extern t_registro registros_cpu;
 extern t_list* tabla_segmentos;
 extern int segment_max_size;
 
+extern t_list* sticks_conocidos;
+extern pthread_mutex_t mutex_sticks_conocidos;
+
+extern sem_t sem_respuesta_memoria;
+
 extern int motivo_salida;           
 extern char* parametros_syscall[3]; 
-extern int cant_parametros;        
+extern int cant_parametros;    
+
+typedef struct {
+    int socket;
+    int base;
+    int tamanio;
+} t_stick_cpu;
+
+extern t_list* sticks_conocidos;
 
 #endif 

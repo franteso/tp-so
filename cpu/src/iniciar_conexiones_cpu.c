@@ -36,17 +36,8 @@ void* listen_scheduler(void* socket_kernel)
                 else
                     tabla_segmentos = list_create();
 
-                int op = recibir_operacion(socket_memoria);
-                t_list* contexto = recibir_paquete(socket_memoria);
-                int cant_segmentos = *(int*)list_get(contexto, 0);
-                
-                for (int i = 0; i < cant_segmentos; i++) {
-                    t_segmento* seg = malloc(sizeof(t_segmento));
-                    memcpy(seg, list_get(contexto, i + 1), sizeof(t_segmento));
-                    list_add(tabla_segmentos, seg);
-                }
+                sem_wait(&sem_respuesta_memoria);
 
-                list_destroy_and_destroy_elements(contexto, free);
                 list_destroy_and_destroy_elements(paquete, free);
                 sem_post(&hay_trabajo);
             }
@@ -91,4 +82,72 @@ void inicializar_gestor(char* path_config) {
     log_level           = config_get_string_value(config_cpu, "LOG_LEVEL");
     
     log_info(logger_cpu, "Configuración cargada correctamente.");
+}
+
+void* listen_memoria(void* arg) {
+    int socket = *(int*)arg;
+    while (1) {
+        int operacion = recibir_operacion(socket);
+        if (operacion == -1) {
+            log_error(logger_cpu, "El Kernel Memory se desconectó");
+            return NULL;
+        }
+
+        switch (operacion) {
+            case RESPUESTA_CONTEXTO: {
+                t_list* contexto = recibir_paquete(socket);
+                int cant_segmentos = *(int*)list_get(contexto, 0);
+                
+                for (int i = 0; i < cant_segmentos; i++) {
+                    t_segmento* seg = malloc(sizeof(t_segmento));
+                    memcpy(seg, list_get(contexto, i + 1), sizeof(t_segmento));
+                    list_add(tabla_segmentos, seg);
+                }
+
+                list_destroy_and_destroy_elements(contexto, free);
+                sem_post(&sem_respuesta_memoria);
+                break;
+            }
+
+            case NUEVO_STICK: {
+                t_list* datos = recibir_paquete(socket);
+                char* ip = list_get(datos, 0);
+                char* puerto = list_get(datos, 1);
+                int base = *(int*)list_get(datos, 2);
+                int tamanio = *(int*)list_get(datos, 3);
+
+                int fd_stick = conectar_a_modulo(ip, puerto, logger_cpu, "Memory Stick");
+                if (fd_stick != -1) {
+                    t_stick_cpu* nuevo_stick = malloc(sizeof(t_stick_cpu));
+                    nuevo_stick->socket = fd_stick;
+                    nuevo_stick->base = base;
+                    nuevo_stick->tamanio = tamanio;
+
+                    pthread_mutex_lock(&mutex_sticks_conocidos);
+                    list_add(sticks_conocidos, nuevo_stick);
+                    pthread_mutex_unlock(&mutex_sticks_conocidos);
+                    t_paquete* handshk = crear_paquete():
+                    handshk.codigo_operacion = HANDSHAKE_CPU;
+                    agregar_a_paquete(handshk,&id_cpu,sizeof(int));
+                    enviar_paquete(handshk,fd_stick);
+                    eliminar_paquete(handshk);
+                    log_info(logger_cpu, "Nuevo Stick conectado - Base: %d, Tamaño: %d", base, tamanio);
+                }
+                list_destroy_and_destroy_elements(datos, free);
+                break;
+            }
+
+            case RESPUESTA_OK: {
+                t_list* basurita = recibir_paquete(socket);
+                list_destroy_and_destroy_elements(basurita, free);
+                sem_post(&sem_respuesta_memoria);
+                break;
+            }
+
+            default: 
+                log_error(logger_cpu, "Operación desconocida desde KM: %d", operacion);
+                break;
+        }
+    }
+    return NULL;
 }

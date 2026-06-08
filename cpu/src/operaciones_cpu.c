@@ -329,6 +329,111 @@ int decode_execute(char *linea_instruccion)
                 return 0;
             }
 
+void* leer_de_memoria(t_dir_fisica* dir, int tamanio) {
+    int tamanio_restante = tamanio;
+    int dir_actual = dir->base + dir->offset;
+    int bytes_procesados = 0;
+    char* buffer_final = malloc(tamanio);
+
+    while (tamanio_restante > 0) {
+        int socket_stick = -1;
+        int offset_en_stick = 0;
+        int a_leer = 0;
+
+        pthread_mutex_lock(&mutex_sticks_conocidos);
+        for (int i = 0; i < list_size(sticks_conocidos); i++) {
+            t_stick_cpu* stick = list_get(sticks_conocidos, i);
+            if (dir_actual >= stick->base && dir_actual < (stick->base + stick->tamanio)) {
+                offset_en_stick = dir_actual - stick->base;
+                int disp = stick->tamanio - offset_en_stick;
+                a_leer = (disp >= tamanio_restante) ? tamanio_restante : disp;
+                socket_stick = stick->socket;
+                break;
+            }
+        }
+        pthread_mutex_unlock(&mutex_sticks_conocidos);
+
+        if (socket_stick == -1) {
+            log_error(logger_cpu, "Dirección física %d fuera de rango de sticks", dir_actual);
+            free(buffer_final);
+            return NULL;
+        }
+
+        t_paquete* paq = crear_paquete();
+        paq->codigo_operacion = LEER_MEMORIA;
+        agregar_a_paquete(paq, &offset_en_stick, sizeof(int));
+        agregar_a_paquete(paq, &a_leer, sizeof(int));
+        enviar_paquete(paq, socket_stick);
+        eliminar_paquete(paq);
+
+        if (recibir_operacion(socket_stick) == RESPUESTA_OK) {
+            t_list* resp = recibir_paquete(socket_stick);
+            memcpy(buffer_final + bytes_procesados, list_get(resp, 0), a_leer);
+            list_destroy_and_destroy_elements(resp, free);
+        } else {
+            free(buffer_final);
+            return NULL;
+        }
+
+        tamanio_restante -= a_leer;
+        dir_actual += a_leer;
+        bytes_procesados += a_leer;
+    }
+    return buffer_final;
+}
+
+int escribir_en_memoria(t_dir_fisica* dir, int tamanio, void* bytes_escribir) {
+    int tamanio_restante = tamanio;
+    int dir_actual = dir->base + dir->offset;
+    int bytes_procesados = 0;
+
+    while (tamanio_restante > 0) {
+        int socket_stick = -1;
+        int offset_en_stick = 0;
+        int a_escribir = 0;
+
+        pthread_mutex_lock(&mutex_sticks_conocidos);
+        for (int i = 0; i < list_size(sticks_conocidos); i++) {
+            t_stick_cpu* stick = list_get(sticks_conocidos, i);
+            if (dir_actual >= stick->base && dir_actual < (stick->base + stick->tamanio)) {
+                offset_en_stick = dir_actual - stick->base;
+                int disp = stick->tamanio - offset_en_stick;
+                a_escribir = (disp >= tamanio_restante) ? tamanio_restante : disp;
+                socket_stick = stick->socket;
+                break;
+            }
+        }
+        pthread_mutex_unlock(&mutex_sticks_conocidos);
+
+        if (socket_stick == -1) {
+            log_error(logger_cpu, "Dirección física %d fuera de rango de sticks", dir_actual);
+            return 0;
+        }
+
+        t_paquete* paq = crear_paquete();
+        paq->codigo_operacion = ESCRIBIR_MEMORIA;
+        agregar_a_paquete(paq, &offset_en_stick, sizeof(int));
+        agregar_a_paquete(paq, &a_escribir, sizeof(int));
+        agregar_a_paquete(paq, (char*)bytes_escribir + bytes_procesados, a_escribir);
+        
+        enviar_paquete(paq, socket_stick);
+        eliminar_paquete(paq);
+
+        if (recibir_operacion(socket_stick) == RESPUESTA_OK) {
+            t_list* resp = recibir_paquete(socket_stick);
+            list_destroy_and_destroy_elements(resp, free);
+        } else {
+            log_error(logger_cpu, "Fallo al escribir en el Memory Stick FD: %d", socket_stick);
+            return 0;
+        }
+
+        tamanio_restante -= a_escribir;
+        dir_actual += a_escribir;
+        bytes_procesados += a_escribir;
+    }
+    return 1;
+}
+
             int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_dir_fisica *dir_fisica)
             {
                 int id_segmento = dir_logica_cruda / segment_max_size;
