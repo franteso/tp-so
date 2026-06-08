@@ -136,6 +136,11 @@ void atender_cpu(int socket) {
                 op_fetch_instruccion(paquete, socket);
                 break;
             }
+                case PEDIR_CONTEXTO: {
+                t_list* paquete = recibir_paquete(socket);
+                op_enviar_contexto(paquete, socket);
+                break;
+            }
             default:
                 log_warning(logger_memory, "Operación desconocida de CPU: %d", cod_op);
                 break;

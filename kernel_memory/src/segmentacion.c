@@ -273,3 +273,21 @@ int compactacion()
     list_destroy_and_destroy_elements(llaves_de_procesos, free); // BUG-12: Liberar strings de las keys
     return COMPACTACION_OK;
 }
+
+int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_list* tabla_segmentos, t_dir_fisica* dir_fisica) {
+    int id_segmento = dir_logica_cruda / segment_max_size;
+    int offset      = dir_logica_cruda % segment_max_size;
+
+    for (int i = 0; i < list_size(tabla_segmentos); i++) {
+        t_segmento* seg = list_get(tabla_segmentos, i);
+        if (seg->id == id_segmento) {
+            if (offset + tamanio <= seg->limite) {
+                dir_fisica->base   = seg->base;
+                dir_fisica->offset = offset;
+                return 1; // OK
+            }
+            return 0; // offset + tamaño excede el límite
+        }
+    }
+    return 0; // segmento no existe
+}

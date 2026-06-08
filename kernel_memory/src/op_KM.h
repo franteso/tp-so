@@ -11,4 +11,5 @@ void crear_segmento(t_list* paquete, int socket_cliente);
 void compactar(int socket_cliente);
 void suspender_proceso(t_list* contenido, int socket);
 void dessuspender_proceso(t_list* contendido, int socket_client);
+void op_enviar_contexto(t_list* paquete,int socket);
 #endif

@@ -46,17 +46,18 @@ void op_fetch_instruccion(t_list *paquete, int socket_cliente)
 
 void op_leer_memoria(t_list *paquete, int socket_cliente)
 {
-    int pid = *(int*) list_get(paquete,0);
-    t_dir_logica direccion = *(t_dir_logica*) list_get(paquete,1);
-    int tamanio = *(int*) list_get(paquete,2);
+    int pid = *(int *)list_get(paquete, 0);
+    uint32_t dir_logica_cruda = *(uint32_t *)list_get(paquete, 1);
+    int tamanio = *(int *)list_get(paquete, 2);
 
     char pid_str[10];
-    sprintf(pid_str,"%d",pid);
+    sprintf(pid_str, "%d", pid);
 
     pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria* proc = dictionary_get(procesos_activos, pid_str);
+    t_proceso_memoria *proc = dictionary_get(procesos_activos, pid_str);
 
-    if (proc == NULL) {
+    if (proc == NULL)
+    {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger_memory, "Proceso %d no encontrado", pid);
         t_paquete *resp = crear_paquete();
@@ -67,10 +68,12 @@ void op_leer_memoria(t_list *paquete, int socket_cliente)
         return;
     }
 
-    t_dir_fisica* dir_fisica = traducir_direccion(proc->contexto.tabla_segmentos, direccion, tamanio);
+    t_dir_fisica dir_fisica;
+    int resultado = mmu_traducir(dir_logica_cruda, tamanio, proc->contexto.tabla_segmentos, &dir_fisica);
     pthread_mutex_unlock(&mutex_procesos);
 
-    if (dir_fisica == NULL) {
+    if (resultado == 0)
+    {
         log_error(logger_memory, "PID: %d - Segmentation Fault", pid);
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = PROCESO_SEG_FAULT;
@@ -78,14 +81,15 @@ void op_leer_memoria(t_list *paquete, int socket_cliente)
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(paquete, free);
         return;
-    } else {
-        log_info(logger_memory, "PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica->base + dir_fisica->offset, tamanio);
-        char* bytes_leidos = leer_bytes_mstick(dir_fisica, tamanio);
-        free(dir_fisica);
+    }
+    else
+    {
+        log_info(logger_memory, "PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
+        char *bytes_leidos = leer_bytes_mstick(&dir_fisica, tamanio);
 
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
-        agregar_a_paquete(resp, bytes_leidos, tamanio); 
+        agregar_a_paquete(resp, bytes_leidos, tamanio);
         enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
         free(bytes_leidos);
@@ -96,9 +100,9 @@ void op_leer_memoria(t_list *paquete, int socket_cliente)
 void op_escribir_memoria(t_list *paquete, int socket_cliente)
 {
     int pid = *(int *)list_get(paquete, 0);
-    t_dir_logica direccion = *(t_dir_logica *)list_get(paquete, 1);
+    uint32_t dir_logica_cruda = *(uint32_t *)list_get(paquete, 1);
     int tamanio = *(int *)list_get(paquete, 2);
-    char* bytes_escribir = (char*)list_get(paquete, 3); 
+    char *bytes_escribir = (char *)list_get(paquete, 3);
 
     char pid_str[10];
     sprintf(pid_str, "%d", pid);
@@ -106,7 +110,8 @@ void op_escribir_memoria(t_list *paquete, int socket_cliente)
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria *proc = dictionary_get(procesos_activos, pid_str);
 
-    if (proc == NULL) {
+    if (proc == NULL)
+    {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger_memory, "Proceso %d no encontrado", pid);
         t_paquete *resp = crear_paquete();
@@ -117,10 +122,12 @@ void op_escribir_memoria(t_list *paquete, int socket_cliente)
         return;
     }
 
-    t_dir_fisica *dir_fisica = traducir_direccion(proc->contexto.tabla_segmentos, direccion, tamanio);
+    t_dir_fisica dir_fisica;
+    int resultado = mmu_traducir(dir_logica_cruda, tamanio, proc->contexto.tabla_segmentos, &dir_fisica);
     pthread_mutex_unlock(&mutex_procesos);
 
-    if (dir_fisica == NULL) {
+    if (resultado == 0)
+    {
         log_error(logger_memory, "PID: %d - Segmentation Fault", pid);
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = PROCESO_SEG_FAULT;
@@ -128,10 +135,11 @@ void op_escribir_memoria(t_list *paquete, int socket_cliente)
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(paquete, free);
         return;
-    } else {
-        log_info(logger_memory, "PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica->base + dir_fisica->offset, tamanio);
-        escribir_bytes_mstick(dir_fisica, tamanio, bytes_escribir);
-        free(dir_fisica);
+    }
+    else
+    {
+        log_info(logger_memory, "PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
+        escribir_bytes_mstick(&dir_fisica, tamanio, bytes_escribir);
 
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
@@ -425,4 +433,29 @@ void dessuspender_proceso(t_list *contenido, int socket_client)
     eliminar_paquete(resp);
 
     list_destroy_and_destroy_elements(contenido, free);
+}
+
+void op_enviar_contexto(t_list *paquete, int socket)
+{
+    int pid = *(int*) list_get(paquete,0),
+    char* pid_str[10];
+    sprintf(pid_str,"%d",pid);
+
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* proc = dictionary_get(procesos_activos,pid_str);
+
+    t_paquete* respuesta = crear_paquete();
+    respuesta->codigo_operacion=RESPUESTA_CONTEXTO;
+    int cant_segmentos = list_size(proc->contexto.tabla_segmentos);
+    agregar_a_paquete(respuesta,&cant_segmentos,sizeof(int));
+    for (int i = 0; i< cant_segmentos;i++)
+    {
+        t_segmento* seg = list_get(proc->contexto.tabla_segmentos,i);
+        agregar_a_paquete(respuesta,seg,sizeof(t_segmento));
+    }
+    pthread_mutex_unlock(&mutex_procesos);
+    enviar_paquete(respuesta,socket);
+
+    eliminar_paquete(respuesta);
+    list_destroy_and_destroy_elements(paquete, free);
 }
