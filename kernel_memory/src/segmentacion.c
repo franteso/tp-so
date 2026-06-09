@@ -1,5 +1,5 @@
 #include "segmentacion.h"
-
+#include "com_stick_swap.h"
 static void destruir_bloques_swap_seg(void *elemento)
 {
     t_list *lista = (t_list *)elemento;

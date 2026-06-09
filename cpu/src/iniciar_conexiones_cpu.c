@@ -126,8 +126,8 @@ void* listen_memoria(void* arg) {
                     pthread_mutex_lock(&mutex_sticks_conocidos);
                     list_add(sticks_conocidos, nuevo_stick);
                     pthread_mutex_unlock(&mutex_sticks_conocidos);
-                    t_paquete* handshk = crear_paquete():
-                    handshk.codigo_operacion = HANDSHAKE_CPU;
+                    t_paquete* handshk = crear_paquete();
+                    handshk->codigo_operacion = HANDSHAKE_CPU;
                     agregar_a_paquete(handshk,&id_cpu,sizeof(int));
                     enviar_paquete(handshk,fd_stick);
                     eliminar_paquete(handshk);
