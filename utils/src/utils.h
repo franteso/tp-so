@@ -49,8 +49,11 @@ typedef enum {
     // ── CPU → Kernel Memory ─────────────────
     FETCH_INSTRUCCION,      // CPU pide instrucción por PC
     HANDSHAKE_CPU,          // CPU se identifica al conectarse al KM
+    PEDIR_CONTEXTO,
+    ACTUALIZAR_CONTEXTO,
     // ── Kernel Memory → CPU ─────────────────
     RESPUESTA_INSTRUCCION,  // KM devuelve la instrucción como string
+    RESPUESTA_CONTEXTO,
 
     // ── Scheduler → Kernel Memory ───────────
     CREAR_PROCESO,          // Scheduler pide crear contexto para nuevo PID
@@ -78,6 +81,7 @@ typedef enum {
     // -----KERNELL_MEMORY -> KERNELL_SCHEDULER
     NOTIFICACION_MEMORIA,
     DESCONEXION_MSTICK,
+    NUEVO_STICK,
     COMPACTACION_NECESARIA,
     COMPACTACION_OK,
     COMPACTACION_MAL,

@@ -38,7 +38,17 @@ void* atender_cliente_scheduler(void* arg) {
             log_info(logger_scheduler, "Interfaz STDOUT conectada");
             
             break;
+        case HANDSHAKE_CPU: {
+            t_list* paquete = recibir_paquete(socket_cliente);
+            int id_cpu = *(int*)list_get(paquete, 0);
+            log_info(logger_scheduler, "## CPU %d Conectada", id_cpu);
+            registrar_cpu_libre(socket_cliente);
+            list_destroy_and_destroy_elements(paquete, free);
+            break;
+        }
         default:
+            log_warning(logger_scheduler, "Handshake desconocido o CPU usando protocolo antiguo: %d", identificador_cliente);
+            // Mantenemos esto por compatibilidad temporal si corren un binario viejo de CPU
             log_info(logger_scheduler, "## CPU %d Conectada", identificador_cliente);
             registrar_cpu_libre(socket_cliente);
             break;
