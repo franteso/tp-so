@@ -6,7 +6,6 @@
 #include <commons/string.h>
 #include <stdlib.h>
 
-// Diccionario global y su candado
 t_dictionary* tabla_recursos;
 pthread_mutex_t mutex_tabla_recursos;
 
@@ -17,7 +16,7 @@ void inicializar_gestor_recursos() {
 
 void crear_recurso(char* nombre_recurso) {
     t_recurso* nuevo_recurso = malloc(sizeof(t_recurso));
-    nuevo_recurso->pid_propietario = -1; // -1 significa que está libre
+    nuevo_recurso->pid_propietario = -1; 
     nuevo_recurso->cola_bloqueados = queue_create();
     pthread_mutex_init(&(nuevo_recurso->mutex_interno), NULL);
 
@@ -29,23 +28,19 @@ void crear_recurso(char* nombre_recurso) {
 }
 
 void lock_recurso(char* nombre_recurso, int socket_cpu) {
-    // 1. Buscamos el recurso
     pthread_mutex_lock(&mutex_tabla_recursos);
     t_recurso* recurso = dictionary_get(tabla_recursos, nombre_recurso);
     pthread_mutex_unlock(&mutex_tabla_recursos);
 
     if (recurso == NULL) {
         log_error(logger_scheduler, "El recurso '%s' no existe.", nombre_recurso);
-        // (En el futuro, podrías mandar un paquete abortando el proceso por pedir algo que no existe)
         return;
     }
 
     pthread_mutex_lock(&(recurso->mutex_interno));
 
     if (recurso->pid_propietario == -1) {
-        // EL RECURSO ESTÁ LIBRE
-        
-        // Buscamos quién lo pidió
+
         char* key = string_itoa(socket_cpu);
         pthread_mutex_lock(&mutex_cpus_ocupadas);
         t_pcb* pcb_solicitante = (t_pcb*) dictionary_get(cpus_ocupadas, key); 

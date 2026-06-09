@@ -9,7 +9,9 @@ typedef enum {
     READY, 
     EXEC, 
     BLOCK, 
-    EXIT
+    EXIT,
+    SUSP_BLOCK,
+    SUSP_READY
 } t_estado;
 
 // Registros de la CPU

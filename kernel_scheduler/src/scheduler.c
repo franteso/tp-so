@@ -11,7 +11,6 @@
 
 #include "colas_estados.h"
 
-// DEFINICIÓN DE VARIABLES GLOBALES
 
 t_log* logger_scheduler;
 t_config* config_scheduler;
@@ -35,7 +34,6 @@ int rr_quantum;
 char* queue_preemption;     
 int suspension_timeout;
 
-// INICIALIZACIÓN DEL GESTOR 
  
 int main(int argc, char* argv[]) {
     logger_scheduler = log_create("scheduler.log", "SCHEDULER", 1, LOG_LEVEL_INFO);
@@ -51,7 +49,6 @@ int main(int argc, char* argv[]) {
     // INICIALIZACIÓN DE INFRAESTRUCTURA INTERNA
     inicializar_gestor(path_config);
 
-    // Creamos las colas, semáforos y mutex de los estados
     log_info(logger_scheduler, "Inicializando estructuras y colas del sistema...");
     inicializar_colas();
 

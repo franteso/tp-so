@@ -9,10 +9,13 @@ t_queue* cola_ready;
 t_queue* cola_block_sleep;
 t_queue* cola_block_stdin;
 t_queue* cola_block_stdout;
+t_queue* cola_susp_block;
+t_queue* cola_susp_ready;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
-
+pthread_mutex_t mutex_susp_block;
+pthread_mutex_t mutex_susp_ready;
 pthread_mutex_t mutex_block_sleep;
 pthread_mutex_t mutex_block_stdin;
 pthread_mutex_t mutex_block_stdout;
@@ -20,7 +23,7 @@ pthread_mutex_t mutex_block_stdout;
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
 
-// --- FUNCIONES AUXILIARES ---
+
 
 const char* estado_a_string(t_estado estado) {
     switch (estado) {
@@ -28,24 +31,27 @@ const char* estado_a_string(t_estado estado) {
         case READY: return "READY";
         case EXEC: return "EXEC";
         case BLOCK: return "BLOCK";
+        case SUSP_BLOCK: return "SUSP_BLOCK";
+        case SUSP_READY: return "SUSP_READY";
         case EXIT: return "EXIT";
         default: return "UNKNOWN";
     }
 }
 
-// --- INICIALIZACIÓN ---
 
 void inicializar_colas() {
     cola_new = queue_create();
     cola_ready = queue_create();
-
+    cola_susp_block = queue_create();
+    cola_susp_ready = queue_create();
     cola_block_sleep = queue_create();
     cola_block_stdin = queue_create();
     cola_block_stdout = queue_create();
 
     pthread_mutex_init(&mutex_cola_new, NULL);
     pthread_mutex_init(&mutex_cola_ready, NULL);
-
+    pthread_mutex_init(&mutex_susp_block, NULL);
+    pthread_mutex_init(&mutex_susp_ready, NULL);
     pthread_mutex_init(&mutex_block_sleep, NULL);
     pthread_mutex_init(&mutex_block_stdin, NULL);
     pthread_mutex_init(&mutex_block_stdout, NULL);
@@ -65,8 +71,7 @@ void encolar_en_new(t_pcb* pcb) {
     pthread_mutex_unlock(&mutex_cola_new);
     
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
-             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado)); // LOG obligatorio
-
+             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado)); 
     sem_post(&sem_procesos_new);
 }
 
@@ -102,11 +107,31 @@ t_pcb* desencolar_de_ready() {
     return pcb;
 }
 
-// --- DESTRUCCIÓN ---
+void encolar_en_susp_block(t_pcb* pcb) {
+    t_estado estado_anterior = pcb->estado;
+    pcb->estado = SUSP_BLOCK; 
+    pthread_mutex_lock(&mutex_susp_block);
+    queue_push(cola_susp_block, pcb);
+    pthread_mutex_unlock(&mutex_susp_block);
+    log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
+             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado));
+}
+void encolar_en_susp_ready(t_pcb* pcb) {
+    t_estado estado_anterior = pcb->estado;
+    pcb->estado = SUSP_READY; 
+    pthread_mutex_lock(&mutex_susp_ready);
+    queue_push(cola_susp_ready, pcb);
+    pthread_mutex_unlock(&mutex_susp_ready);
+    log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
+             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado));
+}
+
+
 void destruir_colas() {
     pthread_mutex_destroy(&mutex_cola_new);
     pthread_mutex_destroy(&mutex_cola_ready);
-
+    pthread_mutex_destroy(&mutex_susp_ready);
+    pthread_mutex_destroy(&mutex_susp_block);
     pthread_mutex_destroy(&mutex_block_sleep);
     pthread_mutex_destroy(&mutex_block_stdin);
     pthread_mutex_destroy(&mutex_block_stdout);
@@ -116,7 +141,8 @@ void destruir_colas() {
 
     queue_destroy_and_destroy_elements(cola_new, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_ready, (void*)destruir_pcb);
-
+    queue_destroy_and_destroy_elements(cola_susp_ready, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(cola_susp_block, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_block_sleep, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_block_stdin, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_block_stdout, (void*)destruir_pcb);
@@ -145,39 +171,35 @@ static t_pcb* buscar_y_remover_por_pid(t_queue* cola, pthread_mutex_t* mutex, ui
 
     pthread_mutex_lock(mutex);
     
-    // Accedemos a la lista interna que tiene la cola de las commons
     t_list* lista = cola->elements;
     int tamanio = list_size(lista);
     
     for (int i = 0; i < tamanio; i++) {
-        t_pcb* pcb = (t_pcb*) list_get(lista, i);
-        
+        t_pcb* pcb = (t_pcb*) list_get(lista, i);   
         if (pcb->pid == pid) {
-            // Una vez encontrado, se remueve de la lista original
             pcb_encontrado = (t_pcb*) list_remove(lista, i);
             break;
         }
     }
-    
     pthread_mutex_unlock(mutex);
-    
     return pcb_encontrado;
 }
 
-// Busca el PCB en todas las colas de BLOCK y lo extrae
+
 t_pcb* desencolar_de_block_por_pid(uint32_t pid) {
     t_pcb* pcb_recuperado = NULL;
 
-    // 1. Buscamos en la cola SLEEP
     pcb_recuperado = buscar_y_remover_por_pid(cola_block_sleep, &mutex_block_sleep, pid);
     if (pcb_recuperado != NULL) return pcb_recuperado; 
 
-    // 2. Si no estaba, buscamos en la cola STDIN
     pcb_recuperado = buscar_y_remover_por_pid(cola_block_stdin, &mutex_block_stdin, pid);
     if (pcb_recuperado != NULL) return pcb_recuperado;
 
-    // 3. Si tampoco estaba, buscamos en la cola STDOUT
     pcb_recuperado = buscar_y_remover_por_pid(cola_block_stdout, &mutex_block_stdout, pid);
     
     return pcb_recuperado; 
+}
+
+t_pcb* desencolar_de_susp_block_por_pid(uint32_t pid) {
+    return buscar_y_remover_por_pid(cola_susp_block, &mutex_susp_block, pid);
 }

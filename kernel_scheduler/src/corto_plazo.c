@@ -66,8 +66,6 @@ void registrar_cpu_libre(int socket_cpu) {
     pthread_mutex_lock(&mutex_cpus_libres);
     queue_push(cpus_libres, socket_ptr);
     pthread_mutex_unlock(&mutex_cpus_libres);
-    
-    // avisa que hay una CPU nueva disponible
     sem_post(&sem_cpus_libres); 
 }
 

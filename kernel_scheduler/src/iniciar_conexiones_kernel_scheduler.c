@@ -6,6 +6,7 @@
 #include "corto_plazo.h"
 #include "largo_plazo.h"
 #include "recursos.h"
+#include "mediano_plazo.h"
 #include "utils.h"
 #include <commons/string.h>
 #include <stdlib.h>
@@ -65,11 +66,9 @@ void* atender_cliente_scheduler(void* arg) {
             case IO_FINISHED: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 
-                // Extraemos el PID que nos manda la interfaz I/O
                 uint32_t pid_despierto;
                 memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
                 
-                //  Buscamos y sacamos el PCB de la cola de bloqueados.
                 t_pcb* pcb_recuperado = desencolar_de_block_por_pid(pid_despierto);
                 
                 if(pcb_recuperado != NULL) {
@@ -77,7 +76,6 @@ void* atender_cliente_scheduler(void* arg) {
                     pcb_recuperado->estado = READY;
                     log_info(logger_scheduler, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pcb_recuperado->pid); // LOG obligatorio
                     
-                    // Lo mandamos de vuelta a la pista para que compita por la CPU
                     encolar_en_ready(pcb_recuperado);
                 } else {
                     log_warning(logger_scheduler, "Llegó IO_FINISHED pero no se encontró el PID %d en colas BLOCK.", pid_despierto);
@@ -338,6 +336,12 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         
         if (socket_destino != -1) {
             enviar_paquete(paquete_io, socket_destino);
+            eliminar_paquete(paquete_io);
+            t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+            args_susp->pid_a_vigilar = pid;
+            pthread_t hilo_susp;
+            pthread_create(&hilo_susp, NULL, cronometro_suspension, args_susp);
+            pthread_detach(hilo_susp);
         } 
         else {
             log_error(logger_scheduler, "Error crítico: Interfaz requerida no conectada por red.");
