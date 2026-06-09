@@ -38,13 +38,49 @@ void* atender_cliente_memoria(void* socket_client) {
             t_list* paquete = recibir_paquete(socket_cliente);
             char* id_cpu = (char*) list_get(paquete, 0);
             log_info(logger_memory, "## CPU %s Conectada", id_cpu);
+            
+            // Guardar el socket para futuros avisos
+            int* socket_ptr = malloc(sizeof(int));
+            *socket_ptr = socket_cliente;
+            pthread_mutex_lock(&mutex_cpus);
+            list_add(sockets_cpus, socket_ptr);
+            pthread_mutex_unlock(&mutex_cpus);
+
+            t_paquete* paq_resp = crear_paquete();
+            paq_resp->codigo_operacion = RESPUESTA_OK;
+            agregar_a_paquete(paq_resp, &segment_max_size, sizeof(int));
+            enviar_paquete(paq_resp, socket_cliente);
+            eliminar_paquete(paq_resp);
+
             list_destroy_and_destroy_elements(paquete, free);
             atender_cpu(socket_cliente);
             break;
         }
         case CREACION_MSTICK: {
             t_list* paquete = recibir_paquete(socket_cliente);
-            agregar_memoria(paquete, socket_cliente);
+            int size = *(int*)list_get(paquete, 0);
+            char* ip_stick = (char*)list_get(paquete, 1);
+            char* puerto_stick = (char*)list_get(paquete, 2);
+
+            int base_asignada = agregar_memoria(size, socket_cliente);
+
+            // --- EL BROADCAST A LAS CPUs ---
+            t_paquete* paq_aviso = crear_paquete();
+            paq_aviso->codigo_operacion = NUEVO_STICK;
+            agregar_a_paquete(paq_aviso, ip_stick, strlen(ip_stick) + 1);
+            agregar_a_paquete(paq_aviso, puerto_stick, strlen(puerto_stick) + 1);
+            agregar_a_paquete(paq_aviso, &base_asignada, sizeof(int));
+            agregar_a_paquete(paq_aviso, &size, sizeof(int));
+            
+            pthread_mutex_lock(&mutex_cpus);
+            for (int i = 0; i < list_size(sockets_cpus); i++) {
+                int socket_cpu = *(int*)list_get(sockets_cpus, i);
+                enviar_paquete(paq_aviso, socket_cpu);
+            }
+            pthread_mutex_unlock(&mutex_cpus);
+            eliminar_paquete(paq_aviso);
+
+            list_destroy_and_destroy_elements(paquete, free);
             atender_stick(socket_cliente);
             break;
         }

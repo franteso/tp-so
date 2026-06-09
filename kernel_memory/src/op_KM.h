@@ -6,7 +6,7 @@
 void op_fetch_instruccion(t_list* paquete, int socket_cliente);
 void op_leer_memoria(t_list* paquete, int socket_cliente);
 void op_escribir_memoria(t_list* paquete, int socket_cliente);
-void agregar_memoria(t_list* paquete, int socket_cliente);
+int agregar_memoria(int sizeM, int socket_cliente);
 void crear_segmento(t_list* paquete, int socket_cliente);
 void compactar(int socket_cliente);
 void suspender_proceso(t_list* contenido, int socket);

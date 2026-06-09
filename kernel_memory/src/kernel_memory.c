@@ -19,6 +19,9 @@ pthread_mutex_t mutex_procesos;
 t_list *sticks_conectados;
 pthread_mutex_t mutex_sticks;
 
+t_list *sockets_cpus;
+pthread_mutex_t mutex_cpus;
+
 t_list *huecos_libres;
 pthread_mutex_t mutex_segment;
 
@@ -45,6 +48,9 @@ int main(int argc, char *argv[])
 
     sticks_conectados = list_create();
     pthread_mutex_init(&mutex_sticks, NULL);
+
+    sockets_cpus = list_create();
+    pthread_mutex_init(&mutex_cpus, NULL);
 
     huecos_libres = list_create();
     pthread_mutex_init(&mutex_segment, NULL);

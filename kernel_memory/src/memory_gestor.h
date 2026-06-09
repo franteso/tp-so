@@ -60,6 +60,9 @@ extern pthread_mutex_t mutex_procesos;
 extern t_list* sticks_conectados;
 extern pthread_mutex_t mutex_sticks;
 
+extern t_list* sockets_cpus;
+extern pthread_mutex_t mutex_cpus;
+
 //lista de huecos
 extern t_list* huecos_libres;
 extern pthread_mutex_t mutex_segment;
