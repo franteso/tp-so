@@ -23,7 +23,7 @@ typedef struct {
 
 extern int socket_memoria;
 extern int socket_kernel;
-extern int id_cpu;
+extern char* id_cpu;
 
 extern char* log_level;
 
