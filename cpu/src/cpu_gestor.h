@@ -9,7 +9,9 @@
 #include "pcb.h"
 
 extern t_log* logger_cpu;
+extern char* ip_scheduler;
 extern char* puerto_scheduler;
+extern char* id_cpu;
 
 typedef struct {
     int socket;

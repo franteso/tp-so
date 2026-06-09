@@ -16,6 +16,7 @@ char* ip_memoria;
 char* puerto_memoria;
 char* ip_scheduler;
 char* puerto_scheduler;
+char* id_cpu;
 
 int socket_memoria;
 int socket_kernel;
@@ -49,7 +50,7 @@ int main(int argc, char* argv[]) {
     }
 
     char* path_config = argv[1];
-    char* id_cpu = argv[2];
+    id_cpu = argv[2];
 
     inicializar_gestor(path_config);
 

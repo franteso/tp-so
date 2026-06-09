@@ -436,8 +436,8 @@ void dessuspender_proceso(t_list *contenido, int socket_client)
 
 void op_enviar_contexto(t_list *paquete, int socket)
 {
-    int pid = *(int*) list_get(paquete,0),
-    char* pid_str[10];
+    int pid = *(int*) list_get(paquete,0);
+    char pid_str[10];
     sprintf(pid_str,"%d",pid);
 
     pthread_mutex_lock(&mutex_procesos);

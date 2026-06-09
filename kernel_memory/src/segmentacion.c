@@ -1,4 +1,5 @@
 #include "segmentacion.h"
+#include "com_stick_swap.h"
 
 static void destruir_bloques_swap_seg(void *elemento)
 {
