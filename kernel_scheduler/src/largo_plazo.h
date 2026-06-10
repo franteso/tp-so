@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <pthread.h>
 
-// Variable global para asignar PIDs autoincrementales
+
 extern uint32_t generador_pid;
 
 // Crea el PCB inicial y lo encola en NEW.

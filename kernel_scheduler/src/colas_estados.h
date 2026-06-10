@@ -23,7 +23,7 @@ extern pthread_mutex_t mutex_block_stdin;
 extern pthread_mutex_t mutex_block_stdout;
 
 
-extern sem_t sem_procesos_new;   
+extern sem_t sem_procesos_largo_plazo;   
 extern sem_t sem_procesos_ready; 
 
 
@@ -39,8 +39,10 @@ t_pcb* desencolar_de_ready();
 void encolar_en_block_sleep(t_pcb* pcb);
 void encolar_en_block_stdin(t_pcb* pcb);
 void encolar_en_block_stdout(t_pcb* pcb);
+
 void encolar_en_susp_block(t_pcb* pcb);
 void encolar_en_susp_ready(t_pcb* pcb);
+t_pcb* desencolar_de_susp_ready();
 
 const char* estado_a_string(t_estado estado);
 

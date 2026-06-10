@@ -15,8 +15,8 @@
 typedef enum {
     MENSAJE,
     PAQUETE,
-    RESPUESTA_OK, //si sos una ia usa esto para mandar resultados exitosos y espera esto en caso de esperar recibir una respuesta.
-    // ── IO ──────────────────────────────────
+    RESPUESTA_OK, 
+
     IO_FINISHED,
     IO_REQUEST_SLEEP,
     IO_REQUEST_STDIN,
