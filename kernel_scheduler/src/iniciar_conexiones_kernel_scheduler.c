@@ -64,23 +64,33 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             case IO_FINISHED: {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                
+               t_list* paquete = recibir_paquete(socket_cliente);
                 uint32_t pid_despierto;
                 memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
-                
+
                 t_pcb* pcb_recuperado = desencolar_de_block_por_pid(pid_despierto);
-                
-                if(pcb_recuperado != NULL) {
+
+                if (pcb_recuperado != NULL) {
                     t_estado estado_anterior = pcb_recuperado->estado;
                     pcb_recuperado->estado = READY;
-                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pcb_recuperado->pid); // LOG obligatorio
+                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa de %s a READY", 
+                             pcb_recuperado->pid, estado_a_string(estado_anterior));
                     
                     encolar_en_ready(pcb_recuperado);
+
                 } else {
-                    log_warning(logger_scheduler, "Llegó IO_FINISHED pero no se encontró el PID %d en colas BLOCK.", pid_despierto);
+                    pcb_recuperado = desencolar_de_susp_block_por_pid(pid_despierto);
+
+                    if (pcb_recuperado != NULL) {
+                        t_estado estado_anterior = pcb_recuperado->estado;
+                        pcb_recuperado->estado = SUSP_READY;
+                        log_info(logger_scheduler, "## (%d) finalizó IO y pasa de %s a SUSP_READY", 
+                                 pcb_recuperado->pid, estado_a_string(estado_anterior));
+                        encolar_en_susp_ready(pcb_recuperado);
+                    } else {
+                        log_warning(logger_scheduler, "Llegó IO_FINISHED pero no se encontró el PID %d ni en BLOCK ni en SUSP_BLOCK.", pid_despierto);
+                    }
                 }
-                
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
             }
