@@ -38,7 +38,41 @@ void* cronometro_suspension(void* arg) {
              log_error(logger_scheduler, "Error crítico: Kernel Memory falló al suspender PID: %d", pid);
         }
     } 
-
-
     return NULL;
+}
+
+void revisar_y_des_suspender_procesos() {
+    pthread_mutex_lock(&mutex_susp_ready);
+
+    if(queue_is_empty(cola_susp_ready)){
+        pthread_mutex_unlock(&mutex_susp_ready);
+        return;
+    }
+
+    log_info(logger_scheduler, "Mediano Plazo: Revisando cola SUSP_READY por espacio libre...");
+    t_list* lista_susp = cola_susp_ready->elements;
+    int i = 0;
+    while(i< list_size(lista_susp)){
+        t_pcb* pcb_tentativo = list_get(lista_susp, i);
+
+        t_paquete* paquete = crear_paquete();
+        paquete->codigo_operacion = DESSUSPENDER_PROCESO;
+        agregar_a_paquete(paquete, &(pcb_tentativo->pid), sizeof(uint32_t));
+        
+        pthread_mutex_lock(&mutex_socket_memoria);
+        enviar_paquete(paquete, socket_memoria);
+        eliminar_paquete(paquete);
+        int respuesta = recibir_operacion(socket_memoria);
+        pthread_mutex_unlock(&mutex_socket_memoria);
+
+        if(respuesta == RESPUESTA_OK){
+            t_pcb* pcb_real = list_remove(lista_susp, i);
+            encolar_en_ready(pcb_real);
+        }else{
+            i++;
+        }
+    }
+    
+    pthread_mutex_unlock(&mutex_susp_ready);
+
 }

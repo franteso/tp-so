@@ -260,14 +260,12 @@ void* atender_cliente_scheduler(void* arg) {
 void inicializar_gestor(char* path_config)
  {
 
-    // leemos el archivo de configuración
     config_scheduler = config_create(path_config);
     if (config_scheduler == NULL) {
         log_error(logger_scheduler, "Error Fatal: No se encontró el archivo config de scheduler.");
         exit(EXIT_FAILURE); 
     }
 
-    // crgamos las variables globales
     puerto_escucha          = config_get_string_value(config_scheduler, "PUERTO_ESCUCHA");
     ip_memoria              = config_get_string_value(config_scheduler, "IP_MEMORIA");
     puerto_memoria          = config_get_string_value(config_scheduler, "PUERTO_MEMORIA");
@@ -276,7 +274,7 @@ void inicializar_gestor(char* path_config)
     log_level               = config_get_string_value(config_scheduler,"LOG_LEVEL");
     queues_algorithms       = config_get_array_value(config_scheduler, "QUEUES_ALGORITHMS");    
     rr_quantum              = config_get_int_value(config_scheduler, "RR_QUANTUM");
-    queue_preemption        = config_get_string_value(config_scheduler, "QUEUE_PREEMPTION");   // Lo podés leer como string y después evaluarlo
+    queue_preemption        = config_get_string_value(config_scheduler, "QUEUE_PREEMPTION");   
     suspension_timeout      = config_get_int_value(config_scheduler, "SUSPENSION_TIMEOUT");
 
     log_info(logger_scheduler, "Configuración cargada correctamente.");
@@ -364,11 +362,24 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
 
 void procesar_fin_proceso(int socket_cpu) {
     t_list* paquete_cpu = recibir_paquete(socket_cpu);
-    // (Extracción del PID...)
-
     t_pcb* pcb_terminado = obtener_pcb_por_socket(socket_cpu);
 
     if(pcb_terminado != NULL) {
+        t_paquete* paquete_fin = crear_paquete();
+        paquete_fin -> codigo_operacion = FINALIZAR_PROCESO;
+        agregar_a_paquete(paquete_fin, &(pcb_terminado->pid), sizeof(uint32_t));
+
+        pthread_mutex_lock(&mutex_socket_memoria);
+        enviar_paquete(paquete_fin,socket_memoria);
+        eliminar_paquete(paquete_fin);
+
+        int respuesta_memoria = recibir_operacion(socket_memoria);
+        pthread_mutex_unlock(&mutex_socket_memoria);
+        
+        if (respuesta_memoria != RESPUESTA_OK) {
+            log_warning(logger_scheduler, "Kernel Memory reportó un inconveniente al liberar PID %d", pcb_terminado->pid);
+        }
+        
         t_estado estado_anterior = pcb_terminado->estado;
         pcb_terminado->estado = EXIT;
          log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_terminado->pid, estado_a_string(estado_anterior));
@@ -379,6 +390,8 @@ void procesar_fin_proceso(int socket_cpu) {
 
     // cpu queda libre, se avisa al corto plazo
     registrar_cpu_libre(socket_cpu);
+
+    revisar_y_des_suspender_procesos();
 
     list_destroy_and_destroy_elements(paquete_cpu, free);
 }

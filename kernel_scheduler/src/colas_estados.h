@@ -13,7 +13,8 @@ extern t_queue* cola_ready;
 extern t_queue* cola_block_sleep;
 extern t_queue* cola_block_stdin;
 extern t_queue* cola_block_stdout;
-
+extern t_queue* cola_susp_block;
+extern t_queue* cola_susp_ready;
 
 extern pthread_mutex_t mutex_cola_new;
 extern pthread_mutex_t mutex_cola_ready;
@@ -21,7 +22,8 @@ extern pthread_mutex_t mutex_cola_ready;
 extern pthread_mutex_t mutex_block_sleep;
 extern pthread_mutex_t mutex_block_stdin;
 extern pthread_mutex_t mutex_block_stdout;
-
+extern pthread_mutex_t mutex_susp_block;
+extern pthread_mutex_t mutex_susp_ready;
 
 extern sem_t sem_procesos_new;   
 extern sem_t sem_procesos_ready; 
