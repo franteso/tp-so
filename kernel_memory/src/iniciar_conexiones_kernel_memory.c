@@ -34,6 +34,11 @@ void* atender_cliente_memoria(void* socket_client) {
             atender_scheduler(socket_cliente);
             break;
         }
+        case HANDSHAKE_SCHEDULER_EVENTOS: {
+            socket_scheduler_notificaciones = socket_cliente;
+            log_info(logger_memory, "## Kernel Scheduler (Eventos) Conectado - FD: %d", socket_cliente);
+            return NULL; 
+        }
         case HANDSHAKE_CPU: {
             t_list* paquete = recibir_paquete(socket_cliente);
             char* id_cpu = (char*) list_get(paquete, 0);
@@ -220,7 +225,7 @@ void atender_stick(int socket) {
                 log_warning(logger_memory, "Memory Stick desconectado - memoria corrupta");
                 t_paquete* paquete = crear_paquete();
                 paquete->codigo_operacion = DESCONEXION_MSTICK;
-                enviar_paquete_scheduler(paquete);
+                enviar_paquete_eventos_scheduler(paquete);
                 eliminar_paquete(paquete);
                 free(stick);
             }
@@ -235,4 +240,14 @@ void enviar_paquete_scheduler(t_paquete* paquete) {
     pthread_mutex_lock(&mutex_socket_scheduler);
     enviar_paquete(paquete, socket_scheduler);
     pthread_mutex_unlock(&mutex_socket_scheduler);
+}
+
+void enviar_paquete_eventos_scheduler(t_paquete* paquete) {
+    if (socket_scheduler_notificaciones != -1) {
+        pthread_mutex_lock(&mutex_socket_notificaciones);
+        enviar_paquete(paquete, socket_scheduler_notificaciones);
+        pthread_mutex_unlock(&mutex_socket_notificaciones);
+    } else {
+        log_error(logger_memory, "No hay socket de eventos del Scheduler para enviar notificacion");
+    }
 }

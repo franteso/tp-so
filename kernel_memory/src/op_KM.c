@@ -177,7 +177,7 @@ int agregar_memoria(int sizeM, int socket_cliente, char* ip, char* puerto)
     t_paquete *resp = crear_paquete();
     resp->codigo_operacion = NOTIFICACION_MEMORIA;
     agregar_a_paquete(resp, &sizeM, sizeof(int));
-    enviar_paquete_scheduler(resp);
+    enviar_paquete_eventos_scheduler(resp);
     eliminar_paquete(resp);
 
     return nuevaMemoria->base;

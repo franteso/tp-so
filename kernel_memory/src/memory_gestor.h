@@ -76,5 +76,7 @@ extern pthread_mutex_t mutex_swap;
 
 extern int socket_scheduler;
 extern pthread_mutex_t mutex_socket_scheduler;
+extern int socket_scheduler_notificaciones;
+extern pthread_mutex_t mutex_socket_notificaciones;
 
 #endif
