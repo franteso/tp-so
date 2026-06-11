@@ -20,7 +20,7 @@ pthread_mutex_t mutex_block_sleep;
 pthread_mutex_t mutex_block_stdin;
 pthread_mutex_t mutex_block_stdout;
 
-sem_t sem_procesos_largo_plazo;
+sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
 
 
@@ -56,7 +56,7 @@ void inicializar_colas() {
     pthread_mutex_init(&mutex_block_stdin, NULL);
     pthread_mutex_init(&mutex_block_stdout, NULL);
 
-    sem_init(&sem_procesos_largo_plazo, 0, 0);
+    sem_init(&sem_procesos_new, 0, 0);
     sem_init(&sem_procesos_ready, 0, 0);
 }
 
@@ -71,7 +71,7 @@ void encolar_en_new(t_pcb* pcb) {
     
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
              pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado)); 
-    sem_post(&sem_procesos_largo_plazo);
+    sem_post(&sem_procesos_new);
 }
 
 t_pcb* desencolar_de_new() {
@@ -113,7 +113,6 @@ void encolar_en_susp_block(t_pcb* pcb) {
     pthread_mutex_unlock(&mutex_susp_block);
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
              pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado));
-    sem_post(&sem_procesos_largo_plazo);
 }
 
 void encolar_en_susp_ready(t_pcb* pcb) {
@@ -125,6 +124,7 @@ void encolar_en_susp_ready(t_pcb* pcb) {
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
              pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado));
 }
+
 t_pcb* desencolar_de_susp_ready(){
     pthread_mutex_lock(&mutex_susp_ready);
     t_pcb* pcb = NULL;
@@ -145,7 +145,7 @@ void destruir_colas() {
     pthread_mutex_destroy(&mutex_block_stdin);
     pthread_mutex_destroy(&mutex_block_stdout);
     
-    sem_destroy(&sem_procesos_largo_plazo);
+    sem_destroy(&sem_procesos_new);
     sem_destroy(&sem_procesos_ready);
 
     queue_destroy_and_destroy_elements(cola_new, (void*)destruir_pcb);

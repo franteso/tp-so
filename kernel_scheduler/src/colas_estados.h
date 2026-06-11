@@ -23,7 +23,7 @@ extern pthread_mutex_t mutex_block_stdin;
 extern pthread_mutex_t mutex_block_stdout;
 
 
-extern sem_t sem_procesos_largo_plazo;   
+extern sem_t sem_procesos_new;   
 extern sem_t sem_procesos_ready; 
 
 
