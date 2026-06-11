@@ -476,4 +476,11 @@ void op_actualizar_contexto(t_list* paquete, int socket_cliente) {
         log_info(logger_memory, "## PID: %d - Contexto Actualizado", pid);
     }
     pthread_mutex_unlock(&mutex_procesos);
+
+    t_paquete* resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    enviar_paquete(resp, socket_cliente);
+    eliminar_paquete(resp);
+    
+    list_destroy_and_destroy_elements(paquete, free);
 }

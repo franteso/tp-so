@@ -94,6 +94,14 @@ void* listen_memoria(void* arg) {
         }
 
         switch (operacion) {
+            case RESPUESTA_INSTRUCCION: {
+                t_list* respuesta = recibir_paquete(socket);
+                instruccion_recibida = strdup((char*)list_get(respuesta, 0));
+                list_destroy_and_destroy_elements(respuesta, free);
+                sem_post(&sem_respuesta_memoria);
+                break;
+            }
+
             case RESPUESTA_CONTEXTO: {
                 t_list* contexto = recibir_paquete(socket);
                 int cant_segmentos = *(int*)list_get(contexto, 0);

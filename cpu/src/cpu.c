@@ -40,6 +40,7 @@ int cant_parametros = 0;
 t_list* sticks_conocidos = NULL;
 pthread_mutex_t mutex_sticks_conocidos;
 sem_t sem_respuesta_memoria;
+char* instruccion_recibida = NULL;
 
 // 3. MAIN
 int main(int argc, char* argv[]) {

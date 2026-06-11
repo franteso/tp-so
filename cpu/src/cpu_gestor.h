@@ -47,7 +47,7 @@ extern int motivo_salida;
 extern char* parametros_syscall[3]; 
 extern int cant_parametros;    
 
-
+extern char* instruccion_recibida;
 
 extern t_list* sticks_conocidos;
 

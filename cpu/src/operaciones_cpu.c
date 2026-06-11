@@ -30,6 +30,8 @@ void devolver_proceso(int pid, int motivo)
     enviar_paquete(actualizacion, socket_memoria);
     eliminar_paquete(actualizacion);
     
+    sem_wait(&sem_respuesta_memoria);
+    
     t_paquete *paquete = crear_paquete();
     paquete->codigo_operacion = motivo;
     agregar_a_paquete(paquete, &pid, sizeof(int));
@@ -64,14 +66,11 @@ char *fetch_instruccion(int pid, uint32_t pc)
     enviar_paquete(paquete, socket_memoria);
     eliminar_paquete(paquete);
 
-    int op = recibir_operacion(socket_memoria);
-    if (op == -1)
-    {
-        log_error(logger_cpu, "operacion de scheduler desconocida");
-    }
-    t_list *respuesta = recibir_paquete(socket_memoria);
-    char *instruccion = strdup((char *)list_get(respuesta, 0));
-    list_destroy_and_destroy_elements(respuesta, free);
+    sem_wait(&sem_respuesta_memoria);
+
+    char *instruccion = strdup(instruccion_recibida);
+    free(instruccion_recibida);
+    instruccion_recibida = NULL;
 
     return instruccion;
 }
