@@ -52,6 +52,21 @@ void* atender_cliente_memoria(void* socket_client) {
             enviar_paquete(paq_resp, socket_cliente);
             eliminar_paquete(paq_resp);
 
+            // Avisar a esta nueva CPU sobre los sticks que ya existen
+            pthread_mutex_lock(&mutex_sticks);
+            for(int i = 0; i < list_size(sticks_conectados); i++) {
+                t_mem_stick* stick = (t_mem_stick*) list_get(sticks_conectados, i);
+                t_paquete* paq_aviso = crear_paquete();
+                paq_aviso->codigo_operacion = NUEVO_STICK;
+                agregar_a_paquete(paq_aviso, stick->ip, strlen(stick->ip) + 1);
+                agregar_a_paquete(paq_aviso, stick->puerto, strlen(stick->puerto) + 1);
+                agregar_a_paquete(paq_aviso, &(stick->base), sizeof(int));
+                agregar_a_paquete(paq_aviso, &(stick->tamanio), sizeof(int));
+                enviar_paquete(paq_aviso, socket_cliente);
+                eliminar_paquete(paq_aviso);
+            }
+            pthread_mutex_unlock(&mutex_sticks);
+
             list_destroy_and_destroy_elements(paquete, free);
             atender_cpu(socket_cliente);
             break;
@@ -62,9 +77,8 @@ void* atender_cliente_memoria(void* socket_client) {
             char* ip_stick = (char*)list_get(paquete, 1);
             char* puerto_stick = (char*)list_get(paquete, 2);
 
-            int base_asignada = agregar_memoria(size, socket_cliente);
+            int base_asignada = agregar_memoria(size, socket_cliente, ip_stick, puerto_stick);
 
-            // --- EL BROADCAST A LAS CPUs ---
             t_paquete* paq_aviso = crear_paquete();
             paq_aviso->codigo_operacion = NUEVO_STICK;
             agregar_a_paquete(paq_aviso, ip_stick, strlen(ip_stick) + 1);

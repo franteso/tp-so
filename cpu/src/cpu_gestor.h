@@ -9,10 +9,12 @@
 #include "pcb.h"
 
 extern t_log* logger_cpu;
+extern t_config* config_cpu;
+extern char* ip_memoria;
+extern char* puerto_memoria;
 extern char* ip_scheduler;
 extern char* puerto_scheduler;
-extern char* id_cpu;
-
+extern char* log_level;
 typedef struct {
     int socket;
     int base;
@@ -21,7 +23,7 @@ typedef struct {
 
 extern int socket_memoria;
 extern int socket_kernel;
-extern int id_cpu;
+extern char* id_cpu;
 
 extern char* log_level;
 
@@ -45,11 +47,7 @@ extern int motivo_salida;
 extern char* parametros_syscall[3]; 
 extern int cant_parametros;    
 
-typedef struct {
-    int socket;
-    int base;
-    int tamanio;
-} t_stick_cpu;
+
 
 extern t_list* sticks_conocidos;
 

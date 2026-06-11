@@ -149,11 +149,15 @@ void op_escribir_memoria(t_list *paquete, int socket_cliente)
     }
 }
 
-int agregar_memoria(int sizeM, int socket_cliente)
+int agregar_memoria(int sizeM, int socket_cliente, char* ip, char* puerto)
 {
     t_mem_stick *nuevaMemoria = (t_mem_stick *)malloc(sizeof(t_mem_stick));
     nuevaMemoria->tamanio = sizeM;
     nuevaMemoria->socket = socket_cliente;
+    strncpy(nuevaMemoria->ip, ip, 15);
+    nuevaMemoria->ip[15] = '\0';
+    strncpy(nuevaMemoria->puerto, puerto, 9);
+    nuevaMemoria->puerto[9] = '\0';
 
     pthread_mutex_lock(&mutex_sticks);
     nuevaMemoria->base = total_mem_size;
@@ -452,7 +456,7 @@ void op_enviar_contexto(t_list *paquete, int socket)
         t_segmento* seg = list_get(proc->contexto.tabla_segmentos,i);
         agregar_a_paquete(respuesta,seg,sizeof(t_segmento));
     }
-    pthread_mutex_unlock(&mutex_procesos);
+     pthread_mutex_unlock(&mutex_procesos);
     enviar_paquete(respuesta,socket);
 
     eliminar_paquete(respuesta);
