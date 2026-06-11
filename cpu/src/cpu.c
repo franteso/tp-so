@@ -20,7 +20,7 @@ char* id_cpu;
 
 int socket_memoria;
 int socket_kernel;
-
+char* id_cpu;
 
 int pid_a_ejecutar=0;            
 int hay_interrupcion=0;          
@@ -51,7 +51,6 @@ int main(int argc, char* argv[]) {
 
     char* path_config = argv[1];
     id_cpu = argv[2];
-
     inicializar_gestor(path_config);
 
     char log_name[64];

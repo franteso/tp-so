@@ -113,7 +113,7 @@ int decode_execute(char *linea_instruccion)
             pcmarc = 1;
         }
     }
-    else if (strcmp(partes[0], "MOV_IN") == 0)
+  else if (strcmp(partes[0], "MOV_IN") == 0)
     {
         uint32_t dir_logica = registros_cpu.SI;
         t_dir_fisica dir_fisica;
@@ -124,6 +124,7 @@ int decode_execute(char *linea_instruccion)
             if (ptr_valor != NULL) {
                 valor = *(uint32_t*)ptr_valor;
                 free(ptr_valor);
+            }
             escribir_registro(partes[1], valor);
             log_info(logger_cpu, "## PID: %d - Lectura - Dir. Lógica: %d - Dir. Física: %d - Valor: %u",
                      pid_a_ejecutar, dir_logica, dir_fisica.base + dir_fisica.offset, valor);
@@ -134,57 +135,51 @@ int decode_execute(char *linea_instruccion)
             motivo_salida = PROCESO_SEG_FAULT;
             seguir = 0;
         }
-
-        else if (strcmp(partes[0], "MOV_OUT") == 0)
+    }
+    else if (strcmp(partes[0], "MOV_OUT") == 0)
+    {
+        uint32_t dir_logica = registros_cpu.DI;
+        uint32_t valor_a_escribir = leer_registro(partes[1]);
+        t_dir_fisica dir_fisica;
+        if (mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica))
         {
-            uint32_t dir_logica = registros_cpu.DI;
-            uint32_t valor_a_escribir = leer_registro(partes[1]);
-            t_dir_fisica dir_fisica;
-            if (mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica))
-            {
-
-                escribir_en_memoria(&dir_fisica, sizeof(uint32_t), valor_a_escribir);
-
-                log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u",
-                         pid_a_ejecutar, dir_fisica.base + dir_fisica.offset, valor_a_escribir);
-            }
-            else
-            {
-                log_error(logger_cpu, "## PID: %d - SEG_FAULT - Dir. Lógica: %d", pid_a_ejecutar, dir_logica);
-                motivo_salida = PROCESO_SEG_FAULT;
-                seguir = 0;
-            }
-            else if (strcmp(partes[0], "COPY_MEM") == 0)
-            {
-                uint32_t tamanio_a_copiar = leer_registro(partes[1]);
-                uint32_t dir_logica_origen = registros_cpu.SI;
-                uint32_t dir_logica_destino = registros_cpu.DI;
-
+            escribir_en_memoria(&dir_fisica, sizeof(uint32_t), &valor_a_escribir);
+            log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u",
+                     pid_a_ejecutar, dir_fisica.base + dir_fisica.offset, valor_a_escribir);
+        }
+        else
+        {
+            log_error(logger_cpu, "## PID: %d - SEG_FAULT - Dir. Lógica: %d", pid_a_ejecutar, dir_logica);
+            motivo_salida = PROCESO_SEG_FAULT;
+            seguir = 0;
+        }
+    }
+    else if (strcmp(partes[0], "COPY_MEM") == 0)
+    {
+        uint32_t tamanio_a_copiar = leer_registro(partes[1]);
+        uint32_t dir_logica_origen = registros_cpu.SI;
+        uint32_t dir_logica_destino = registros_cpu.DI;
         t_dir_fisica dir_fisica_origen;
         t_dir_fisica dir_fisica_destino;
-
-                int ok_origen = mmu_traducir(dir_logica_origen, tamanio_a_copiar, &dir_fisica_origen);
-                int ok_destino = mmu_traducir(dir_logica_destino, tamanio_a_copiar, &dir_fisica_destino);
-                if (ok_origen && ok_destino)
-                {
-                    void *datos = leer_bloque_de_memoria(&dir_fisica_origen, tamanio_a_copiar);
-                    log_info(logger_cpu, "## PID: %d - Acción: LEER - Dirección Física: %d - Tamaño: %u",
-                             pid_a_ejecutar, dir_fisica_origen.base + dir_fisica_origen.offset, tamanio_a_copiar);
-
-                    escribir_bloque_en_memoria(&dir_fisica_destino, tamanio_a_copiar, datos);
-                    log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %u",
-                             pid_a_ejecutar, dir_fisica_destino.base + dir_fisica_destino.offset, tamanio_a_copiar);
-
-                    free(datos);
-                }
-                else
-                {
-                    log_error(logger_cpu, "## PID: %d - SEG_FAULT en COPY_MEM", pid_a_ejecutar);
-                    motivo_salida = PROCESO_SEG_FAULT;
-                    seguir = 0;
-
-                    ///////////////syscalls /////////////
-                }
+        int ok_origen = mmu_traducir(dir_logica_origen, tamanio_a_copiar, &dir_fisica_origen);
+        int ok_destino = mmu_traducir(dir_logica_destino, tamanio_a_copiar, &dir_fisica_destino);
+        if (ok_origen && ok_destino)
+        {
+            void *datos = leer_de_memoria(&dir_fisica_origen, tamanio_a_copiar);
+            log_info(logger_cpu, "## PID: %d - Acción: LEER - Dirección Física: %d - Tamaño: %u",
+                     pid_a_ejecutar, dir_fisica_origen.base + dir_fisica_origen.offset, tamanio_a_copiar);
+            escribir_en_memoria(&dir_fisica_destino, tamanio_a_copiar, datos);
+            log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %u",
+                     pid_a_ejecutar, dir_fisica_destino.base + dir_fisica_destino.offset, tamanio_a_copiar);
+            free(datos);
+        }
+        else
+        {
+            log_error(logger_cpu, "## PID: %d - SEG_FAULT en COPY_MEM", pid_a_ejecutar);
+            motivo_salida = PROCESO_SEG_FAULT;
+            seguir = 0;
+        }
+    }
                 else if (strcmp(partes[0], "EXIT") == 0)
                 {
                     motivo_salida = SYSCALL_EXIT;
@@ -269,7 +264,7 @@ int decode_execute(char *linea_instruccion)
                 string_array_destroy(partes);
                 return seguir;
             }
-}
+
             int check_interrupt(void)
             {
                 pthread_mutex_lock(&mutex_interrupcion);
