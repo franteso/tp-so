@@ -149,11 +149,15 @@ void op_escribir_memoria(t_list *paquete, int socket_cliente)
     }
 }
 
-int agregar_memoria(int sizeM, int socket_cliente)
+int agregar_memoria(int sizeM, int socket_cliente, char* ip, char* puerto)
 {
     t_mem_stick *nuevaMemoria = (t_mem_stick *)malloc(sizeof(t_mem_stick));
     nuevaMemoria->tamanio = sizeM;
     nuevaMemoria->socket = socket_cliente;
+    strncpy(nuevaMemoria->ip, ip, 15);
+    nuevaMemoria->ip[15] = '\0';
+    strncpy(nuevaMemoria->puerto, puerto, 9);
+    nuevaMemoria->puerto[9] = '\0';
 
     pthread_mutex_lock(&mutex_sticks);
     nuevaMemoria->base = total_mem_size;
@@ -173,7 +177,7 @@ int agregar_memoria(int sizeM, int socket_cliente)
     t_paquete *resp = crear_paquete();
     resp->codigo_operacion = NOTIFICACION_MEMORIA;
     agregar_a_paquete(resp, &sizeM, sizeof(int));
-    enviar_paquete_scheduler(resp);
+    enviar_paquete_eventos_scheduler(resp);
     eliminar_paquete(resp);
 
     return nuevaMemoria->base;

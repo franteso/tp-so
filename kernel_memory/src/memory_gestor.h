@@ -43,6 +43,8 @@ typedef struct {
     int socket;
     int tamanio;
     int base; 
+    char ip[16];
+    char puerto[10];
 } t_mem_stick;
 
 typedef struct {
@@ -74,5 +76,7 @@ extern pthread_mutex_t mutex_swap;
 
 extern int socket_scheduler;
 extern pthread_mutex_t mutex_socket_scheduler;
+extern int socket_scheduler_notificaciones;
+extern pthread_mutex_t mutex_socket_notificaciones;
 
 #endif

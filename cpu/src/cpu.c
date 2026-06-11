@@ -16,6 +16,7 @@ char* ip_memoria;
 char* puerto_memoria;
 char* ip_scheduler;
 char* puerto_scheduler;
+char* id_cpu;
 
 int socket_memoria;
 int socket_kernel;
