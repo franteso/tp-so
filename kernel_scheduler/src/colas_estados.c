@@ -97,6 +97,19 @@ void encolar_en_ready(t_pcb* pcb) {
     sem_post(&sem_procesos_ready);
 }
 
+void encolar_al_principio_ready(t_pcb* pcb) {
+    pthread_mutex_lock(&mutex_cola_ready);
+
+    // usamos list_add en la t_queue porque basicamente son listas por detras
+    list_add_in_index(cola_ready->elements, 0, pcb);
+    t_estado estado_anterior = pcb->estado;
+    pcb->estado = READY;
+    log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado READY (VIP por Compactación)", pcb->pid, estado_a_string(estado_anterior));
+
+    pthread_mutex_unlock(&mutex_cola_ready);
+    sem_post(&sem_procesos_ready);
+}
+
 t_pcb* desencolar_de_ready() {
     pthread_mutex_lock(&mutex_cola_ready);
     t_pcb* pcb = (t_pcb*) queue_pop(cola_ready);

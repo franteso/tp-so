@@ -28,7 +28,6 @@ extern pthread_mutex_t mutex_susp_ready;
 extern sem_t sem_procesos_new;   
 extern sem_t sem_procesos_ready; 
 
-
 void inicializar_colas();
 void destruir_colas();
 
@@ -36,6 +35,7 @@ void encolar_en_new(t_pcb* pcb);
 t_pcb* desencolar_de_new();
 
 void encolar_en_ready(t_pcb* pcb);
+void encolar_al_principio_ready(t_pcb* pcb);
 t_pcb* desencolar_de_ready();
 
 void encolar_en_block_sleep(t_pcb* pcb);

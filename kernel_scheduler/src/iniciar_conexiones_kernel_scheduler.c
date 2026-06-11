@@ -152,24 +152,78 @@ void* atender_cliente_scheduler(void* arg) {
             }
            case SYSCALL_MEM_ALLOC: {
                 t_list* paquete = recibir_paquete(socket_cliente);
-                
-                // buscamos que proceso está en esta CPU para hacer el log
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
 
-                // log obligatorio
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MEM_ALLOC", pcb_ejecutando->pid);
                 }
+                char* tamanio_str = (char*) list_get(paquete, 0);
+                uint32_t tamanio_pedido = (uint32_t) atoi(tamanio_str);
+
+                t_paquete* peticion_memoria = crear_paquete();
+                peticion_memoria->codigo_operacion = CREAR_SEGMENTO;
+                agregar_a_paquete(peticion_memoria, &(pcb_ejecutando->pid), sizeof(uint32_t));
+                agregar_a_paquete(peticion_memoria, &tamanio_pedido, sizeof(uint32_t));
                 
-                t_paquete* ok = crear_paquete();
-                ok->codigo_operacion = RESPUESTA_OK;
-                enviar_paquete(ok, socket_cliente);
-                eliminar_paquete(ok);
-                
+                pthread_mutex_lock(&mutex_socket_memoria);
+                enviar_paquete(peticion_memoria, socket_memoria);
+                int respuesta_memoria = recibir_operacion(socket_memoria);
+                pthread_mutex_unlock(&mutex_socket_memoria);
+                eliminar_paquete(peticion_memoria);
+
+                if (respuesta_memoria == RESPUESTA_OK) {
+                    t_paquete* ok = crear_paquete();
+                    ok->codigo_operacion = RESPUESTA_OK;
+                    enviar_paquete(ok, socket_cliente);
+                    eliminar_paquete(ok);
+                } else if (respuesta_memoria == COMPACTACION_NECESARIA) {
+                    log_warning(logger_scheduler, "Memoria fragmentada. Iniciando protocolo de compactación.");
+                    interrumpir_cpus_por_compactacion(socket_cliente);
+
+                    // vesperamos hasta que el tamanio de la lista sea 1, que es cuando solo esta la cpu bloqueada que pidio memoria 
+                    bool cpus_vacias = false;
+                    while(!cpus_vacias){
+                        pthread_mutex_lock(&mutex_cpus_ocupadas);
+                        
+                        if (dictionary_size(cpus_ocupadas) <= 1) {
+                            cpus_vacias = true;
+                        }
+                        pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                        
+                        if (!cpus_vacias) {
+                            usleep(10000); 
+                        }
+                    }
+                    log_info(logger_scheduler, "Todas las CPUs desalojadas. Ordenando INICIAR_COMPACTACION a Memoria.");
+                   
+                    t_paquete* orden_compactar = crear_paquete();
+                    orden_compactar->codigo_operacion = INICIAR_COMPACTACION;
+                    
+                    pthread_mutex_lock(&mutex_socket_memoria);
+                    enviar_paquete(orden_compactar, socket_memoria);
+                    int conf_compactacion = recibir_operacion(socket_memoria);
+                    pthread_mutex_unlock(&mutex_socket_memoria);
+                    eliminar_paquete(orden_compactar);
+                    if (conf_compactacion == COMPACTACION_OK) {
+                        log_info(logger_scheduler, "Compactación finalizada con éxito. Aprobando MEM_ALLOC a PID %d.", pcb_ejecutando->pid);
+                        // le avisamos a la cpu que ya hay lugar
+                        t_paquete* ok = crear_paquete();
+                        ok->codigo_operacion = RESPUESTA_OK;
+                        enviar_paquete(ok, socket_cliente);
+                        eliminar_paquete(ok);
+                    } else {
+                        log_error(logger_scheduler, "Fallo crítico en la compactación. Abortando proceso.");
+                        procesar_fin_proceso(socket_cliente);
+                    }
+                } else {
+                    // no hay memoria 
+                    log_error(logger_scheduler, "Out Of Memory para PID %d. Murió.", pcb_ejecutando->pid);
+                    procesar_fin_proceso(socket_cliente);
+                }
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
             }
@@ -207,7 +261,6 @@ void* atender_cliente_scheduler(void* arg) {
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
 
-                // Log Obligatorio
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: INIT_PROC", pcb_ejecutando->pid);
                 }
@@ -224,10 +277,25 @@ void* atender_cliente_scheduler(void* arg) {
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
             }
-            case SYSCALL_EXIT:
+            case SYSCALL_EXIT: { 
                 log_info(logger_scheduler, "La CPU solicita finalizar un proceso.");
                 procesar_fin_proceso(socket_cliente);
                 break;
+            }
+            case DESCONEXION_MSTICK: {
+                log_error(logger_scheduler, "¡BLUE SCREEN OF DEATH! Kernel Memory reporta Memory Stick desconectado.");
+                log_error(logger_scheduler, "La memoria se encuentra corrupta. Apagando el sistema por seguridad...");
+                destruir_colas();
+                pthread_mutex_lock(&mutex_cpus_ocupadas);
+                dictionary_destroy(cpus_ocupadas);
+                pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                pthread_mutex_destroy(&mutex_cpus_ocupadas);
+ 
+                config_destroy(config_scheduler);
+                log_destroy(logger_scheduler);
+                exit(EXIT_FAILURE);
+                break;
+            }
             case PROCESO_DESALOJADO: {
                 t_list* paquete_cpu = recibir_paquete(socket_cliente);
                 t_pcb* pcb_desalojado = obtener_pcb_por_socket(socket_cliente);
@@ -240,7 +308,7 @@ void* atender_cliente_scheduler(void* arg) {
                     memcpy(&registros_cpu, list_get(paquete_cpu, 1), sizeof(t_registro));
                     pcb_desalojado->registros = registros_cpu;
         
-                    encolar_en_ready(pcb_desalojado); 
+                    encolar_al_principio_ready(pcb_desalojado);
                 }
                 registrar_cpu_libre(socket_cliente);
                 list_destroy_and_destroy_elements(paquete_cpu, free);
@@ -394,4 +462,34 @@ void procesar_fin_proceso(int socket_cpu) {
     revisar_y_des_suspender_procesos();
 
     list_destroy_and_destroy_elements(paquete_cpu, free);
+}
+
+void interrumpir_cpus_por_compactacion(int socket_cpu_excluida) {
+    pthread_mutex_lock(&mutex_cpus_ocupadas);
+    
+    if (dictionary_is_empty(cpus_ocupadas)) {
+        pthread_mutex_unlock(&mutex_cpus_ocupadas);
+        return;
+    }
+
+    t_list* claves = dictionary_keys(cpus_ocupadas);
+    
+    log_info(logger_scheduler, "Iniciando freno masivo de CPUs por compactación...");
+
+    for (int i = 0; i < list_size(claves); i++) {
+        char* key = list_get(claves, i);
+        int socket_cpu_actual = atoi(key);
+
+        // la cpu que pidio memoria ya esta bloqueada porque no habia
+        if (socket_cpu_actual != socket_cpu_excluida) {
+            t_paquete* interrupcion = crear_paquete();
+            interrupcion->codigo_operacion = INTERRUPCION_COMPACTACION;
+            enviar_paquete(interrupcion, socket_cpu_actual);
+            eliminar_paquete(interrupcion);
+            log_info(logger_scheduler, "Enviada señal de desalojo por compactación a CPU socket: %d", socket_cpu_actual);
+        }
+    }
+    
+    list_destroy(claves);
+    pthread_mutex_unlock(&mutex_cpus_ocupadas);
 }
