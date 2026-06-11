@@ -15,6 +15,7 @@ void inicializar_gestor(char* path_config) {
     ip_memoria     = config_get_string_value(config_stick, "IP_MEMORIA");     
     puerto_memoria = config_get_string_value(config_stick, "PUERTO_MEMORIA"); 
     ip_escucha = config_get_string_value (config_stick, "IP_ESCUCHA");
+    memory_delay = config_get_int_value(config_stick, "MEMORY_DELAY");
 
     log_info(logger_stick, "Configuración cargada correctamente.");
 }
@@ -23,7 +24,6 @@ void* atender_cliente_memory_stick(void* arg) {
     int socket_cliente = *(int*)arg;
     free(arg);
 
-    int op_handshake = recibir_operacion(socket_cliente);
     t_list* paquete_hs_cpu = recibir_paquete(socket_cliente);
     char* id_cpu = (char*)list_get(paquete_hs_cpu, 0);
     log_info(logger_stick, "## CPU %s conectada", id_cpu);

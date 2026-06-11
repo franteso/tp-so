@@ -14,6 +14,7 @@ char* puerto_memoria;
 void* memoria_datos_stick;
 int tamanio_stick;
 char* ip_escucha;
+int memory_delay;
 
 
 int main(int argc, char* argv[]) {
