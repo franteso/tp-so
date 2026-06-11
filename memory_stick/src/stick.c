@@ -13,6 +13,7 @@ char* ip_memoria;
 char* puerto_memoria;
 void* memoria_datos_stick;
 int tamanio_stick;
+char* ip_escucha;
 
 
 int main(int argc, char* argv[]) {
@@ -46,6 +47,8 @@ int main(int argc, char* argv[]) {
     t_paquete* handshake = crear_paquete();
     handshake -> codigo_operacion = CREACION_MSTICK;
     agregar_a_paquete (handshake, &tamanio_stick, sizeof(int));
+    agregar_a_paquete (handshake, ip_escucha, strlen(ip_escucha) + 1);
+    agregar_a_paquete (handshake, puerto_escucha, strlen(puerto_escucha) + 1);
     enviar_paquete (handshake, socket_memoria);
     eliminar_paquete (handshake);
 

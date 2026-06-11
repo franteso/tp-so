@@ -14,6 +14,7 @@ void inicializar_gestor(char* path_config) {
     puerto_escucha = config_get_string_value(config_stick, "PUERTO_ESCUCHA");
     ip_memoria     = config_get_string_value(config_stick, "IP_MEMORIA");     
     puerto_memoria = config_get_string_value(config_stick, "PUERTO_MEMORIA"); 
+    ip_escucha = config_get_string_value (config_stick, "IP_ESCUCHA");
 
     log_info(logger_stick, "Configuración cargada correctamente.");
 }
