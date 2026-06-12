@@ -230,16 +230,22 @@ int decode_execute(char *linea_instruccion)
                 else if (strcmp(partes[0], "STDOUT") == 0)
                 {
                     motivo_salida = SYSCALL_STDOUT;
-                    parametros_syscall[0] = strdup(partes[1]); // registro dir lógica
-                    parametros_syscall[1] = strdup(partes[2]); // registro tamaño
+                    uint32_t dir_logica = leer_registro(partes[1]);
+                    uint32_t tamanio = leer_registro(partes[2]);
+                    
+                    parametros_syscall[0] = string_itoa(dir_logica);
+                    parametros_syscall[1] = string_itoa(tamanio);
                     cant_parametros = 2;
                     seguir = 0;
                 }
                 else if (strcmp(partes[0], "STDIN") == 0)
                 {
                     motivo_salida = SYSCALL_STDIN;
-                    parametros_syscall[0] = strdup(partes[1]); // registro dir lógica
-                    parametros_syscall[1] = strdup(partes[2]); // registro tamaño
+                    uint32_t dir_logica = leer_registro(partes[1]);
+                    uint32_t tamanio = leer_registro(partes[2]);
+                    
+                    parametros_syscall[0] = string_itoa(dir_logica);
+                    parametros_syscall[1] = string_itoa(tamanio);
                     cant_parametros = 2;
                     seguir = 0;
                 }
