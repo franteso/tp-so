@@ -405,9 +405,32 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         }
         else if (motivo_io == IO_REQUEST_STDOUT || motivo_io == SYSCALL_STDOUT) {
             encolar_en_block_stdout(pcb_bloqueado);
-            char* contenido_mock = "Texto simulado para STDOUT";
-            agregar_a_paquete(paquete_io, contenido_mock, strlen(contenido_mock) + 1);
+           
+            char* dir_fisica_str = (char*) list_get(paquete_cpu, 2); 
+            char* tamanio_str = (char*) list_get(paquete_cpu, 3);
+            uint32_t dir_fisica = (uint32_t) atoi(dir_fisica_str);
+            uint32_t tamanio = (uint32_t) atoi(tamanio_str);
+
+            t_paquete* peticion_lectura = crear_paquete();
+            peticion_lectura->codigo_operacion = LEER_MEMORIA;
+            agregar_a_paquete(peticion_lectura, &pid, sizeof(uint32_t));
+            agregar_a_paquete(peticion_lectura, &dir_fisica, sizeof(uint32_t));
+            agregar_a_paquete(peticion_lectura, &tamanio, sizeof(uint32_t));
+
+            pthread_mutex_lock(&mutex_socket_memoria);
+            enviar_paquete(peticion_lectura, socket_memoria);
+
+            t_list* respuesta_memoria = recibir_paquete(socket_memoria);
+            pthread_mutex_unlock(&mutex_socket_memoria);
+            eliminar_paquete(peticion_lectura);
+            
+            char* contenido_real = string_duplicate(list_get(respuesta_memoria, 0));
+            list_destroy_and_destroy_elements(respuesta_memoria, free);
+
+            agregar_a_paquete(paquete_io, contenido_real, strlen(contenido_real) + 1);
             socket_destino = socket_io_stdout;
+            
+            free(contenido_real);
         }
         
         if (socket_destino != -1) {
@@ -472,8 +495,7 @@ void interrumpir_cpus_por_compactacion(int socket_cpu_excluida) {
         return;
     }
 
-    t_list* claves = dictionary_keys(cpus_ocupadas);
-    
+    t_list* claves = dictionary_keys(cpus_ocupadas);  
     log_info(logger_scheduler, "Iniciando freno masivo de CPUs por compactación...");
 
     for (int i = 0; i < list_size(claves); i++) {
@@ -489,7 +511,6 @@ void interrumpir_cpus_por_compactacion(int socket_cpu_excluida) {
             log_info(logger_scheduler, "Enviada señal de desalojo por compactación a CPU socket: %d", socket_cpu_actual);
         }
     }
-    
     list_destroy(claves);
     pthread_mutex_unlock(&mutex_cpus_ocupadas);
 }
