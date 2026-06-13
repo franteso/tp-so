@@ -8,6 +8,7 @@
 void* atender_cliente_scheduler(void* arg);
 void inicializar_gestor(char* path_config);
 
+void* escuchar_eventos_memoria(void* arg);
 void procesar_bloqueo_io(int socket_cpu, op_code motivo_io);
 void procesar_fin_proceso(int socket_cpu);
 void interrumpir_cpus_por_compactacion(int socket_cpu_excluida);

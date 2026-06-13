@@ -16,6 +16,7 @@ t_log* logger_scheduler;
 t_config* config_scheduler;
 
 int socket_memoria;
+int socket_memoria_eventos;
 pthread_mutex_t mutex_socket_memoria;
 int socket_io_sleep = -1;
 int socket_io_stdin = -1;
@@ -58,23 +59,36 @@ int main(int argc, char* argv[]) {
     pthread_mutex_init(&mutex_socket_memoria, NULL);
     
 
-    // CONEXIÓN EXTERNA (CLIENTE)
-    // Nos conectamos a Kernel Memory ANTES de aceptar a nadie más
     socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "Kernel Memory");
 
     if (socket_memoria == -1) {
         log_error(logger_scheduler, "No se pudo conectar a Kernel Memory. Cerrando Scheduler...");
-        destruir_colas(); // Evitamos memory leaks si fallamos temprano
+        destruir_colas(); 
         exit(EXIT_FAILURE);
     }
-    log_info(logger_scheduler, "## Conectado a Kernel Memory"); // Log obligatorio del TP
+    t_paquete* handshake = crear_paquete();
+    handshake->codigo_operacion = HANDSHAKE_SCHEDULER;
+    enviar_paquete(handshake, socket_memoria);
+    eliminar_paquete(handshake);
+    log_info(logger_scheduler, "## Conectado a Kernel Memory");
 
+    socket_memoria_eventos = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "KM Eventos");
+    if(socket_memoria_eventos != -1) {
+        t_paquete* handshake_eventos = crear_paquete();
+        handshake_eventos->codigo_operacion = HANDSHAKE_SCHEDULER_EVENTOS; 
+        enviar_paquete(handshake_eventos, socket_memoria_eventos);
+        eliminar_paquete(handshake_eventos);
 
-    // ARRANQUE DEL PLANIFICADOR DE LARGO PLAZO
-    // Prendemos el hilo que sacará procesos de NEW para enviarlos a Memoria
+        pthread_t hilo_eventos_memoria;
+        pthread_create(&hilo_eventos_memoria, NULL, escuchar_eventos_memoria, &socket_memoria_eventos);
+        pthread_detach(hilo_eventos_memoria);
+    } else {
+        log_warning(logger_scheduler, "No se pudo establecer el canal de eventos con Kernel Memory.");
+    }
+
     pthread_t hilo_largo_plazo;
     pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, NULL);
-    pthread_detach(hilo_largo_plazo); // Se desprende para correr en segundo plano
+    pthread_detach(hilo_largo_plazo); 
     
     
     inicializar_corto_plazo();

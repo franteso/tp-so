@@ -282,20 +282,6 @@ void* atender_cliente_scheduler(void* arg) {
                 procesar_fin_proceso(socket_cliente);
                 break;
             }
-            case DESCONEXION_MSTICK: {
-                log_error(logger_scheduler, "¡BLUE SCREEN OF DEATH! Kernel Memory reporta Memory Stick desconectado.");
-                log_error(logger_scheduler, "La memoria se encuentra corrupta. Apagando el sistema por seguridad...");
-                destruir_colas();
-                pthread_mutex_lock(&mutex_cpus_ocupadas);
-                dictionary_destroy(cpus_ocupadas);
-                pthread_mutex_unlock(&mutex_cpus_ocupadas);
-                pthread_mutex_destroy(&mutex_cpus_ocupadas);
- 
-                config_destroy(config_scheduler);
-                log_destroy(logger_scheduler);
-                exit(EXIT_FAILURE);
-                break;
-            }
             case PROCESO_DESALOJADO: {
                 t_list* paquete_cpu = recibir_paquete(socket_cliente);
                 t_pcb* pcb_desalojado = obtener_pcb_por_socket(socket_cliente);
@@ -348,6 +334,48 @@ void inicializar_gestor(char* path_config)
     log_info(logger_scheduler, "Configuración cargada correctamente.");
     log_info(logger_scheduler, "Algoritmo: %s | Quantum: %d", planification_algorithm, quantum);
 }
+
+
+void* escuchar_eventos_memoria(void* arg) {
+    int socket = *(int*)arg;
+    log_info(logger_scheduler, "Hilo de eventos de Memoria iniciado en socket %d", socket);
+
+    while(1) {
+        int cod_op = recibir_operacion(socket);
+
+        if(cod_op == -1) {
+            log_error(logger_scheduler, "Se perdió la conexión del canal de eventos con Kernel Memory.");
+            break;
+        }
+
+        switch(cod_op) {
+            case NOTIFICACION_MEMORIA:
+                log_info(logger_scheduler, "Notificación asíncrona recibida: La memoria principal ha cambiado su tamaño.");
+                break;
+
+            case DESCONEXION_MSTICK:
+                log_error(logger_scheduler, "¡BLUE SCREEN OF DEATH! Kernel Memory reporta Memory Stick desconectado.");
+                log_error(logger_scheduler, "La memoria se encuentra corrupta. Apagando el sistema por seguridad...");
+                destruir_colas();
+                pthread_mutex_lock(&mutex_cpus_ocupadas);
+                dictionary_destroy(cpus_ocupadas);
+                pthread_mutex_unlock(&mutex_cpus_ocupadas);
+                pthread_mutex_destroy(&mutex_cpus_ocupadas);
+                liberar_gestor_recursos();
+                config_destroy(config_scheduler);
+                log_destroy(logger_scheduler);
+                
+                exit(EXIT_FAILURE);
+                break;
+
+            default:
+                log_warning(logger_scheduler, "Evento desconocido desde Kernel Memory: %d", cod_op);
+                break;
+        }
+    }
+    return NULL;
+}
+
 
 void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
     t_list* paquete_cpu = recibir_paquete(socket_cpu);
@@ -478,12 +506,9 @@ void procesar_fin_proceso(int socket_cpu) {
         
         destruir_pcb(pcb_terminado);
     }
-
     // cpu queda libre, se avisa al corto plazo
     registrar_cpu_libre(socket_cpu);
-
     revisar_y_des_suspender_procesos();
-
     list_destroy_and_destroy_elements(paquete_cpu, free);
 }
 

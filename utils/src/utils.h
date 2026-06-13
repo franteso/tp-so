@@ -29,6 +29,7 @@ typedef enum {
     DESPACHAR_PROCESO,      // Scheduler manda PID a ejecutar
     INTERRUPCION_QUANTUM,   // Fin de quantum RR
     INTERRUPCION_DESALOJO,  // Desalojo por cola más prioritaria
+    INTERRUPCION_COMPACTACION,
 
     // ── CPU → Scheduler ─────────────────────
     PROCESO_TERMINADO,      // EXIT
@@ -58,6 +59,7 @@ typedef enum {
     LEER_MEMORIA,           // Leer de memoria
     ESCRIBIR_MEMORIA,       // Escribir en memoria
     HANDSHAKE_SCHEDULER,    // scheduler se identifica con el km
+    HANDSHAKE_SCHEDULER_EVENTOS,
     INICIAR_COMPACTACION, 
     FINALIZAR_PROCESO,
     SUSPENDER_PROCESO,         
