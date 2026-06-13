@@ -68,6 +68,29 @@ void* atender_cliente_scheduler(void* arg) {
                 uint32_t pid_despierto;
                 memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
 
+                if (socket_cliente == socket_io_stdin) {
+                    char* texto_ingresado = (char*) list_get(paquete, 1);
+                    char* dir_fisica_str = (char*) list_get(paquete, 2); 
+                    
+                    uint32_t dir_fisica = (uint32_t) atoi(dir_fisica_str);
+                    uint32_t tamanio = strlen(texto_ingresado) + 1;
+
+                    log_info(logger_scheduler, "Guardando entrada de STDIN en Memoria para PID: %d", pid_despierto);
+
+                    t_paquete* peticion_escritura = crear_paquete();
+                    peticion_escritura->codigo_operacion = ESCRIBIR_MEMORIA;
+                    agregar_a_paquete(peticion_escritura, &pid_despierto, sizeof(uint32_t));
+                    agregar_a_paquete(peticion_escritura, &dir_fisica, sizeof(uint32_t));
+                    agregar_a_paquete(peticion_escritura, &tamanio, sizeof(uint32_t));
+                    agregar_a_paquete(peticion_escritura, texto_ingresado, tamanio);
+                    
+                    pthread_mutex_lock(&mutex_socket_memoria);
+                    enviar_paquete(peticion_escritura, socket_memoria);
+                    int ok = recibir_operacion(socket_memoria); 
+                    pthread_mutex_unlock(&mutex_socket_memoria);
+                    eliminar_paquete(peticion_escritura);
+                }
+                
                 t_pcb* pcb_recuperado = desencolar_de_block_por_pid(pid_despierto);
 
                 if (pcb_recuperado != NULL) {
