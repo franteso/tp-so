@@ -7,8 +7,7 @@
 
 extern uint32_t generador_pid;
 
-// Crea el PCB inicial y lo encola en NEW.
-void inicializar_proceso_inicial(char* path_script);
+void inicializar_proceso_inicial(char* path_script, uint32_t prioridad);
 
 // Hilo infinito que mueve procesos de NEW a READY.
 //Se comunica con Memoria para inicializar las estructuras.

@@ -28,7 +28,9 @@ typedef struct {
     uint32_t pid;
     t_estado estado;
     t_registro registros;
-    char* path_script; // Guardamos la ruta del script
+    char* path_script; 
+    uint32_t prioridad;
+    uint32_t prioridad_original;
 } t_pcb;
 
 // Entrada de tabla de segmentos (para más adelante)

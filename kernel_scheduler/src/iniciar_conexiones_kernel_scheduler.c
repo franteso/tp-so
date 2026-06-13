@@ -278,6 +278,9 @@ void* atender_cliente_scheduler(void* arg) {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 char* path_script = string_duplicate(list_get(paquete, 0));
                 
+                char* prioridad_str = (char*) list_get(paquete, 1);
+                uint32_t prioridad = (uint32_t) atoi(prioridad_str);
+
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
@@ -288,8 +291,8 @@ void* atender_cliente_scheduler(void* arg) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: INIT_PROC", pcb_ejecutando->pid);
                 }
                 
-                // la función inicializar_proceso_inicial hace el log obligatorio
-                inicializar_proceso_inicial(path_script);
+        
+               inicializar_proceso_inicial(path_script, prioridad);
                 
                 t_paquete* ok = crear_paquete();
                 ok->codigo_operacion = RESPUESTA_OK;

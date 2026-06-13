@@ -96,7 +96,7 @@ int main(int argc, char* argv[]) {
     pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, NULL);
     pthread_detach(hilo_corto_plazo);
 
-    inicializar_proceso_inicial(path_proceso_inicial);
+    inicializar_proceso_inicial(path_proceso_inicial, 0);
 
 
     // ─── FASE 4: INICIO DEL SERVIDOR PRINCIPAL (BLOQUEANTE) ───

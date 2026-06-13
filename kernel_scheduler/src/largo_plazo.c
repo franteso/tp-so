@@ -5,11 +5,11 @@
 #include "utils.h"
 #include <string.h>
 
-// Inicializamos el generador para que el primer proceso sea el PID 0
+
 uint32_t generador_pid = 0; 
 
-void inicializar_proceso_inicial(char* path_script) {
-    t_pcb* pcb_inicial = crear_pcb(generador_pid, path_script);
+void inicializar_proceso_inicial(char* path_script, uint32_t prioridad) {
+    t_pcb* pcb_inicial = crear_pcb(generador_pid, path_script, prioridad);
     generador_pid++; 
     log_info(logger_scheduler, "## (%d) Se crea el proceso - Estado: NEW", pcb_inicial->pid); 
     encolar_en_new(pcb_inicial); 
