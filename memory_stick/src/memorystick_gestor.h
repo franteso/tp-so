@@ -16,5 +16,9 @@ extern int retardo_acceso;
 extern int block_size;
 extern char* log_level;
 extern int memory_delay;
+extern void* memoria_datos_stick;
+extern int tamanio_stick;
+
+extern char* ip_escucha;
 
 #endif 
