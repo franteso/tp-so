@@ -254,21 +254,42 @@ void* atender_cliente_scheduler(void* arg) {
             case SYSCALL_MEM_FREE: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 
+                int* ptr_id_segmento = (int*) list_get(paquete, 0);
+                int id_segmento = *ptr_id_segmento;
+
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
 
-                // log obligatorio
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MEM_FREE", pcb_ejecutando->pid);
+                    
+                    // avisar a memoria
+                    t_paquete* paquete_km = crear_paquete();
+                    paquete_km->codigo_operacion = ELIMINAR_SEGMENTO;
+                    
+                    agregar_a_paquete(paquete_km, &(pcb_ejecutando->pid), sizeof(pcb_ejecutando->pid)); 
+                    agregar_a_paquete(paquete_km, &id_segmento, sizeof(int));
+                    
+                    enviar_paquete(paquete_km, socket_memoria);
+                    eliminar_paquete(paquete_km);
+
+                    // esperar confirmación de la memoria 
+                    int respuesta_km = recibir_operacion(socket_memoria);
+
+                    if (respuesta_km == RESPUESTA_OK) {
+                        t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                        list_destroy_and_destroy_elements(paquete_vacio, free);
+                    }
+                    
+                    //  devolver a la CPU (tiene que ser la misma CPU, usando socket_cliente)
+                    t_paquete* ok = crear_paquete();
+                    ok->codigo_operacion = RESPUESTA_OK;
+                    enviar_paquete(ok, socket_cliente);
+                    eliminar_paquete(ok);
                 }
-                
-                t_paquete* ok = crear_paquete();
-                ok->codigo_operacion = RESPUESTA_OK;
-                enviar_paquete(ok, socket_cliente);
-                eliminar_paquete(ok);
                 
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
