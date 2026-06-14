@@ -240,12 +240,12 @@ void* atender_cliente_scheduler(void* arg) {
                         eliminar_paquete(ok);
                     } else {
                         log_error(logger_scheduler, "Fallo crítico en la compactación. Abortando proceso.");
-                        procesar_fin_proceso(socket_cliente);
+                        procesar_fin_proceso(socket_cliente, "OUT_OF_MEMORY");
                     }
                 } else {
                     // no hay memoria 
                     log_error(logger_scheduler, "Out Of Memory para PID %d. Murió.", pcb_ejecutando->pid);
-                    procesar_fin_proceso(socket_cliente);
+                    procesar_fin_proceso(socket_cliente, "OUT_OF_MEMORY");
                 }
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
@@ -326,7 +326,7 @@ void* atender_cliente_scheduler(void* arg) {
             }
             case SYSCALL_EXIT: { 
                 log_info(logger_scheduler, "La CPU solicita finalizar un proceso.");
-                procesar_fin_proceso(socket_cliente);
+                procesar_fin_proceso(socket_cliente, "SUCCESS");
                 break;
             }
             case PROCESO_DESALOJADO: {
@@ -526,7 +526,7 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
     list_destroy_and_destroy_elements(paquete_cpu, free);
 }
 
-void procesar_fin_proceso(int socket_cpu) {
+void procesar_fin_proceso(int socket_cpu, char* motivo) {
     t_list* paquete_cpu = recibir_paquete(socket_cpu);
     t_pcb* pcb_terminado = obtener_pcb_por_socket(socket_cpu);
 
@@ -548,8 +548,8 @@ void procesar_fin_proceso(int socket_cpu) {
         
         t_estado estado_anterior = pcb_terminado->estado;
         pcb_terminado->estado = EXIT;
-         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_terminado->pid, estado_a_string(estado_anterior));
-        log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de SUCCESS", pcb_terminado->pid);
+        log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_terminado->pid, estado_a_string(estado_anterior));
+        log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de %s", pcb_terminado->pid, motivo);
         
         destruir_pcb(pcb_terminado);
     }

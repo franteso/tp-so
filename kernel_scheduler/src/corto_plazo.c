@@ -14,7 +14,6 @@ pthread_mutex_t mutex_cpus_libres;
 t_dictionary* cpus_ocupadas;
 pthread_mutex_t mutex_cpus_ocupadas;
 
-// Estructura para pasarle los datos al hilo cronómetro
 typedef struct {
     int socket_cpu;
     uint32_t pid_esperado;
@@ -38,10 +37,8 @@ void buscar_peor_prioridad(char* key, void* value) {
 void* cronometro_quantum(void* arg) {
     t_args_timer* args = (t_args_timer*) arg;
     
-    // Dormimos el hilo por el tiempo del quantum 
     usleep(rr_quantum * 1000); 
 
-    // verifica si el proceso sigue en esa CPU
     char* key = string_itoa(args->socket_cpu);
     
     pthread_mutex_lock(&mutex_cpus_ocupadas);
