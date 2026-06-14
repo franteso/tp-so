@@ -254,8 +254,8 @@ void* atender_cliente_scheduler(void* arg) {
             case SYSCALL_MEM_FREE: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 
-                int* ptr_id_segmento = (int*) list_get(paquete, 0);
-                int id_segmento = *ptr_id_segmento;
+                char* id_str = (char*) list_get(paquete, 0);
+                int id_segmento = atoi(id_str);
 
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
@@ -282,6 +282,9 @@ void* atender_cliente_scheduler(void* arg) {
                     if (respuesta_km == RESPUESTA_OK) {
                         t_list* paquete_vacio = recibir_paquete(socket_memoria);
                         list_destroy_and_destroy_elements(paquete_vacio, free);
+
+                        log_info(logger_scheduler, "Memoria liberada por MEM_FREE. Despertando Mediano Plazo...");
+                        revisar_y_des_suspender_procesos();
                     }
                     
                     //  devolver a la CPU (tiene que ser la misma CPU, usando socket_cliente)
@@ -398,6 +401,7 @@ void* escuchar_eventos_memoria(void* arg) {
         switch(cod_op) {
             case NOTIFICACION_MEMORIA:
                 log_info(logger_scheduler, "Notificación asíncrona recibida: La memoria principal ha cambiado su tamaño.");
+                revisar_y_des_suspender_procesos();
                 break;
 
             case DESCONEXION_MSTICK:
