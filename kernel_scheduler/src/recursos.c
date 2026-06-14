@@ -16,7 +16,7 @@ void inicializar_gestor_recursos() {
 
 void crear_recurso(char* nombre_recurso) {
     t_recurso* nuevo_recurso = malloc(sizeof(t_recurso));
-    nuevo_recurso->pid_propietario = -1; 
+    nuevo_recurso->pid_propietario = NULL; 
     nuevo_recurso->cola_bloqueados = queue_create();
     pthread_mutex_init(&(nuevo_recurso->mutex_interno), NULL);
 
@@ -39,15 +39,15 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
 
     pthread_mutex_lock(&(recurso->mutex_interno));
 
-    if (recurso->pid_propietario == -1) {
+    char* key = string_itoa(socket_cpu);
+    pthread_mutex_lock(&mutex_cpus_ocupadas);
+    t_pcb* pcb_solicitante = (t_pcb*) dictionary_get(cpus_ocupadas, key); 
+    pthread_mutex_unlock(&mutex_cpus_ocupadas);
+    free(key);
 
-        char* key = string_itoa(socket_cpu);
-        pthread_mutex_lock(&mutex_cpus_ocupadas);
-        t_pcb* pcb_solicitante = (t_pcb*) dictionary_get(cpus_ocupadas, key); 
-        pthread_mutex_unlock(&mutex_cpus_ocupadas);
-        free(key);
+    if (recurso->pid_propietario == NULL) {
 
-        recurso->pid_propietario = pcb_solicitante->pid;
+        recurso->pcb_propietario = pcb_solicitante;
         log_info(logger_scheduler, "## (%d) Toma el Mutex %s", pcb_solicitante->pid, nombre_recurso);
         // Le mandamos OK a la CPU para que pase a la siguiente instrucción
         t_paquete* ok = crear_paquete();
@@ -56,20 +56,25 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
         eliminar_paquete(ok);
 
     } else {
-        // EL RECURSO ESTÁ OCUPADO 
-        
-        // se saca de la CPU
+        // EL RECURSO ESTÁ OCUPADO -> Verificamos Inversión de Prioridades
+        if (pcb_solicitante->prioridad < recurso->pcb_propietario->prioridad) {
+            uint32_t prio_ant = recurso->pcb_propietario->prioridad;
+            recurso->pcb_propietario->prioridad = pcb_solicitante->prioridad;
+            
+            log_info(logger_scheduler, "## %d Cambio de prioridad: %d a %d", 
+                     recurso->pcb_propietario->pid, prio_ant, recurso->pcb_propietario->prioridad);
+
+            reubicar_en_ready(recurso->pcb_propietario, prio_ant);
+        }
+
+        // Bloqueamos al solicitante
         t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu); 
-        
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK (Bloqueado por Mutex: %s)", 
                  pcb_bloqueado->pid, estado_a_string(estado_anterior), nombre_recurso);
 
-        // lo mandamos a dormir a la fila del recurso
         queue_push(recurso->cola_bloqueados, pcb_bloqueado);
-        
-        // cpu queda libre, se le avisa al dispatcher para que mande a otro de READY
         registrar_cpu_libre(socket_cpu);
     }
 
@@ -87,50 +92,42 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
         return;
     }
 
+    char* key = string_itoa(socket_cpu);
+    pthread_mutex_lock(&mutex_cpus_ocupadas);
+    t_pcb* pcb_liberador = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+    pthread_mutex_unlock(&mutex_cpus_ocupadas);
+    free(key);
+
+    // Restauramos la prioridad original si es que había heredado alguna
+    if (pcb_liberador != NULL && pcb_liberador->prioridad != pcb_liberador->prioridad_original) {
+        uint32_t prio_ant = pcb_liberador->prioridad;
+        pcb_liberador->prioridad = pcb_liberador->prioridad_original;
+        
+        log_info(logger_scheduler, "## %d Cambio de prioridad: %d - %d", 
+                 pcb_liberador->pid, prio_ant, pcb_liberador->prioridad);
+    }
+
     pthread_mutex_lock(&(recurso->mutex_interno));
     
+    if (pcb_liberador != NULL) {
+        log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso); 
+    }
+
     if (queue_is_empty(recurso->cola_bloqueados)) {
-    
-        recurso->pid_propietario = -1;
-        
-        char* key = string_itoa(socket_cpu);
-        pthread_mutex_lock(&mutex_cpus_ocupadas);
-        t_pcb* pcb_liberador = (t_pcb*) dictionary_get(cpus_ocupadas, key);
-        pthread_mutex_unlock(&mutex_cpus_ocupadas);
-        free(key);
-
-        if(pcb_liberador != NULL) {
-            log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso); // LOG Obligatorio
-        }
-
+        recurso->pcb_propietario = NULL;
     } else {
-        // Hay alguien esperando. Se lo pasamos y lo despertamos.
         t_pcb* pcb_desbloqueado = (t_pcb*) queue_pop(recurso->cola_bloqueados);
-        recurso->pid_propietario = pcb_desbloqueado->pid;
-
-        char* key = string_itoa(socket_cpu);
-        pthread_mutex_lock(&mutex_cpus_ocupadas);
-        t_pcb* pcb_liberador = (t_pcb*) dictionary_get(cpus_ocupadas, key);
-        pthread_mutex_unlock(&mutex_cpus_ocupadas);
-        free(key);
-
-        if(pcb_liberador != NULL) {
-            log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso); // LOG Obligatorio
-        }
-        
-        //esta función tuya ya le cambia el estado, loguea y avisa al semáforo
+        recurso->pcb_propietario = pcb_desbloqueado; // El nuevo dueño
         encolar_en_ready(pcb_desbloqueado); 
     }
 
     pthread_mutex_unlock(&(recurso->mutex_interno));
 
-    // El proceso que hizo el UNLOCK sigue ejecutando, le mandamos el OK a la CPU
     t_paquete* ok = crear_paquete();
     ok->codigo_operacion = RESPUESTA_OK;
     enviar_paquete(ok, socket_cpu);
     eliminar_paquete(ok);
 }
-
 void destruir_recurso(void* elemento) {
     t_recurso* recurso = (t_recurso*) elemento;
     queue_destroy(recurso->cola_bloqueados); // Destruimos la cola interna

@@ -8,7 +8,7 @@
 #include "utils.h"
 
 typedef struct {
-    int pid_propietario;       
+    t_pcb* pcb_propietario;
     t_queue* cola_bloqueados;  
     pthread_mutex_t mutex_interno; 
 } t_recurso;

@@ -253,3 +253,31 @@ t_pcb* desencolar_de_block_por_pid(uint32_t pid) {
 t_pcb* desencolar_de_susp_block_por_pid(uint32_t pid) {
     return buscar_y_remover_por_pid(cola_susp_block, &mutex_susp_block, pid);
 }
+
+void reubicar_en_ready(t_pcb* pcb, uint32_t prioridad_vieja) {
+    pthread_mutex_lock(&mutex_cola_ready);
+    
+    t_list* lista_vieja = colas_ready_multinivel[prioridad_vieja]->elements;
+    bool estaba_en_ready = false;
+    
+    for (int i = 0; i < list_size(lista_vieja); i++) {
+        t_pcb* p = (t_pcb*) list_get(lista_vieja, i);
+        if (p->pid == pcb->pid) {
+            list_remove(lista_vieja, i);
+            estaba_en_ready = true;
+            break;
+        }
+    }
+
+    if (estaba_en_ready) {
+        queue_push(colas_ready_multinivel[pcb->prioridad], pcb);
+        log_info(logger_scheduler, "PID %d reubicado de la cola READY %d a la cola READY %d", 
+                 pcb->pid, prioridad_vieja, pcb->prioridad);
+    }
+    
+    pthread_mutex_unlock(&mutex_cola_ready);
+
+    if (estaba_en_ready) {
+        evaluar_desalojo(pcb);
+    }
+}
