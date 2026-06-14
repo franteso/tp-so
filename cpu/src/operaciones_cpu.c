@@ -12,9 +12,10 @@ int ejecutar_proceso_en_cpu(int pid)
         char *instruccion = fetch_instruccion(pid, registros_cpu.PC);
         seguir = decode_execute(instruccion);
         free(instruccion);
-        if (seguir && check_interrupt())
+        int motivo = check_interrupt();
+        if (seguir && motivo)
         {
-            motivo_salida = PROCESO_DESALOJADO;
+            motivo_salida = motivo;
             seguir = 0;
         }
     }
@@ -273,7 +274,7 @@ int decode_execute(char *linea_instruccion)
             int check_interrupt(void)
             {
                 pthread_mutex_lock(&mutex_interrupcion);
-                int resultado = hay_interrupcion;
+                int resultado = motivo_interrupcion;
                 hay_interrupcion = 0;
                 motivo_interrupcion = 0;
                 pthread_mutex_unlock(&mutex_interrupcion);
