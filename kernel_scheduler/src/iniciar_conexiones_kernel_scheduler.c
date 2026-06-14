@@ -332,6 +332,11 @@ void* atender_cliente_scheduler(void* arg) {
                 procesar_fin_proceso(socket_cliente, "SUCCESS");
                 break;
             }
+            case PROCESO_SEG_FAULT: {
+                log_info(logger_scheduler, "La CPU reportó un error de memoria.");
+                procesar_fin_proceso(socket_cliente, "SEG_FAULT");
+                break;
+            }
             case INTERRUPCION_QUANTUM:
             case INTERRUPCION_DESALOJO:
             case INTERRUPCION_COMPACTACION: {
