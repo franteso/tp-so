@@ -1,10 +1,12 @@
 #include "colas_estados.h"
 #include "scheduler_gestor.h"
 #include "manejo_pcb.h"
+#include "corto_plazo.h"
 #include <stdlib.h>
 
 t_queue* cola_new;
-t_queue* cola_ready;
+t_queue** colas_ready_multinivel = NULL;
+int cantidad_niveles_prioridad = 0;
 
 t_queue* cola_block_sleep;
 t_queue* cola_block_stdin;
@@ -41,7 +43,15 @@ const char* estado_a_string(t_estado estado) {
 
 void inicializar_colas() {
     cola_new = queue_create();
-    cola_ready = queue_create();
+    
+    cantidad_niveles_prioridad = string_array_size(queues_algorithms);
+    colas_ready_multinivel = malloc(sizeof(t_queue*) * cantidad_niveles_prioridad);
+    
+    for(int i = 0; i < cantidad_niveles_prioridad; i++) {
+        // se crea una cola por cada nivel de prioridad
+        colas_ready_multinivel[i] = queue_create();
+    }
+
     cola_susp_block = queue_create();
     cola_susp_ready = queue_create();
     cola_block_sleep = queue_create();
@@ -88,20 +98,23 @@ void encolar_en_ready(t_pcb* pcb) {
     pcb->estado = READY; 
 
     pthread_mutex_lock(&mutex_cola_ready);
-    queue_push(cola_ready, pcb);
+    queue_push(colas_ready_multinivel[pcb->prioridad], pcb);
     pthread_mutex_unlock(&mutex_cola_ready);
     
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
-             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado)); // LOG obligatorio
+             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado));
 
     sem_post(&sem_procesos_ready);
+
+    // Evaluamos si este proceso que acaba de entrar debe desalojar a alguien
+    evaluar_desalojo(pcb);
 }
 
 void encolar_al_principio_ready(t_pcb* pcb) {
     pthread_mutex_lock(&mutex_cola_ready);
 
-    // usamos list_add en la t_queue porque basicamente son listas por detras
-    list_add_in_index(cola_ready->elements, 0, pcb);
+    list_add_in_index(colas_ready_multinivel[pcb->prioridad]->elements, 0, pcb);
+    
     t_estado estado_anterior = pcb->estado;
     pcb->estado = READY;
     log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado READY (VIP por Compactación)", pcb->pid, estado_a_string(estado_anterior));
@@ -112,7 +125,15 @@ void encolar_al_principio_ready(t_pcb* pcb) {
 
 t_pcb* desencolar_de_ready() {
     pthread_mutex_lock(&mutex_cola_ready);
-    t_pcb* pcb = (t_pcb*) queue_pop(cola_ready);
+    t_pcb* pcb = NULL;
+    
+    // Recorremos las colas desde la prioridad 0 (más alta) hasta la N (más baja)
+    for(int i = 0; i < cantidad_niveles_prioridad; i++) {
+        if(!queue_is_empty(colas_ready_multinivel[i])) {
+            pcb = (t_pcb*) queue_pop(colas_ready_multinivel[i]);
+            break; // Encontramos al proceso más prioritario, cortamos el loop
+        }
+    }
     pthread_mutex_unlock(&mutex_cola_ready);
     
     return pcb;
@@ -162,12 +183,19 @@ void destruir_colas() {
     sem_destroy(&sem_procesos_ready);
 
     queue_destroy_and_destroy_elements(cola_new, (void*)destruir_pcb);
-    queue_destroy_and_destroy_elements(cola_ready, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_susp_ready, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_susp_block, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_block_sleep, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_block_stdin, (void*)destruir_pcb);
     queue_destroy_and_destroy_elements(cola_block_stdout, (void*)destruir_pcb);
+
+    if (colas_ready_multinivel != NULL) {
+        for(int i = 0; i < cantidad_niveles_prioridad; i++) {
+            queue_destroy_and_destroy_elements(colas_ready_multinivel[i], (void*)destruir_pcb);
+        }
+        free(colas_ready_multinivel);
+    }
+
 }
 
 void encolar_en_block_sleep(t_pcb* pcb) {

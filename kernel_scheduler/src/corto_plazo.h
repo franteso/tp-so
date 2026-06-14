@@ -20,4 +20,6 @@ void* hilo_planificador_corto_plazo(void* arg);
 void registrar_cpu_libre(int socket_cpu);
 t_pcb* obtener_pcb_por_socket(int socket_cpu);
 
+void evaluar_desalojo(t_pcb* pcb_nuevo);
+
 #endif /* CORTO_PLAZO_H_ */

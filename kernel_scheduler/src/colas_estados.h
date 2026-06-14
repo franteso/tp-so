@@ -8,7 +8,8 @@
 
 
 extern t_queue* cola_new;
-extern t_queue* cola_ready;
+extern t_queue** colas_ready_multinivel; // Array dinámico de colas
+extern int cantidad_niveles_prioridad;
 
 extern t_queue* cola_block_sleep;
 extern t_queue* cola_block_stdin;
