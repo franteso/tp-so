@@ -332,26 +332,34 @@ void* atender_cliente_scheduler(void* arg) {
                 procesar_fin_proceso(socket_cliente, "SUCCESS");
                 break;
             }
-            case PROCESO_DESALOJADO: {
+            case INTERRUPCION_QUANTUM:
+            case INTERRUPCION_DESALOJO:
+            case INTERRUPCION_COMPACTACION: {
                 t_list* paquete_cpu = recibir_paquete(socket_cliente);
                 t_pcb* pcb_desalojado = obtener_pcb_por_socket(socket_cliente);
     
                 if(pcb_desalojado != NULL) {
-                    log_info(logger_scheduler, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
-        
-                    // GUARDADO DE CONTEXTO (como hicimos en el IO)
                     t_registro registros_cpu;
                     memcpy(&registros_cpu, list_get(paquete_cpu, 1), sizeof(t_registro));
                     pcb_desalojado->registros = registros_cpu;
-        
-                    encolar_al_principio_ready(pcb_desalojado);
-                }
+
+                    if (cod_op == INTERRUPCION_COMPACTACION) {
+
+                        encolar_al_principio_ready(pcb_desalojado);
+                    } 
+                    else {
+                        if (cod_op == INTERRUPCION_QUANTUM) {
+                            log_info(logger_scheduler, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
+                        }
+                        encolar_en_ready(pcb_desalojado);
+                    }
+                }          
                 registrar_cpu_libre(socket_cliente);
                 list_destroy_and_destroy_elements(paquete_cpu, free);
                 break;
             }
             default:
-                log_error(logger_scheduler, "Operación desconocida o no manejada aún: %d", cod_op);
+                log_error(logger_scheduler, "Operación desconocida: %d", cod_op);
                 break;
         }
     }
