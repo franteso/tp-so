@@ -51,10 +51,16 @@ void revisar_y_des_suspender_procesos() {
 
     log_info(logger_scheduler, "Mediano Plazo: Revisando cola SUSP_READY por espacio libre...");
     t_list* lista_susp = cola_susp_ready->elements;
+    for (int nivel_prioridad_actual = 0; nivel_prioridad_actual < cantidad_niveles_prioridad; nivel_prioridad_actual++) {
     int i = 0;
     while(i< list_size(lista_susp)){
         t_pcb* pcb_tentativo = list_get(lista_susp, i);
-
+        
+        if (pcb_tentativo->prioridad != nivel_prioridad_actual) {
+                i++;
+                continue;
+            }
+            
         t_paquete* paquete = crear_paquete();
         paquete->codigo_operacion = DESSUSPENDER_PROCESO;
         agregar_a_paquete(paquete, &(pcb_tentativo->pid), sizeof(uint32_t));
@@ -67,10 +73,15 @@ void revisar_y_des_suspender_procesos() {
 
         if(respuesta == RESPUESTA_OK){
             t_pcb* pcb_real = list_remove(lista_susp, i);
+            pthread_mutex_unlock(&mutex_susp_ready);
             encolar_en_ready(pcb_real);
+            pthread_mutex_lock(&mutex_susp_ready);
+            nivel_prioridad_actual = -1;
+            break;
         }else{
             i++;
         }
+    }
     }
     
     pthread_mutex_unlock(&mutex_susp_ready);
