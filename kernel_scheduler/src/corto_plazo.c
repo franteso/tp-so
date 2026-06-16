@@ -20,6 +20,7 @@ pthread_mutex_t mutex_cpus_ocupadas;
 typedef struct {
     int socket_cpu;
     uint32_t pid_esperado;
+    uint32_t id_rafaga_esperado;
 } t_args_timer;
 
 static int peor_prioridad_global;
@@ -51,29 +52,32 @@ void buscar_peor_prioridad(char* key, void* value) {
 
 void* cronometro_quantum(void* arg) {
     t_args_timer* args = (t_args_timer*) arg;
-    
-    usleep(rr_quantum * 1000); 
+    int socket_cpu = args->socket_cpu;
+    uint32_t pid_esperado = args->pid_esperado;
+    uint32_t id_rafaga_esperado = args->id_rafaga_esperado; // Recuperamos la foto
+    free(args);
 
-    char* key = string_itoa(args->socket_cpu);
+    usleep(rr_quantum * 1000); // Dormir por el tiempo de RR_QUANTUM
+
+    char* key = string_itoa(socket_cpu);
     
     pthread_mutex_lock(&mutex_cpus_ocupadas);
     t_pcb* pcb_actual = (t_pcb*) dictionary_get(cpus_ocupadas, key);
-    pthread_mutex_unlock(&mutex_cpus_ocupadas);
     
-    free(key);
-
-    // Si hay un proceso ahí y es el MISMO proceso que mandamos a ejecutar, lo interrumpimos
-    if (pcb_actual != NULL && pcb_actual->pid == args->pid_esperado) {
-        log_info(logger_scheduler, "Fin de quantum para PID: %d. Enviando interrupción...", args->pid_esperado);
+    // VALIDACIÓN ESTRICTA: ¿Mismo proceso Y mismo ticket?
+    if (pcb_actual != NULL && pcb_actual->pid == pid_esperado && pcb_actual->id_rafaga == id_rafaga_esperado) {
         
-        t_paquete* paquete_interrupcion = crear_paquete();
-        paquete_interrupcion->codigo_operacion = INTERRUPCION_QUANTUM;
+        t_paquete* interrupcion = crear_paquete();
+        interrupcion->codigo_operacion = INTERRUPCION_QUANTUM;
+        enviar_paquete(interrupcion, socket_cpu);
+        eliminar_paquete(interrupcion);
         
-        enviar_paquete(paquete_interrupcion, args->socket_cpu);
-        eliminar_paquete(paquete_interrupcion);
+        log_info(logger_scheduler, "Reloj: Interrupción de Fin de Quantum enviada a CPU en socket %d para PID %d", socket_cpu, pid_esperado);
     }
-
-    free(args);
+    
+    pthread_mutex_unlock(&mutex_cpus_ocupadas);
+    free(key);
+    
     return NULL;
 }
 
@@ -207,10 +211,13 @@ void* hilo_planificador_corto_plazo(void* arg) {
 
         // Si determinamos que le toca RR, prendemos el cronómetro
         if (corresponde_rr) {
+            pcb_a_ejecutar->id_rafaga++; 
+
             t_args_timer* args_timer = malloc(sizeof(t_args_timer));
             args_timer->socket_cpu = socket_cpu;
             args_timer->pid_esperado = pcb_a_ejecutar->pid;
-
+            args_timer->id_rafaga_esperado = pcb_a_ejecutar->id_rafaga;
+            
             pthread_t hilo_timer;
             pthread_create(&hilo_timer, NULL, cronometro_quantum, args_timer);
             pthread_detach(hilo_timer);

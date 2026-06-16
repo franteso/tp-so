@@ -12,6 +12,7 @@ t_pcb* crear_pcb(uint32_t pid, char* path_script,uint32_t prioridad_inicial) {
     nuevo_pcb->path_script = string_duplicate(path_script);
     nuevo_pcb->prioridad = prioridad_inicial;
     nuevo_pcb->prioridad_original = prioridad_inicial;
+    nuevo_pcb->id_rafaga = 0;
 
     memset(&(nuevo_pcb->registros), 0, sizeof(t_registro));
     
