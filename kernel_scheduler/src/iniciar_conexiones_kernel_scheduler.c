@@ -86,10 +86,12 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             case IO_FINISHED: {
+               log_info(logger_scheduler,"antes de memcopy");
                t_list* paquete = recibir_paquete(socket_cliente);
                 uint32_t pid_despierto;
+                log_info(logger_scheduler,"antes de memcopy");
                 memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
-
+                log_info(logger_scheduler,"pasa de memcopy");
                 if (socket_cliente == socket_io_stdin) {
                     char* texto_ingresado = (char*) list_get(paquete, 1);
                     char* key_pid = string_itoa(pid_despierto);
@@ -650,7 +652,6 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         
         if (socket_destino != -1) {
             enviar_paquete(paquete_io, socket_destino);
-            eliminar_paquete(paquete_io);
             t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
             args_susp->pid_a_vigilar = pid;
             pthread_t hilo_susp;

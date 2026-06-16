@@ -137,13 +137,19 @@ int decode_execute(char *linea_instruccion)
         }
     }
     else if (strcmp(partes[0], "MOV_OUT") == 0)
-    {
+    {   
+        log_info(logger_cpu,"antes de leer registro");
         uint32_t dir_logica = registros_cpu.DI;
         uint32_t valor_a_escribir = leer_registro(partes[1]);
         t_dir_fisica dir_fisica;
-        if (mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica))
+
+        int resp = mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica);
+        log_info(logger_cpu,"%d",resp);
+        if (resp)
         {
+            log_info(logger_cpu,"antes de escribir");
             escribir_en_memoria(&dir_fisica, sizeof(uint32_t), &valor_a_escribir);
+                    
             log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u",
                      pid_a_ejecutar, dir_fisica.base + dir_fisica.offset, valor_a_escribir);
         }
@@ -441,10 +447,12 @@ int escribir_en_memoria(t_dir_fisica* dir, int tamanio, void* bytes_escribir) {
 
 int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_dir_fisica *dir_fisica)
     {
+                log_info(logger_cpu,"en la traduccion");
                 int id_segmento = dir_logica_cruda / segment_max_size;
                 int offset = dir_logica_cruda % segment_max_size;
                 for (int i = 0; i < list_size(tabla_segmentos); i++)
                 {
+                    log_info(logger_cpu,"segmentos en la mmu");
                     t_segmento *seg = list_get(tabla_segmentos, i);
                     if (seg->id == id_segmento)
                     {

@@ -43,6 +43,8 @@ void* listen_scheduler(void* socket_kernel)
 
             case INTERRUPCION_QUANTUM:
             {   
+                                t_list* basurita = recibir_paquete(socket);
+                list_destroy_and_destroy_elements(basurita, free);
                 log_info(logger_cpu, "## Interrupción recibida"); 
                 pthread_mutex_lock(&mutex_interrupcion);
                 hay_interrupcion = 1;
@@ -53,6 +55,8 @@ void* listen_scheduler(void* socket_kernel)
 
             case INTERRUPCION_DESALOJO:
             {    
+                                t_list* basurita = recibir_paquete(socket);
+                list_destroy_and_destroy_elements(basurita, free);
                 log_info(logger_cpu, "## Interrupción recibida");
                 pthread_mutex_lock(&mutex_interrupcion);
                 hay_interrupcion = 1;
