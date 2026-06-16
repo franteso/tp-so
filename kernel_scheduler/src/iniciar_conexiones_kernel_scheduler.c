@@ -188,7 +188,7 @@ void* atender_cliente_scheduler(void* arg) {
                     lock_recurso(recurso_pedido, socket_cliente);
                 }
 
-                lock_recurso(recurso_pedido, socket_cliente);
+        
                 free(recurso_pedido);
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
@@ -210,8 +210,6 @@ void* atender_cliente_scheduler(void* arg) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MUTEX_UNLOCK", pcb_ejecutando->pid);
                     unlock_recurso(recurso_liberar, socket_cliente);
                 }
-
-                unlock_recurso(recurso_liberar, socket_cliente);
                 free(recurso_liberar);
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
