@@ -215,6 +215,7 @@ void* atender_cliente_scheduler(void* arg) {
                     devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                 } else if (respuesta_memoria == COMPACTACION_NECESARIA) {
                     log_warning(logger_scheduler, "Memoria fragmentada. Iniciando protocolo de compactación.");
+                    activar_pausa_compactacion();
                     interrumpir_cpus_por_compactacion(socket_cliente);
 
                     // vesperamos hasta que el tamanio de la lista sea 1, que es cuando solo esta la cpu bloqueada que pidio memoria 
@@ -241,6 +242,8 @@ void* atender_cliente_scheduler(void* arg) {
                     int conf_compactacion = recibir_operacion(socket_memoria);
                     pthread_mutex_unlock(&mutex_socket_memoria);
                     eliminar_paquete(orden_compactar);
+                    desactivar_pausa_compactacion();
+                    
                     if (conf_compactacion == COMPACTACION_OK) {
                         devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                     } else {

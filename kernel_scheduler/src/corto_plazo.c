@@ -5,8 +5,11 @@
 #include <commons/string.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <stdbool.h>
 
-// --- ESTRUCTURAS DE MULTIPROCESAMIENTO ---
+bool compactacion_activa = false;
+pthread_mutex_t mutex_compactacion = PTHREAD_MUTEX_INITIALIZER;
+
 t_queue* cpus_libres;
 sem_t sem_cpus_libres;
 pthread_mutex_t mutex_cpus_libres;
@@ -22,6 +25,18 @@ typedef struct {
 static int peor_prioridad_global;
 static t_pcb* pcb_a_desalojar_global;
 static char* cpu_key_global;
+
+void activar_pausa_compactacion() {
+    pthread_mutex_lock(&mutex_compactacion);
+    compactacion_activa = true;
+    pthread_mutex_unlock(&mutex_compactacion);
+}
+
+void desactivar_pausa_compactacion() {
+    pthread_mutex_lock(&mutex_compactacion);
+    compactacion_activa = false;
+    pthread_mutex_unlock(&mutex_compactacion);
+}
 
 void buscar_peor_prioridad(char* key, void* value) {
     t_pcb* pcb_exec = (t_pcb*) value;
@@ -128,7 +143,6 @@ void evaluar_desalojo(t_pcb* pcb_nuevo) {
     pthread_mutex_unlock(&mutex_cpus_ocupadas);
 }
 
-// --- PLANIFICADOR DE CORTO PLAZO (DISPATCHER) ---
 void* hilo_planificador_corto_plazo(void* arg) {
     log_info(logger_scheduler, "Planificador de Corto Plazo iniciado.");
 
@@ -136,8 +150,17 @@ void* hilo_planificador_corto_plazo(void* arg) {
         // espera que haya procesos y cpus disponbles
         sem_wait(&sem_procesos_ready);
         sem_wait(&sem_cpus_libres);   
+        
+        pthread_mutex_lock(&mutex_compactacion);
+        if (compactacion_activa) {
+            pthread_mutex_unlock(&mutex_compactacion);
 
-        // obtiene la cpu libre
+            sem_post(&sem_cpus_libres);
+            sem_post(&sem_procesos_ready);
+            usleep(50000); 
+            continue;
+        }
+        pthread_mutex_unlock(&mutex_compactacion);
         pthread_mutex_lock(&mutex_cpus_libres);
         int* socket_ptr = (int*) queue_pop(cpus_libres);
         pthread_mutex_unlock(&mutex_cpus_libres);
@@ -145,16 +168,13 @@ void* hilo_planificador_corto_plazo(void* arg) {
         int socket_cpu = *socket_ptr;
         free(socket_ptr);
 
-        // 3. OBTENEMOS EL PROCESO DE READY
         t_pcb* pcb_a_ejecutar = desencolar_de_ready();
 
-        // cambio de estado del proceso
         t_estado estado_anterior = pcb_a_ejecutar->estado;
         pcb_a_ejecutar->estado = EXEC;
         
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXEC", pcb_a_ejecutar->pid, estado_a_string(estado_anterior));
 
-        // se registra la cpu como ocupada
         char* key = string_itoa(socket_cpu);
         pthread_mutex_lock(&mutex_cpus_ocupadas);
         dictionary_put(cpus_ocupadas, key, pcb_a_ejecutar);
@@ -171,7 +191,6 @@ void* hilo_planificador_corto_plazo(void* arg) {
         
         log_info(logger_scheduler, "PID: %d enviado a ejecutar en socket CPU: %d", pcb_a_ejecutar->pid, socket_cpu);
 
-        // --- NUEVO: Lógica de Algoritmos Mixtos (CMN) ---
         bool corresponde_rr = false;
 
         // Si el algoritmo es RR, a todos les toca cronómetro

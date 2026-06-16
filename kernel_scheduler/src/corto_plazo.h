@@ -10,13 +10,12 @@
 
 extern t_dictionary* cpus_ocupadas;
 extern pthread_mutex_t mutex_cpus_ocupadas;
-// Inicializa las estructuras del corto plazo (diccionario y cola de cpus)
+
 void inicializar_corto_plazo();
 
-// hilo principal que va a estar corriendo el dispatcher
+void activar_pausa_compactacion();
+void desactivar_pausa_compactacion();
 void* hilo_planificador_corto_plazo(void* arg);
-
-// Funciones para que "iniciar_conexiones" nos avise del estado de las CPUs
 void registrar_cpu_libre(int socket_cpu);
 t_pcb* obtener_pcb_por_socket(int socket_cpu);
 
