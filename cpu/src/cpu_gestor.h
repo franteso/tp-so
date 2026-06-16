@@ -42,6 +42,8 @@ extern t_list* sticks_conocidos;
 extern pthread_mutex_t mutex_sticks_conocidos;
 
 extern sem_t sem_respuesta_memoria;
+extern sem_t sem_respuesta_instruccion;
+extern sem_t sem_respuesta_contexto;
 
 extern int motivo_salida;           
 extern char* parametros_syscall[3]; 

@@ -39,6 +39,8 @@ int cant_parametros = 0;
 t_list* sticks_conocidos = NULL;
 pthread_mutex_t mutex_sticks_conocidos;
 sem_t sem_respuesta_memoria;
+sem_t sem_respuesta_instruccion;
+sem_t sem_respuesta_contexto;
 char* instruccion_recibida = NULL;
 
 // 3. MAIN
@@ -94,6 +96,8 @@ int main(int argc, char* argv[]) {
     
     sem_init(&hay_trabajo, 0, 0);
     sem_init(&sem_respuesta_memoria, 0, 0);
+    sem_init(&sem_respuesta_instruccion, 0, 0);
+    sem_init(&sem_respuesta_contexto, 0, 0);
     pthread_mutex_init(&mutex_interrupcion, NULL);
     pthread_mutex_init(&mutex_sticks_conocidos, NULL);
     sticks_conocidos = list_create();

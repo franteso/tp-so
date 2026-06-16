@@ -99,5 +99,10 @@ void finalizar_proceso(t_list *contenido, int socket)
 
     list_destroy_and_destroy_elements(contenido, free);
 
+    t_paquete *resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    enviar_paquete_scheduler(resp);
+    eliminar_paquete(resp);
+
     log_info(logger_memory, "## PID: %d - Proceso Finalizado", p_id);
 }

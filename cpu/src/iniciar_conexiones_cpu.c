@@ -36,7 +36,7 @@ void* listen_scheduler(void* socket_kernel)
                 else
                     tabla_segmentos = list_create();
 
-                sem_wait(&sem_respuesta_memoria);
+                sem_wait(&sem_respuesta_contexto);
 
                 list_destroy_and_destroy_elements(paquete, free);
                 sem_post(&hay_trabajo);
@@ -98,7 +98,7 @@ void* listen_memoria(void* arg) {
                 t_list* respuesta = recibir_paquete(socket);
                 instruccion_recibida = strdup((char*)list_get(respuesta, 0));
                 list_destroy_and_destroy_elements(respuesta, free);
-                sem_post(&sem_respuesta_memoria);
+                sem_post(&sem_respuesta_instruccion);
                 break;
             }
 
@@ -113,7 +113,7 @@ void* listen_memoria(void* arg) {
                 }
 
                 list_destroy_and_destroy_elements(contexto, free);
-                sem_post(&sem_respuesta_memoria);
+                sem_post(&sem_respuesta_contexto);
                 break;
             }
 

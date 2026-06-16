@@ -159,6 +159,12 @@ void eliminar_segmento(t_list *content, int socket)
         free(segmento);
     }
     pthread_mutex_unlock(&mutex_procesos);
+
+    t_paquete *resp_paq = crear_paquete();
+    resp_paq->codigo_operacion = RESPUESTA_OK;
+    enviar_paquete_scheduler(resp_paq);
+    eliminar_paquete(resp_paq);
+
     list_destroy_and_destroy_elements(content, free);
 }
 

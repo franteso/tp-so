@@ -67,7 +67,7 @@ char *fetch_instruccion(int pid, uint32_t pc)
     enviar_paquete(paquete, socket_memoria);
     eliminar_paquete(paquete);
 
-    sem_wait(&sem_respuesta_memoria);
+    sem_wait(&sem_respuesta_instruccion);
 
     char *instruccion = strdup(instruccion_recibida);
     free(instruccion_recibida);
