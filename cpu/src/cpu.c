@@ -20,7 +20,6 @@ char* id_cpu;
 
 int socket_memoria;
 int socket_kernel;
-char* id_cpu;
 
 int pid_a_ejecutar=0;            
 int hay_interrupcion=0;          
@@ -52,10 +51,11 @@ int main(int argc, char* argv[]) {
 
     char* path_config = argv[1];
     id_cpu = argv[2];
-    inicializar_gestor(path_config);
-
     char log_name[64];
     snprintf(log_name, sizeof(log_name), "cpu_%s.log", id_cpu);
+    logger_cpu = log_create(log_name, "CPU", 1, LOG_LEVEL_INFO);
+    inicializar_gestor(path_config);
+    log_destroy(logger_cpu);
     logger_cpu = log_create(log_name, "CPU", 1, log_level_from_string(log_level));
 
     log_info(logger_cpu, "Iniciando módulo CPU...");

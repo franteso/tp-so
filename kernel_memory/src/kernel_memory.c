@@ -25,7 +25,7 @@ pthread_mutex_t mutex_cpus;
 t_list *huecos_libres;
 pthread_mutex_t mutex_segment;
 
-int total_mem_size;
+int total_mem_size=0;
 
 int socket_scheduler;
 pthread_mutex_t mutex_socket_scheduler;

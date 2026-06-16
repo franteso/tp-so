@@ -34,23 +34,22 @@ void* hilo_planificador_largo_plazo(void* arg) {
         pthread_mutex_lock(&mutex_socket_memoria);
         enviar_paquete(paquete, socket_memoria);
         eliminar_paquete(paquete);
-        
+        log_info(logger_scheduler,"esperando confirmacion");
         int respuesta = recibir_operacion(socket_memoria);
-        
+
+        log_info(logger_scheduler,"confirmacion recibida");
         if(respuesta == RESPUESTA_OK) { 
             t_list* paquete_vacio = recibir_paquete(socket_memoria);
             list_destroy_and_destroy_elements(paquete_vacio, free);
-        }
-        
-        pthread_mutex_unlock(&mutex_socket_memoria);
-
-        if(respuesta == RESPUESTA_OK) { 
             log_info(logger_scheduler, "Memoria confirmó estructuras para PID %d", pcb_actual->pid);
             encolar_en_ready(pcb_actual); 
         } else {
             log_error(logger_scheduler, "Error de Kernel Memory al crear PID %d. Destruyendo...", pcb_actual->pid);
             destruir_pcb(pcb_actual);
         }
+        pthread_mutex_unlock(&mutex_socket_memoria);
+
+
     }
     
     return NULL;
