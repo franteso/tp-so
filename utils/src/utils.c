@@ -165,9 +165,22 @@ void enviar_mensaje(char* mensaje, int socket_cliente)
 
 void* recibir_buffer(int* size, int socket_cliente)
 {
-    recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
+    if (recv(socket_cliente, size, sizeof(int), MSG_WAITALL) <= 0) {
+        *size = 0;
+        return NULL;
+    }
+    
+    if (*size == 0) {
+        return NULL;
+    }
+
     void* buffer = malloc(*size);
-    recv(socket_cliente, buffer, *size, MSG_WAITALL);
+    if (recv(socket_cliente, buffer, *size, MSG_WAITALL) <= 0) {
+        free(buffer);
+        *size = 0;
+        return NULL;
+    }
+    
     return buffer;
 }
 
@@ -190,7 +203,9 @@ t_list* recibir_paquete(int socket_cliente)
         list_add(valores, valor);
     }
 
-    free(buffer);
+    if (buffer != NULL) {
+        free(buffer);
+    }
     return valores;
 }
 
@@ -198,7 +213,9 @@ void recibir_mensaje(int socket_cliente)
 {
     int size;
     void* buffer = recibir_buffer(&size, socket_cliente);
-    free(buffer);
+    if (buffer != NULL) {
+        free(buffer);
+    }
 }
 
 int recibir_operacion(int socket_cliente)
