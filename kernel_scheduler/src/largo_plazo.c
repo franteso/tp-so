@@ -36,8 +36,14 @@ void* hilo_planificador_largo_plazo(void* arg) {
         eliminar_paquete(paquete);
         
         int respuesta = recibir_operacion(socket_memoria);
-        pthread_mutex_unlock(&mutex_socket_memoria);
         
+        if(respuesta == RESPUESTA_OK) { 
+            t_list* paquete_vacio = recibir_paquete(socket_memoria);
+            list_destroy_and_destroy_elements(paquete_vacio, free);
+        }
+        
+        pthread_mutex_unlock(&mutex_socket_memoria);
+
         if(respuesta == RESPUESTA_OK) { 
             log_info(logger_scheduler, "Memoria confirmó estructuras para PID %d", pcb_actual->pid);
             encolar_en_ready(pcb_actual); 

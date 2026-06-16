@@ -379,13 +379,17 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             case SYSCALL_EXIT: { 
+                t_list* paquete_cpu = recibir_paquete(socket_cliente);
                 log_info(logger_scheduler, "La CPU solicita finalizar un proceso.");
                 procesar_fin_proceso(socket_cliente, "SUCCESS");
+                list_destroy_and_destroy_elements(paquete_cpu, free);
                 break;
             }
             case PROCESO_SEG_FAULT: {
+                t_list* paquete_cpu = recibir_paquete(socket_cliente);
                 log_info(logger_scheduler, "La CPU reportó un error de memoria.");
                 procesar_fin_proceso(socket_cliente, "SEG_FAULT");
+                list_destroy_and_destroy_elements(paquete_cpu, free);
                 break;
             }
             case INTERRUPCION_QUANTUM:
@@ -648,7 +652,12 @@ void procesar_fin_proceso(int socket_cpu, char* motivo) {
         pthread_mutex_lock(&mutex_socket_memoria);
         enviar_paquete(paquete_fin,socket_memoria);
         eliminar_paquete(paquete_fin);
-        recibir_operacion(socket_memoria);
+        int respuesta_km = recibir_operacion(socket_memoria); 
+        
+        if(respuesta_km == RESPUESTA_OK) {
+            t_list* paquete_vacio = recibir_paquete(socket_memoria);
+            list_destroy_and_destroy_elements(paquete_vacio, free);
+        }
         pthread_mutex_unlock(&mutex_socket_memoria);
         
         t_estado estado_anterior = pcb_terminado->estado;
