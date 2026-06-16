@@ -294,14 +294,17 @@ void* atender_cliente_scheduler(void* arg) {
             case SYSCALL_MEM_FREE: {
                 t_list* paquete = recibir_paquete(socket_cliente);
                 
-                char* id_str = (char*) list_get(paquete, 0);
-                int id_segmento = atoi(id_str);
-
+                t_registro registros_cpu;
+                memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                if (pcb_ejecutando) pcb_ejecutando->registros = registros_cpu;
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
+                
+                char* id_str = (char*) list_get(paquete, 2);
+                int id_segmento = atoi(id_str);
 
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MEM_FREE", pcb_ejecutando->pid);
