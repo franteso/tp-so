@@ -37,7 +37,6 @@ void* listen_scheduler(void* socket_kernel)
                     tabla_segmentos = list_create();
 
                 sem_wait(&sem_respuesta_memoria);
-
                 list_destroy_and_destroy_elements(paquete, free);
                 sem_post(&hay_trabajo);
             }
