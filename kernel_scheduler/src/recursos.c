@@ -16,7 +16,7 @@ void inicializar_gestor_recursos() {
 
 void crear_recurso(char* nombre_recurso) {
     t_recurso* nuevo_recurso = malloc(sizeof(t_recurso));
-    nuevo_recurso->pid_propietario = NULL; 
+    nuevo_recurso->pcb_propietario = NULL;
     nuevo_recurso->cola_bloqueados = queue_create();
     pthread_mutex_init(&(nuevo_recurso->mutex_interno), NULL);
 
@@ -45,7 +45,7 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
     pthread_mutex_unlock(&mutex_cpus_ocupadas);
     free(key);
 
-    if (recurso->pid_propietario == NULL) {
+    if (recurso->pcb_propietario == NULL) {
 
         recurso->pcb_propietario = pcb_solicitante;
         log_info(logger_scheduler, "## (%d) Toma el Mutex %s", pcb_solicitante->pid, nombre_recurso);

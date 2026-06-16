@@ -12,6 +12,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+void devolver_proceso_a_cpu(t_pcb* pcb, int socket_cpu) {
+    t_paquete* paquete_dispatch = crear_paquete();
+    paquete_dispatch->codigo_operacion = DESPACHAR_PROCESO;
+    agregar_a_paquete(paquete_dispatch, &(pcb->pid), sizeof(uint32_t));
+    agregar_a_paquete(paquete_dispatch, &(pcb->registros), sizeof(t_registro));
+    enviar_paquete(paquete_dispatch, socket_cpu);
+    eliminar_paquete(paquete_dispatch);
+}
+
 void* atender_cliente_scheduler(void* arg) {
     int socket_cliente = *(int*)arg;
     free(arg); 
@@ -86,7 +95,7 @@ void* atender_cliente_scheduler(void* arg) {
                     
                     pthread_mutex_lock(&mutex_socket_memoria);
                     enviar_paquete(peticion_escritura, socket_memoria);
-                    int ok = recibir_operacion(socket_memoria); 
+                    recibir_operacion(socket_memoria); 
                     pthread_mutex_unlock(&mutex_socket_memoria);
                     eliminar_paquete(peticion_escritura);
                 }
@@ -175,16 +184,20 @@ void* atender_cliente_scheduler(void* arg) {
             }
            case SYSCALL_MEM_ALLOC: {
                 t_list* paquete = recibir_paquete(socket_cliente);
+                t_registro registros_cpu;
+                memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
+
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                if (pcb_ejecutando) pcb_ejecutando->registros = registros_cpu;
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
 
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MEM_ALLOC", pcb_ejecutando->pid);
                 }
-                char* tamanio_str = (char*) list_get(paquete, 0);
+                char* tamanio_str = (char*) list_get(paquete, 3);
                 uint32_t tamanio_pedido = (uint32_t) atoi(tamanio_str);
 
                 t_paquete* peticion_memoria = crear_paquete();
@@ -199,10 +212,7 @@ void* atender_cliente_scheduler(void* arg) {
                 eliminar_paquete(peticion_memoria);
 
                 if (respuesta_memoria == RESPUESTA_OK) {
-                    t_paquete* ok = crear_paquete();
-                    ok->codigo_operacion = RESPUESTA_OK;
-                    enviar_paquete(ok, socket_cliente);
-                    eliminar_paquete(ok);
+                    devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                 } else if (respuesta_memoria == COMPACTACION_NECESARIA) {
                     log_warning(logger_scheduler, "Memoria fragmentada. Iniciando protocolo de compactación.");
                     interrumpir_cpus_por_compactacion(socket_cliente);
@@ -232,12 +242,7 @@ void* atender_cliente_scheduler(void* arg) {
                     pthread_mutex_unlock(&mutex_socket_memoria);
                     eliminar_paquete(orden_compactar);
                     if (conf_compactacion == COMPACTACION_OK) {
-                        log_info(logger_scheduler, "Compactación finalizada con éxito. Aprobando MEM_ALLOC a PID %d.", pcb_ejecutando->pid);
-                        // le avisamos a la cpu que ya hay lugar
-                        t_paquete* ok = crear_paquete();
-                        ok->codigo_operacion = RESPUESTA_OK;
-                        enviar_paquete(ok, socket_cliente);
-                        eliminar_paquete(ok);
+                        devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                     } else {
                         log_error(logger_scheduler, "Fallo crítico en la compactación. Abortando proceso.");
                         procesar_fin_proceso(socket_cliente, "OUT_OF_MEMORY");
@@ -544,7 +549,6 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
 }
 
 void procesar_fin_proceso(int socket_cpu, char* motivo) {
-    t_list* paquete_cpu = recibir_paquete(socket_cpu);
     t_pcb* pcb_terminado = obtener_pcb_por_socket(socket_cpu);
 
     if(pcb_terminado != NULL) {
@@ -555,13 +559,8 @@ void procesar_fin_proceso(int socket_cpu, char* motivo) {
         pthread_mutex_lock(&mutex_socket_memoria);
         enviar_paquete(paquete_fin,socket_memoria);
         eliminar_paquete(paquete_fin);
-
-        int respuesta_memoria = recibir_operacion(socket_memoria);
+        recibir_operacion(socket_memoria);
         pthread_mutex_unlock(&mutex_socket_memoria);
-        
-        if (respuesta_memoria != RESPUESTA_OK) {
-            log_warning(logger_scheduler, "Kernel Memory reportó un inconveniente al liberar PID %d", pcb_terminado->pid);
-        }
         
         t_estado estado_anterior = pcb_terminado->estado;
         pcb_terminado->estado = EXIT;
@@ -573,7 +572,6 @@ void procesar_fin_proceso(int socket_cpu, char* motivo) {
     // cpu queda libre, se avisa al corto plazo
     registrar_cpu_libre(socket_cpu);
     revisar_y_des_suspender_procesos();
-    list_destroy_and_destroy_elements(paquete_cpu, free);
 }
 
 void interrumpir_cpus_por_compactacion(int socket_cpu_excluida) {

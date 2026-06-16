@@ -50,6 +50,6 @@ t_pcb* desencolar_de_susp_ready();
 const char* estado_a_string(t_estado estado);
 
 t_pcb* desencolar_de_block_por_pid(uint32_t pid);
-
+t_pcb* desencolar_de_susp_block_por_pid(uint32_t pid);
 void reubicar_en_ready(t_pcb* pcb, uint32_t prioridad_vieja);
 #endif 
