@@ -232,17 +232,25 @@ void* atender_cliente_scheduler(void* arg) {
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MEM_ALLOC", pcb_ejecutando->pid);
                 }
+                char* id_str = (char*) list_get(paquete, 2);
+                uint32_t id_segmento = (uint32_t) atoi(id_str);
+                
                 char* tamanio_str = (char*) list_get(paquete, 3);
                 uint32_t tamanio_pedido = (uint32_t) atoi(tamanio_str);
 
                 t_paquete* peticion_memoria = crear_paquete();
                 peticion_memoria->codigo_operacion = CREAR_SEGMENTO;
                 agregar_a_paquete(peticion_memoria, &(pcb_ejecutando->pid), sizeof(uint32_t));
+                agregar_a_paquete(peticion_memoria, &id_segmento, sizeof(uint32_t));
                 agregar_a_paquete(peticion_memoria, &tamanio_pedido, sizeof(uint32_t));
                 
                 pthread_mutex_lock(&mutex_socket_memoria);
                 enviar_paquete(peticion_memoria, socket_memoria);
                 int respuesta_memoria = recibir_operacion(socket_memoria);
+                if (respuesta_memoria == RESPUESTA_OK) {
+                    t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                    list_destroy_and_destroy_elements(paquete_vacio, free);
+                }
                 pthread_mutex_unlock(&mutex_socket_memoria);
                 eliminar_paquete(peticion_memoria);
 
