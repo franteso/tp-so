@@ -293,10 +293,7 @@ void* atender_cliente_scheduler(void* arg) {
                     }
                     
                     //  devolver a la CPU (tiene que ser la misma CPU, usando socket_cliente)
-                    t_paquete* ok = crear_paquete();
-                    ok->codigo_operacion = RESPUESTA_OK;
-                    enviar_paquete(ok, socket_cliente);
-                    eliminar_paquete(ok);
+                   devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                 }
                 
                 list_destroy_and_destroy_elements(paquete, free);
