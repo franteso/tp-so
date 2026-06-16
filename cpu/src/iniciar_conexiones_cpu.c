@@ -35,9 +35,7 @@ void* listen_scheduler(void* socket_kernel)
                     list_clean_and_destroy_elements(tabla_segmentos, free);
                 else
                     tabla_segmentos = list_create();
-
                 sem_wait(&sem_respuesta_contexto);
-
                 list_destroy_and_destroy_elements(paquete, free);
                 sem_post(&hay_trabajo);
             }

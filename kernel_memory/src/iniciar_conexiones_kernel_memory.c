@@ -30,6 +30,7 @@ void* atender_cliente_memoria(void* socket_client) {
     switch (cod_op) {
         case HANDSHAKE_SCHEDULER: {
             socket_scheduler = socket_cliente;
+            list_destroy(recibir_paquete(socket_cliente)); 
             log_info(logger_memory, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
             atender_scheduler(socket_cliente);
             break;
