@@ -12,6 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+t_dictionary* direcciones_io_pendientes = NULL;
+pthread_mutex_t mutex_direcciones_io;
+
 void devolver_proceso_a_cpu(t_pcb* pcb, int socket_cpu) {
     t_paquete* paquete_dispatch = crear_paquete();
     paquete_dispatch->codigo_operacion = DESPACHAR_PROCESO;
@@ -79,9 +82,26 @@ void* atender_cliente_scheduler(void* arg) {
 
                 if (socket_cliente == socket_io_stdin) {
                     char* texto_ingresado = (char*) list_get(paquete, 1);
-                    char* dir_fisica_str = (char*) list_get(paquete, 2); 
+                    char* key_pid = string_itoa(pid_despierto);
                     
-                    uint32_t dir_fisica = (uint32_t) atoi(dir_fisica_str);
+                    // Retiramos el puntero del diccionario de forma segura
+                    pthread_mutex_lock(&mutex_direcciones_io);
+                    uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
+                    pthread_mutex_unlock(&mutex_direcciones_io);
+                    
+                    free(key_pid);
+                    
+                    // Evitamos crasheos si por algún error no estaba la clave
+                    if (dir_fisica_ptr == NULL) {
+                        log_error(logger_scheduler, "CRÍTICO: No se encontró la dir_fisica de STDIN para PID %d", pid_despierto);
+                        list_destroy_and_destroy_elements(paquete, free);
+                        break; 
+                    }
+                    
+                  
+                    uint32_t dir_fisica = *dir_fisica_ptr; 
+                    free(dir_fisica_ptr); 
+
                     uint32_t tamanio = strlen(texto_ingresado) + 1;
 
                     log_info(logger_scheduler, "Guardando entrada de STDIN en Memoria para PID: %d", pid_despierto);
@@ -417,6 +437,9 @@ void inicializar_gestor(char* path_config)
 
     log_info(logger_scheduler, "Configuración cargada correctamente.");
     log_info(logger_scheduler, "Algoritmo: %s | Quantum: %d", planification_algorithm, quantum);
+
+    direcciones_io_pendientes = dictionary_create();
+    pthread_mutex_init(&mutex_direcciones_io, NULL);
 }
 
 
@@ -511,10 +534,26 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         }
         else if (motivo_io == IO_REQUEST_STDIN || motivo_io == SYSCALL_STDIN) {
             encolar_en_block_stdin(pcb_bloqueado);
-            char* registro_tam_str = (char*) list_get(paquete_cpu, 3);
-            uint32_t tamanio = (uint32_t) atoi(registro_tam_str);
+            
+            uint32_t tamanio;
+            memcpy(&tamanio, list_get(paquete_cpu, 3), sizeof(uint32_t));
+            
             agregar_a_paquete(paquete_io, &tamanio, sizeof(uint32_t));
             socket_destino = socket_io_stdin;
+            
+            // --- INYECCIÓN SEGURA: ANOTAMOS LA DIRECCIÓN FÍSICA ---
+            // Reservamos memoria para el uint32_t y copiamos los 4 bytes exactos
+            uint32_t* dir_fisica_ptr = malloc(sizeof(uint32_t));
+            memcpy(dir_fisica_ptr, list_get(paquete_cpu, 2), sizeof(uint32_t));
+            
+            char* key_pid = string_itoa(pid);
+            
+            // Guardamos en el diccionario protegidos por el Mutex
+            pthread_mutex_lock(&mutex_direcciones_io);
+            dictionary_put(direcciones_io_pendientes, key_pid, dir_fisica_ptr);
+            pthread_mutex_unlock(&mutex_direcciones_io);
+            
+            free(key_pid);
         }
         else if (motivo_io == IO_REQUEST_STDOUT || motivo_io == SYSCALL_STDOUT) {
             encolar_en_block_stdout(pcb_bloqueado);
