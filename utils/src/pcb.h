@@ -31,6 +31,7 @@ typedef struct {
     char* path_script; 
     uint32_t prioridad;
     uint32_t prioridad_original;
+    uint32_t id_rafaga;
 } t_pcb;
 
 // Entrada de tabla de segmentos (para más adelante)
