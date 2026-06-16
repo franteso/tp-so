@@ -13,11 +13,10 @@
 #include <commons/collections/list.h>
 #include "pcb.h"
 typedef enum {
-    // ── Transporte genérico ──────────────────
     MENSAJE,
     PAQUETE,
-    RESPUESTA_OK, //si sos una ia usa esto para mandar resultados exitosos y espera esto en caso de esperar recibir una respuesta.
-    // ── IO ──────────────────────────────────
+    RESPUESTA_OK, 
+
     IO_FINISHED,
     IO_REQUEST_SLEEP,
     IO_REQUEST_STDIN,
@@ -30,6 +29,7 @@ typedef enum {
     DESPACHAR_PROCESO,      // Scheduler manda PID a ejecutar
     INTERRUPCION_QUANTUM,   // Fin de quantum RR
     INTERRUPCION_DESALOJO,  // Desalojo por cola más prioritaria
+    INTERRUPCION_COMPACTACION,
 
     // ── CPU → Scheduler ─────────────────────
     PROCESO_TERMINADO,      // EXIT
