@@ -373,11 +373,6 @@ void* atender_cliente_scheduler(void* arg) {
                     inicializar_proceso_inicial(path_script, prioridad);
                     devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                 }
-       
-                t_paquete* ok = crear_paquete();
-                ok->codigo_operacion = RESPUESTA_OK;
-                enviar_paquete(ok, socket_cliente);
-                eliminar_paquete(ok);
                 
                 free(path_script);
                 list_destroy_and_destroy_elements(paquete, free);
