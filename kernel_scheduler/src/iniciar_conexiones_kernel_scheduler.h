@@ -12,4 +12,5 @@ void* escuchar_eventos_memoria(void* arg);
 void procesar_bloqueo_io(int socket_cpu, op_code motivo_io);
 void procesar_fin_proceso(int socket_cpu, char* motivo);
 void interrumpir_cpus_por_compactacion(int socket_cpu_excluida);
+void devolver_proceso_a_cpu(t_pcb* pcb, int socket_cpu);
 #endif 

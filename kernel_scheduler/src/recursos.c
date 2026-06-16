@@ -3,6 +3,7 @@
 #include "corto_plazo.h"
 #include "colas_estados.h"
 #include "utils.h"
+#include "iniciar_conexiones_kernel_scheduler.h"
 #include <commons/string.h>
 #include <stdlib.h>
 
@@ -50,10 +51,8 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
         recurso->pcb_propietario = pcb_solicitante;
         log_info(logger_scheduler, "## (%d) Toma el Mutex %s", pcb_solicitante->pid, nombre_recurso);
         // Le mandamos OK a la CPU para que pase a la siguiente instrucción
-        t_paquete* ok = crear_paquete();
-        ok->codigo_operacion = RESPUESTA_OK;
-        enviar_paquete(ok, socket_cpu);
-        eliminar_paquete(ok);
+        
+        devolver_proceso_a_cpu(pcb_solicitante, socket_cpu);
 
     } else {
         // EL RECURSO ESTÁ OCUPADO -> Verificamos Inversión de Prioridades
@@ -123,10 +122,7 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
 
     pthread_mutex_unlock(&(recurso->mutex_interno));
 
-    t_paquete* ok = crear_paquete();
-    ok->codigo_operacion = RESPUESTA_OK;
-    enviar_paquete(ok, socket_cpu);
-    eliminar_paquete(ok);
+    devolver_proceso_a_cpu(pcb_liberador, socket_cpu);
 }
 void destruir_recurso(void* elemento) {
     t_recurso* recurso = (t_recurso*) elemento;
