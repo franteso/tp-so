@@ -3,6 +3,7 @@
 #include "manejo_pcb.h"
 #include "corto_plazo.h"
 #include <stdlib.h>
+#include <commons/string.h>
 
 t_queue* cola_new;
 t_queue** colas_ready_multinivel = NULL;

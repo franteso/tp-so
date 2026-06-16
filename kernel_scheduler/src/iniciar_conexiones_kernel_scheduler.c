@@ -243,7 +243,7 @@ void* atender_cliente_scheduler(void* arg) {
                     pthread_mutex_unlock(&mutex_socket_memoria);
                     eliminar_paquete(orden_compactar);
                     desactivar_pausa_compactacion();
-                    
+
                     if (conf_compactacion == COMPACTACION_OK) {
                         devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                     } else {
@@ -567,6 +567,7 @@ void procesar_fin_proceso(int socket_cpu, char* motivo) {
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_terminado->pid, estado_a_string(estado_anterior));
         log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de %s", pcb_terminado->pid, motivo);
         
+        liberar_mutex_retenidos_por_pid(pcb_terminado->pid);
         destruir_pcb(pcb_terminado);
     }
     // cpu queda libre, se avisa al corto plazo

@@ -130,17 +130,42 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
 }
 void destruir_recurso(void* elemento) {
     t_recurso* recurso = (t_recurso*) elemento;
-    queue_destroy(recurso->cola_bloqueados); // Destruimos la cola interna
-    pthread_mutex_destroy(&(recurso->mutex_interno)); // Destruimos su candado
-    free(recurso); // Liberamos la estructura
+    queue_destroy(recurso->cola_bloqueados); 
+    pthread_mutex_destroy(&(recurso->mutex_interno)); 
+    free(recurso); 
 }
 
 
 void liberar_gestor_recursos() {
     pthread_mutex_destroy(&mutex_tabla_recursos);
-    
-    // Le pasamos el nombre de la función auxiliar que creamos arriba
-    dictionary_destroy_and_destroy_elements(tabla_recursos, destruir_recurso);
-    
+    dictionary_destroy_and_destroy_elements(tabla_recursos, destruir_recurso);    
     log_info(logger_scheduler, "Gestor de recursos destruido correctamente.");
+}
+
+void liberar_mutex_retenidos_por_pid(uint32_t pid_buscado) {
+    pthread_mutex_lock(&mutex_tabla_recursos);
+    
+    t_list* claves = dictionary_keys(tabla_recursos);
+
+    for (int i = 0; i < list_size(claves); i++) {
+        char* nombre_recurso = list_get(claves, i);
+        t_recurso* recurso = dictionary_get(tabla_recursos, nombre_recurso);
+        pthread_mutex_lock(&(recurso->mutex_interno));
+        
+        if (recurso->pcb_propietario != NULL && recurso->pcb_propietario->pid == pid_buscado) {
+            log_warning(logger_scheduler, "Liberando forzosamente Mutex '%s' retenido por el proceso muerto PID %d", nombre_recurso, pid_buscado);
+            if (queue_is_empty(recurso->cola_bloqueados)) {
+                recurso->pcb_propietario = NULL; 
+            } else {
+                t_pcb* pcb_desbloqueado = (t_pcb*) queue_pop(recurso->cola_bloqueados);
+                recurso->pcb_propietario = pcb_desbloqueado; 
+                log_info(logger_scheduler, "El Mutex '%s' se le asigna al PID %d que estaba en espera", nombre_recurso, pcb_desbloqueado->pid);
+                encolar_en_ready(pcb_desbloqueado); 
+            }
+        }
+        pthread_mutex_unlock(&(recurso->mutex_interno));
+    }
+
+    list_destroy(claves);
+    pthread_mutex_unlock(&mutex_tabla_recursos);
 }
