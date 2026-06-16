@@ -84,14 +84,13 @@ void* atender_cliente_scheduler(void* arg) {
                     char* texto_ingresado = (char*) list_get(paquete, 1);
                     char* key_pid = string_itoa(pid_despierto);
                     
-                    // Retiramos el puntero del diccionario de forma segura
                     pthread_mutex_lock(&mutex_direcciones_io);
                     uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
                     pthread_mutex_unlock(&mutex_direcciones_io);
                     
                     free(key_pid);
                     
-                    // Evitamos crasheos si por algún error no estaba la clave
+            
                     if (dir_fisica_ptr == NULL) {
                         log_error(logger_scheduler, "CRÍTICO: No se encontró la dir_fisica de STDIN para PID %d", pid_despierto);
                         list_destroy_and_destroy_elements(paquete, free);
@@ -115,7 +114,11 @@ void* atender_cliente_scheduler(void* arg) {
                     
                     pthread_mutex_lock(&mutex_socket_memoria);
                     enviar_paquete(peticion_escritura, socket_memoria);
-                    recibir_operacion(socket_memoria); 
+                    int resp_escritura = recibir_operacion(socket_memoria); 
+                    if(resp_escritura == RESPUESTA_OK){
+                        t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                        list_destroy_and_destroy_elements(paquete_vacio, free);
+                    }
                     pthread_mutex_unlock(&mutex_socket_memoria);
                     eliminar_paquete(peticion_escritura);
                 }
@@ -477,14 +480,16 @@ void* escuchar_eventos_memoria(void* arg) {
 
             case DESCONEXION_MSTICK:
                 log_error(logger_scheduler, "¡BLUE SCREEN OF DEATH! Kernel Memory reporta Memory Stick desconectado.");
-                log_error(logger_scheduler, "La memoria se encuentra corrupta. Apagando el sistema por seguridad...");
+                log_error(logger_scheduler, "Finalizando TODOS los procesos activos por BSOD...");
                 destruir_colas();
+
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
-                dictionary_destroy(cpus_ocupadas);
+                dictionary_destroy_and_destroy_elements(cpus_ocupadas, (void*)destruir_pcb);
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 pthread_mutex_destroy(&mutex_cpus_ocupadas);
                 liberar_gestor_recursos();
                 config_destroy(config_scheduler);
+                log_error(logger_scheduler, "La memoria se encuentra corrupta. Apagando el sistema por seguridad...");
                 log_destroy(logger_scheduler);
                 
                 exit(EXIT_FAILURE);
@@ -659,7 +664,7 @@ void procesar_fin_proceso(int socket_cpu, char* motivo) {
             list_destroy_and_destroy_elements(paquete_vacio, free);
         }
         pthread_mutex_unlock(&mutex_socket_memoria);
-        
+
         t_estado estado_anterior = pcb_terminado->estado;
         pcb_terminado->estado = EXIT;
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_terminado->pid, estado_a_string(estado_anterior));
