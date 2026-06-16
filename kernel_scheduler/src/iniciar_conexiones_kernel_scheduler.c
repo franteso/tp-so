@@ -532,20 +532,22 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         else if (motivo_io == IO_REQUEST_STDIN || motivo_io == SYSCALL_STDIN) {
             encolar_en_block_stdin(pcb_bloqueado);
             
-            uint32_t tamanio;
-            memcpy(&tamanio, list_get(paquete_cpu, 3), sizeof(uint32_t));
+            // Extraemos los parámetros de la lista (vienen como strings desde la CPU)
+            char* dir_fisica_str = (char*) list_get(paquete_cpu, 2);
+            char* tamanio_str = (char*) list_get(paquete_cpu, 3);
+            
+            uint32_t dir_fisica = (uint32_t) atoi(dir_fisica_str);
+            uint32_t tamanio = (uint32_t) atoi(tamanio_str);
             
             agregar_a_paquete(paquete_io, &tamanio, sizeof(uint32_t));
             socket_destino = socket_io_stdin;
             
-            // --- INYECCIÓN SEGURA: ANOTAMOS LA DIRECCIÓN FÍSICA ---
-            // Reservamos memoria para el uint32_t y copiamos los 4 bytes exactos
+            // Reservamos memoria para un uint32_t y le asignamos el valor convertido
             uint32_t* dir_fisica_ptr = malloc(sizeof(uint32_t));
-            memcpy(dir_fisica_ptr, list_get(paquete_cpu, 2), sizeof(uint32_t));
+            *dir_fisica_ptr = dir_fisica;
             
             char* key_pid = string_itoa(pid);
             
-            // Guardamos en el diccionario protegidos por el Mutex
             pthread_mutex_lock(&mutex_direcciones_io);
             dictionary_put(direcciones_io_pendientes, key_pid, dir_fisica_ptr);
             pthread_mutex_unlock(&mutex_direcciones_io);
