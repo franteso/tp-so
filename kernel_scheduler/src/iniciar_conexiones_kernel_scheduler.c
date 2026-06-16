@@ -35,19 +35,19 @@ void* atender_cliente_scheduler(void* arg) {
     switch(identificador_cliente) {
         case HANDSHAKE_IO_SLEEP: 
             socket_io_sleep = socket_cliente;
-            list_destroy(recibir_paquete(socket_cliente));
+            list_destroy_and_destroy_elements(recibir_paquete(socket_cliente), free);
             log_info(logger_scheduler, "Interfaz SLEEP conectada");
             
             break;
         case HANDSHAKE_IO_STDIN:
             socket_io_stdin = socket_cliente;
-            list_destroy(recibir_paquete(socket_cliente));
+            list_destroy_and_destroy_elements(recibir_paquete(socket_cliente), free);
             log_info(logger_scheduler, "Interfaz STDIN conectada");
             
             break;
         case HANDSHAKE_IO_STDOUT:
             socket_io_stdout = socket_cliente;
-            list_destroy(recibir_paquete(socket_cliente));
+            list_destroy_and_destroy_elements(recibir_paquete(socket_cliente), free);
             log_info(logger_scheduler, "Interfaz STDOUT conectada");
             
             break;
