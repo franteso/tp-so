@@ -24,7 +24,7 @@ void op_crear_proceso(t_list *paquete, int socket_cliente)
 
     char full_path[512];
     snprintf(full_path, sizeof(full_path), "%s/%s", scripts_basepath, path);
-
+    
     FILE *file = fopen(full_path, "r");
     if (file == NULL)
     {

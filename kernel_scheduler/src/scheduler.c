@@ -58,7 +58,19 @@ int main(int argc, char* argv[]) {
     // Preparamos el candado de red para no chocar al hablar con la Memoria
     pthread_mutex_init(&mutex_socket_memoria, NULL);
     
+        socket_memoria_eventos = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "KM Eventos");
+    if(socket_memoria_eventos != -1) {
+        t_paquete* handshake_eventos = crear_paquete();
+        handshake_eventos->codigo_operacion = HANDSHAKE_SCHEDULER_EVENTOS; 
+        enviar_paquete(handshake_eventos, socket_memoria_eventos);
+        eliminar_paquete(handshake_eventos);
 
+        pthread_t hilo_eventos_memoria;
+        pthread_create(&hilo_eventos_memoria, NULL, escuchar_eventos_memoria, &socket_memoria_eventos);
+        pthread_detach(hilo_eventos_memoria);
+    } else {
+        log_warning(logger_scheduler, "No se pudo establecer el canal de eventos con Kernel Memory.");
+    }
     socket_memoria = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "Kernel Memory");
 
     if (socket_memoria == -1) {
@@ -72,19 +84,7 @@ int main(int argc, char* argv[]) {
     eliminar_paquete(handshake);
     log_info(logger_scheduler, "## Conectado a Kernel Memory");
 
-    socket_memoria_eventos = conectar_a_modulo(ip_memoria, puerto_memoria, logger_scheduler, "KM Eventos");
-    if(socket_memoria_eventos != -1) {
-        t_paquete* handshake_eventos = crear_paquete();
-        handshake_eventos->codigo_operacion = HANDSHAKE_SCHEDULER_EVENTOS; 
-        enviar_paquete(handshake_eventos, socket_memoria_eventos);
-        eliminar_paquete(handshake_eventos);
 
-        pthread_t hilo_eventos_memoria;
-        pthread_create(&hilo_eventos_memoria, NULL, escuchar_eventos_memoria, &socket_memoria_eventos);
-        pthread_detach(hilo_eventos_memoria);
-    } else {
-        log_warning(logger_scheduler, "No se pudo establecer el canal de eventos con Kernel Memory.");
-    }
 
     pthread_t hilo_largo_plazo;
     pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, NULL);
