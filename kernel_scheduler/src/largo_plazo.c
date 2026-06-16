@@ -40,9 +40,9 @@ void* hilo_planificador_largo_plazo(void* arg) {
         log_info(logger_scheduler,"confirmacion recibida");
 
         if(respuesta == RESPUESTA_OK) { 
-            //t_list* paquete_vacio = recibir_paquete(socket_memoria);
-            //log_info(logger_scheduler,"recibi el paquete");
-            //list_destroy_and_destroy_elements(paquete_vacio, free);
+            t_list* paquete_vacio = recibir_paquete(socket_memoria);
+            log_info(logger_scheduler,"recibi el paquete");
+            list_destroy_and_destroy_elements(paquete_vacio, free);
             log_info(logger_scheduler, "Memoria confirmó estructuras para PID %d", pcb_actual->pid);
             encolar_en_ready(pcb_actual); 
         } else {
