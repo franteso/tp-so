@@ -128,17 +128,23 @@ void* atender_cliente_scheduler(void* arg) {
             }
             case SYSCALL_MUTEX_CREATE: {
                 t_list* paquete = recibir_paquete(socket_cliente);
-                char* recurso_pedido = string_duplicate(list_get(paquete, 0));
+                t_registro registros_cpu;
+                memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
                 
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                if (pcb_ejecutando) pcb_ejecutando->registros = registros_cpu;
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
+                char* recurso_pedido = string_duplicate(list_get(paquete, 2));
+
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MUTEX_CREATE", pcb_ejecutando->pid);
+                    crear_recurso(recurso_pedido);
+                    devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                 }
-                crear_recurso(recurso_pedido);
+             
                 
                 free(recurso_pedido);
                 list_destroy_and_destroy_elements(paquete, free);
@@ -146,16 +152,20 @@ void* atender_cliente_scheduler(void* arg) {
             }
         case SYSCALL_MUTEX_LOCK: {
                 t_list* paquete = recibir_paquete(socket_cliente);
-                char* recurso_pedido = string_duplicate(list_get(paquete, 0));
+                t_registro registros_cpu;
+                memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
                 
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                if (pcb_ejecutando) pcb_ejecutando->registros = registros_cpu;
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
-
+                
+                char* recurso_pedido = string_duplicate(list_get(paquete, 2));
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MUTEX_LOCK", pcb_ejecutando->pid);
+                    lock_recurso(recurso_pedido, socket_cliente);
                 }
 
                 lock_recurso(recurso_pedido, socket_cliente);
@@ -165,16 +175,20 @@ void* atender_cliente_scheduler(void* arg) {
             }
           case SYSCALL_MUTEX_UNLOCK: {
                 t_list* paquete = recibir_paquete(socket_cliente);
-                char* recurso_liberar = string_duplicate(list_get(paquete, 0));
+                t_registro registros_cpu;
+                memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
                 
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                if (pcb_ejecutando) pcb_ejecutando->registros = registros_cpu;
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
 
+                char* recurso_liberar = string_duplicate(list_get(paquete, 2));
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MUTEX_UNLOCK", pcb_ejecutando->pid);
+                    unlock_recurso(recurso_liberar, socket_cliente);
                 }
 
                 unlock_recurso(recurso_liberar, socket_cliente);
@@ -218,7 +232,7 @@ void* atender_cliente_scheduler(void* arg) {
                     activar_pausa_compactacion();
                     interrumpir_cpus_por_compactacion(socket_cliente);
 
-                    // vesperamos hasta que el tamanio de la lista sea 1, que es cuando solo esta la cpu bloqueada que pidio memoria 
+                    // esperamos hasta que el tamanio de la lista sea 1, que es cuando solo esta la cpu bloqueada que pidio memoria 
                     bool cpus_vacias = false;
                     while(!cpus_vacias){
                         pthread_mutex_lock(&mutex_cpus_ocupadas);
@@ -273,8 +287,7 @@ void* atender_cliente_scheduler(void* arg) {
 
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: MEM_FREE", pcb_ejecutando->pid);
-                    
-                    // avisar a memoria
+                
                     t_paquete* paquete_km = crear_paquete();
                     paquete_km->codigo_operacion = ELIMINAR_SEGMENTO;
                     
@@ -305,22 +318,25 @@ void* atender_cliente_scheduler(void* arg) {
 
             case SYSCALL_INIT_PROC: {
                 t_list* paquete = recibir_paquete(socket_cliente);
-                char* path_script = string_duplicate(list_get(paquete, 0));
+                t_registro registros_cpu;
+                memcpy(&registros_cpu, list_get(paquete, 1), sizeof(t_registro));
                 
-                char* prioridad_str = (char*) list_get(paquete, 1);
-                uint32_t prioridad = (uint32_t) atoi(prioridad_str);
-
                 char* key = string_itoa(socket_cliente);
                 pthread_mutex_lock(&mutex_cpus_ocupadas);
                 t_pcb* pcb_ejecutando = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+                if (pcb_ejecutando) pcb_ejecutando->registros = registros_cpu;
                 pthread_mutex_unlock(&mutex_cpus_ocupadas);
                 free(key);
+                
+                char* path_script = string_duplicate(list_get(paquete, 2));
+                char* prioridad_str = (char*) list_get(paquete, 3);
+                uint32_t prioridad = (uint32_t) atoi(prioridad_str);
 
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: INIT_PROC", pcb_ejecutando->pid);
+                    inicializar_proceso_inicial(path_script, prioridad);
+                    devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
                 }
-                
-        
                inicializar_proceso_inicial(path_script, prioridad);
                 
                 t_paquete* ok = crear_paquete();

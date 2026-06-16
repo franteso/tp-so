@@ -26,8 +26,6 @@ pthread_mutex_t mutex_block_stdout;
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
 
-
-
 const char* estado_a_string(t_estado estado) {
     switch (estado) {
         case NEW: return "NEW";
@@ -40,7 +38,6 @@ const char* estado_a_string(t_estado estado) {
         default: return "UNKNOWN";
     }
 }
-
 
 void inicializar_colas() {
     cola_new = queue_create();
