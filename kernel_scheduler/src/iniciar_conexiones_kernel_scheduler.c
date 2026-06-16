@@ -315,6 +315,8 @@ void* atender_cliente_scheduler(void* arg) {
                     agregar_a_paquete(paquete_km, &(pcb_ejecutando->pid), sizeof(pcb_ejecutando->pid)); 
                     agregar_a_paquete(paquete_km, &id_segmento, sizeof(int));
                     
+                    pthread_mutex_lock(&mutex_socket_memoria);
+
                     enviar_paquete(paquete_km, socket_memoria);
                     eliminar_paquete(paquete_km);
 
@@ -325,8 +327,14 @@ void* atender_cliente_scheduler(void* arg) {
                         t_list* paquete_vacio = recibir_paquete(socket_memoria);
                         list_destroy_and_destroy_elements(paquete_vacio, free);
 
+                        pthread_mutex_unlock(&mutex_socket_memoria);
+
                         log_info(logger_scheduler, "Memoria liberada por MEM_FREE. Despertando Mediano Plazo...");
                         revisar_y_des_suspender_procesos();
+                    }else {
+                        // Si ocurre un fallo en Memoria, liberamos igual para no colgar el sistema
+                        pthread_mutex_unlock(&mutex_socket_memoria);
+                        log_error(logger_scheduler, "Error desde Kernel Memory al intentar hacer MEM_FREE");
                     }
                     
                     //  devolver a la CPU (tiene que ser la misma CPU, usando socket_cliente)
