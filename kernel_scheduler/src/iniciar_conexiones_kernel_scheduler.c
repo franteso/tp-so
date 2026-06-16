@@ -361,6 +361,13 @@ void* atender_cliente_scheduler(void* arg) {
                 char* prioridad_str = (char*) list_get(paquete, 3);
                 uint32_t prioridad = (uint32_t) atoi(prioridad_str);
 
+                if (prioridad >= cantidad_niveles_prioridad) {
+                    uint32_t prioridad_maxima = cantidad_niveles_prioridad > 0 ? cantidad_niveles_prioridad - 1 : 0;
+                    log_warning(logger_scheduler, "PID %d solicitó prioridad %d fuera de rango. Forzando a prioridad %d.", 
+                                pcb_ejecutando ? pcb_ejecutando->pid : -1, prioridad, prioridad_maxima);
+                    prioridad = prioridad_maxima;
+                }
+
                 if(pcb_ejecutando != NULL) {
                     log_info(logger_scheduler, "## (%d) - Solicitó syscall: INIT_PROC", pcb_ejecutando->pid);
                     inicializar_proceso_inicial(path_script, prioridad);
