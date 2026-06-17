@@ -127,9 +127,14 @@ void* atender_cliente_scheduler(void* arg) {
                     pthread_mutex_lock(&mutex_socket_memoria);
                     enviar_paquete(peticion_escritura, socket_memoria);
                     int resp_escritura = recibir_operacion(socket_memoria); 
+                    
+                    t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                    list_destroy_and_destroy_elements(paquete_vacio, free);
+
                     if(resp_escritura == RESPUESTA_OK){
-                        t_list* paquete_vacio = recibir_paquete(socket_memoria);
-                        list_destroy_and_destroy_elements(paquete_vacio, free);
+                        // Éxito
+                    } else {
+                        log_error(logger_scheduler, "Error escribiendo en memoria el STDIN");
                     }
                     pthread_mutex_unlock(&mutex_socket_memoria);
                     eliminar_paquete(peticion_escritura);

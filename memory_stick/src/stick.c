@@ -53,6 +53,13 @@ int main(int argc, char* argv[]) {
     enviar_paquete (handshake, socket_memoria);
     eliminar_paquete (handshake);
 
+    // NUEVO HILO: Escuchar a Kernel Memory
+    int* socket_km_ptr = malloc(sizeof(int));
+    *socket_km_ptr = socket_memoria;
+    pthread_t hilo_km;
+    pthread_create(&hilo_km, NULL, atender_kernel_memory, socket_km_ptr);
+    pthread_detach(hilo_km);
+
     iniciar_servidor_modulo(puerto_escucha, logger_stick, "Memory Stick", atender_cliente_memory_stick);
 
     return 0;

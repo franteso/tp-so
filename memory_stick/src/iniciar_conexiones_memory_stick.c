@@ -20,6 +20,72 @@ void inicializar_gestor(char* path_config) {
     log_info(logger_stick, "Configuración cargada correctamente.");
 }
 
+void procesar_peticion_memoria(int op_code, int socket_cliente) {
+    switch (op_code){
+        case LEER_MEMORIA:
+        {
+            t_list* paquete = recibir_paquete(socket_cliente);
+            int offset_recibido = *(int*)list_get(paquete, 0);
+            int tamanio_recibido = *(int*)list_get(paquete, 1);
+            usleep (memory_delay * 1000);
+            void* datos_leidos = malloc(tamanio_recibido);
+
+            memcpy (datos_leidos, memoria_datos_stick + offset_recibido, tamanio_recibido);
+            log_info(logger_stick, "## Lectura de %d bytes", tamanio_recibido);
+            t_paquete* respuesta_lectura = crear_paquete();
+            respuesta_lectura -> codigo_operacion = RESPUESTA_OK;
+            agregar_a_paquete (respuesta_lectura, datos_leidos, tamanio_recibido);
+            enviar_paquete (respuesta_lectura, socket_cliente);
+            eliminar_paquete (respuesta_lectura);
+
+            free (datos_leidos);
+            list_clean_and_destroy_elements (paquete, free);
+            break;
+        }
+        case ESCRIBIR_MEMORIA:
+        {
+            t_list* paquete = recibir_paquete(socket_cliente);
+            int offset_recibido = *(int*)list_get(paquete, 0);
+            int tamanio_recibido = *(int*)list_get(paquete, 1);
+            void* datos_a_escribir = list_get(paquete, 2);
+            usleep(memory_delay * 1000);
+
+            memcpy (memoria_datos_stick + offset_recibido, datos_a_escribir, tamanio_recibido);
+            log_info(logger_stick, "## Escritura de %d bytes", tamanio_recibido);
+            t_paquete* respuesta_escritura = crear_paquete();
+            respuesta_escritura -> codigo_operacion = RESPUESTA_OK;
+            enviar_paquete (respuesta_escritura, socket_cliente);
+            eliminar_paquete (respuesta_escritura);
+
+            list_clean_and_destroy_elements (paquete, free);
+            break;
+        }
+        default:
+            log_warning(logger_stick, "Operacion desconocida: %d", op_code);
+            break;
+    }
+}
+
+void* atender_kernel_memory(void* arg) {
+    int socket_memoria = *(int*)arg;
+    free(arg);
+
+    log_info(logger_stick, "Escuchando peticiones de Kernel Memory...");
+
+    while(1) {
+        int op_code = recibir_operacion(socket_memoria);
+
+        if (op_code == -1){
+            log_warning(logger_stick, "Kernel Memory se desconecto. Cerrando conexion...");
+            close(socket_memoria);
+            return NULL;
+        }
+
+        procesar_peticion_memoria(op_code, socket_memoria);
+    }
+    return NULL;
+}
+
 void* atender_cliente_memory_stick(void* arg) {
     int socket_cliente = *(int*)arg;
     free(arg);
@@ -43,51 +109,9 @@ void* atender_cliente_memory_stick(void* arg) {
             close (socket_cliente);
             return NULL;
         }
-        switch (op_code){
-
-            case LEER_MEMORIA:
-            {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                int offset_recibido = *(int*)list_get(paquete, 0);
-                int tamanio_recibido = *(int*)list_get(paquete, 1);
-                usleep (memory_delay * 1000);
-                void* datos_leidos = malloc(tamanio_recibido);
-
-                memcpy (datos_leidos, memoria_datos_stick + offset_recibido, tamanio_recibido);
-                log_info(logger_stick, "## Lectura de %d bytes", tamanio_recibido);
-                t_paquete* respuesta_lectura = crear_paquete();
-                respuesta_lectura -> codigo_operacion = RESPUESTA_OK;
-                agregar_a_paquete (respuesta_lectura, datos_leidos, tamanio_recibido);
-                enviar_paquete (respuesta_lectura, socket_cliente);
-                eliminar_paquete (respuesta_lectura);
-
-                free (datos_leidos);
-                list_clean_and_destroy_elements (paquete, free);
-                break;
-            }
-            
-            case ESCRIBIR_MEMORIA:
-            {
-                t_list* paquete = recibir_paquete(socket_cliente);
-                int offset_recibido = *(int*)list_get(paquete, 0);
-                int tamanio_recibido = *(int*)list_get(paquete, 1);
-                void* datos_a_escribir = list_get(paquete, 2);
-                usleep(memory_delay * 1000);
-
-                memcpy (memoria_datos_stick + offset_recibido, datos_a_escribir, tamanio_recibido);
-                log_info(logger_stick, "## Escritura de %d bytes", tamanio_recibido);
-                t_paquete* respuesta_escritura = crear_paquete();
-                respuesta_escritura -> codigo_operacion = RESPUESTA_OK;
-                enviar_paquete (respuesta_escritura, socket_cliente);
-                eliminar_paquete (respuesta_escritura);
-
-                list_clean_and_destroy_elements (paquete, free);
-                break;
-            }
-            }
-        }
+        procesar_peticion_memoria(op_code, socket_cliente);
+    }
 
     log_info(logger_stick, "Finalizando atención del cliente en socket %d", socket_cliente);
-    // close(socket_cliente);
     return NULL;
 }
