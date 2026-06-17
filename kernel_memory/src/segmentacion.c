@@ -1,5 +1,6 @@
 #include "segmentacion.h"
 #include "com_stick_swap.h"
+
 static void destruir_bloques_swap_seg(void *elemento)
 {
     t_list *lista = (t_list *)elemento;
@@ -296,4 +297,11 @@ int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_list* tabla_segmentos
         }
     }
     return 0; // segmento no existe
+}
+
+
+void enviar_paquete_scheduler(t_paquete* paquete) {
+    pthread_mutex_lock(&mutex_socket_scheduler);
+    enviar_paquete(paquete, socket_scheduler);
+    pthread_mutex_unlock(&mutex_socket_scheduler);
 }
