@@ -420,19 +420,20 @@ int escribir_en_memoria(t_dir_fisica* dir, int tamanio, void* bytes_escribir) {
             log_error(logger_cpu, "Dirección física %d fuera de rango de sticks", dir_actual);
             return 0;
         }
-
+        log_info(logger_cpu,"antes de op escribir memoria");
         t_paquete* paq = crear_paquete();
         paq->codigo_operacion = ESCRIBIR_MEMORIA;
         agregar_a_paquete(paq, &offset_en_stick, sizeof(int));
         agregar_a_paquete(paq, &a_escribir, sizeof(int));
         agregar_a_paquete(paq, (char*)bytes_escribir + bytes_procesados, a_escribir);
-        
+        log_info(logger_cpu,"desp de op escribir memoria");
         enviar_paquete(paq, socket_stick);
         eliminar_paquete(paq);
-
-        if (recibir_operacion(socket_stick) == RESPUESTA_OK) {
+        int resppppp = recibir_operacion(socket_stick);
+        if (resppppp == RESPUESTA_OK) {
             t_list* resp = recibir_paquete(socket_stick);
             list_destroy_and_destroy_elements(resp, free);
+            log_info(logger_cpu,"desp de op escribir memoria");
         } else {
             log_error(logger_cpu, "Fallo al escribir en el Memory Stick FD: %d", socket_stick);
             return 0;
