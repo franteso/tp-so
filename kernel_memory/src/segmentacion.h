@@ -14,4 +14,5 @@ void eliminar_segmento(t_list* content, int socket);
 int compactacion();
 int calcular_tamanio();
 int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_list* tabla_segmentos, t_dir_fisica* dir_fisica);
+void enviar_paquete_scheduler(t_paquete* paquete);
 #endif

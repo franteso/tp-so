@@ -237,11 +237,6 @@ void atender_stick(int socket) {
     }
 }
 
-void enviar_paquete_scheduler(t_paquete* paquete) {
-    pthread_mutex_lock(&mutex_socket_scheduler);
-    enviar_paquete(paquete, socket_scheduler);
-    pthread_mutex_unlock(&mutex_socket_scheduler);
-}
 
 void enviar_paquete_eventos_scheduler(t_paquete* paquete) {
     if (socket_scheduler_notificaciones != -1) {
