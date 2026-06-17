@@ -448,12 +448,12 @@ int escribir_en_memoria(t_dir_fisica* dir, int tamanio, void* bytes_escribir) {
 
 int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_dir_fisica *dir_fisica)
     {
-                log_info(logger_cpu,"en la traduccion");
+
                 int id_segmento = dir_logica_cruda / segment_max_size;
                 int offset = dir_logica_cruda % segment_max_size;
                 for (int i = 0; i < list_size(tabla_segmentos); i++)
                 {
-                    log_info(logger_cpu,"segmentos en la mmu");
+ 
                     t_segmento *seg = list_get(tabla_segmentos, i);
                     if (seg->id == id_segmento)
                     {
