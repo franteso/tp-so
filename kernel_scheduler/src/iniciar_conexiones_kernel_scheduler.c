@@ -259,10 +259,8 @@ void* atender_cliente_scheduler(void* arg) {
                 pthread_mutex_lock(&mutex_socket_memoria);
                 enviar_paquete(peticion_memoria, socket_memoria);
                 int respuesta_memoria = recibir_operacion(socket_memoria);
-                if (respuesta_memoria == RESPUESTA_OK) {
-                    t_list* paquete_vacio = recibir_paquete(socket_memoria);
-                    list_destroy_and_destroy_elements(paquete_vacio, free);
-                }
+                t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                list_destroy_and_destroy_elements(paquete_vacio, free);
                 pthread_mutex_unlock(&mutex_socket_memoria);
                 eliminar_paquete(peticion_memoria);
 

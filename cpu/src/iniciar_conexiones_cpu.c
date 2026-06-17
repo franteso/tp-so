@@ -138,7 +138,7 @@ void* listen_memoria(void* arg) {
                     pthread_mutex_unlock(&mutex_sticks_conocidos);
                     t_paquete* handshk = crear_paquete();
                     handshk->codigo_operacion = HANDSHAKE_CPU;
-                    agregar_a_paquete(handshk,&id_cpu,sizeof(int));
+                    agregar_a_paquete(handshk, id_cpu, strlen(id_cpu) + 1);
                     enviar_paquete(handshk,fd_stick);
                     eliminar_paquete(handshk);
                     log_info(logger_cpu, "Nuevo Stick conectado - Base: %d, Tamaño: %d", base, tamanio);
