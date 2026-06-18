@@ -86,16 +86,21 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             case IO_FINISHED: {
-               log_info(logger_scheduler,"antes de memcopy");
                t_list* paquete = recibir_paquete(socket_cliente);
                 uint32_t pid_despierto;
-                log_info(logger_scheduler,"antes de memcopy");
                 memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
-                log_info(logger_scheduler,"pasa de memcopy");
                 if (socket_cliente == socket_io_stdin) {
                     char* texto_ingresado = (char*) list_get(paquete, 1);
                     char* key_pid = string_itoa(pid_despierto);
-                    
+
+                    t_paquete* paquete_a_memoria = crear_paquete();
+                    paquete_a_memoria->codigo_operacion = DESSUSPENDER_PROCESO;
+                    agregar_a_paquete(paquete_a_memoria, &pid_despierto, sizeof(uint32_t));
+                    pthread_mutex_lock(&mutex_socket_memoria);
+                    enviar_paquete(paquete_a_memoria, socket_memoria);
+                    pthread_mutex_unlock(&mutex_socket_memoria);
+                    eliminar_paquete(paquete_a_memoria);
+
                     pthread_mutex_lock(&mutex_direcciones_io);
                     uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
                     pthread_mutex_unlock(&mutex_direcciones_io);
