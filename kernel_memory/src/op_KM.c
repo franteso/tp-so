@@ -158,6 +158,7 @@ int agregar_memoria(int sizeM, int socket_cliente, char* ip, char* puerto)
     nuevaMemoria->ip[15] = '\0';
     strncpy(nuevaMemoria->puerto, puerto, 9);
     nuevaMemoria->puerto[9] = '\0';
+    pthread_mutex_init(&nuevaMemoria->mutex_socket, NULL);
 
     pthread_mutex_lock(&mutex_sticks);
     nuevaMemoria->base = total_mem_size;

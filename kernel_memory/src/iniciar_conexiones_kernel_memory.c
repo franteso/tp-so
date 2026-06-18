@@ -101,8 +101,9 @@ void* atender_cliente_memoria(void* socket_client) {
             eliminar_paquete(paq_aviso);
 
             list_destroy_and_destroy_elements(paquete, free);
-            atender_stick(socket_cliente);
-            break;
+            // No lanzamos atender_stick: las lecturas/escrituras al stick
+            // se hacen desde leer_bytes_mstick/escribir_bytes_mstick directamente.
+            return NULL;
         }
         case HANDSHAKE_SWAP: {
             t_list* paquete = recibir_paquete(socket_cliente);
@@ -209,33 +210,8 @@ void atender_cpu(int socket) {
     }
 }
 
-void atender_stick(int socket) {
-    while (1) {
-        int cod_op = recibir_operacion(socket);
-        if (cod_op == -1) {
-            bool findStick(void* mstick) {
-                t_mem_stick* stick = (t_mem_stick*) mstick;
-                return stick->socket == socket;
-            }
 
-            pthread_mutex_lock(&mutex_sticks);
-            t_mem_stick* stick = list_remove_by_condition(sticks_conectados, findStick);
-            pthread_mutex_unlock(&mutex_sticks);
 
-            if (stick != NULL) {
-                log_warning(logger_memory, "Memory Stick desconectado - memoria corrupta");
-                t_paquete* paquete = crear_paquete();
-                paquete->codigo_operacion = DESCONEXION_MSTICK;
-                enviar_paquete_eventos_scheduler(paquete);
-                eliminar_paquete(paquete);
-                free(stick);
-            }
-            break;
-        }
-
-        log_warning(logger_memory, "Operación inesperada del Memory Stick: %d", cod_op);
-    }
-}
 
 
 void enviar_paquete_eventos_scheduler(t_paquete* paquete) {

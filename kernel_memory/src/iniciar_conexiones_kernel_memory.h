@@ -8,7 +8,6 @@ void inicializar_gestor(char* path_config);
 
 void atender_scheduler(int socket);
 void atender_cpu(int socket);
-void atender_stick(int socket);
 
 
 void enviar_paquete_eventos_scheduler(t_paquete* paquete);
