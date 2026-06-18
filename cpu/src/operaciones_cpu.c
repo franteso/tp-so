@@ -144,7 +144,6 @@ int decode_execute(char *linea_instruccion)
         t_dir_fisica dir_fisica;
 
         int resp = mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica);
-        log_info(logger_cpu,"%d",resp);
         if (resp)
         {
 
