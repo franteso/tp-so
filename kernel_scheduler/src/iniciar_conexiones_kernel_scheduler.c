@@ -86,63 +86,88 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             case IO_FINISHED: {
-               log_info(logger_scheduler,"antes de memcopy");
-               t_list* paquete = recibir_paquete(socket_cliente);
+                log_info(logger_scheduler,"antes de memcopy");
+                t_list* paquete = recibir_paquete(socket_cliente);
                 uint32_t pid_despierto;
                 log_info(logger_scheduler,"antes de memcopy");
                 memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
                 log_info(logger_scheduler,"pasa de memcopy");
-                if (socket_cliente == socket_io_stdin) {
-                    char* texto_ingresado = (char*) list_get(paquete, 1);
-                    char* key_pid = string_itoa(pid_despierto);
-                    
-                    pthread_mutex_lock(&mutex_direcciones_io);
-                    uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
-                    pthread_mutex_unlock(&mutex_direcciones_io);
-                    
-                    free(key_pid);
-                    
-            
-                    if (dir_fisica_ptr == NULL) {
-                        log_error(logger_scheduler, "CRÍTICO: No se encontró la dir_fisica de STDIN para PID %d", pid_despierto);
-                        list_destroy_and_destroy_elements(paquete, free);
-                        break; 
-                    }
-                    
-                  
-                    uint32_t dir_fisica = *dir_fisica_ptr; 
-                    free(dir_fisica_ptr); 
 
-                    uint32_t tamanio = strlen(texto_ingresado) + 1;
-
-                    log_info(logger_scheduler, "Guardando entrada de STDIN en Memoria para PID: %d", pid_despierto);
-
-                    t_paquete* peticion_escritura = crear_paquete();
-                    peticion_escritura->codigo_operacion = ESCRIBIR_MEMORIA;
-                    agregar_a_paquete(peticion_escritura, &pid_despierto, sizeof(uint32_t));
-                    agregar_a_paquete(peticion_escritura, &dir_fisica, sizeof(uint32_t));
-                    agregar_a_paquete(peticion_escritura, &tamanio, sizeof(uint32_t));
-                    agregar_a_paquete(peticion_escritura, texto_ingresado, tamanio);
-                    
-                    pthread_mutex_lock(&mutex_socket_memoria);
-                    enviar_paquete(peticion_escritura, socket_memoria);
-                    int resp_escritura = recibir_operacion(socket_memoria); 
-                    
-                    t_list* paquete_vacio = recibir_paquete(socket_memoria);
-                    list_destroy_and_destroy_elements(paquete_vacio, free);
-
-                    if(resp_escritura == RESPUESTA_OK){
-                        // Éxito
-                    } else {
-                        log_error(logger_scheduler, "Error escribiendo en memoria el STDIN");
-                    }
-                    pthread_mutex_unlock(&mutex_socket_memoria);
-                    eliminar_paquete(peticion_escritura);
-                }
-                
                 t_pcb* pcb_recuperado = desencolar_de_block_por_pid(pid_despierto);
+                bool estaba_suspendido = false;
+
+                if (pcb_recuperado == NULL) {
+                    pcb_recuperado = desencolar_de_susp_block_por_pid(pid_despierto);
+                    if (pcb_recuperado != NULL) {
+                        estaba_suspendido = true;
+                    }
+                }
 
                 if (pcb_recuperado != NULL) {
+                    if (estaba_suspendido) {
+                        t_paquete* paquete_dessusp = crear_paquete();
+                        paquete_dessusp->codigo_operacion = DESSUSPENDER_PROCESO;
+                        agregar_a_paquete(paquete_dessusp, &(pcb_recuperado->pid), sizeof(uint32_t));
+                        
+                        pthread_mutex_lock(&mutex_socket_memoria);
+                        enviar_paquete(paquete_dessusp, socket_memoria);
+                        eliminar_paquete(paquete_dessusp);
+                        int respuesta = recibir_operacion(socket_memoria);
+                        t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                        list_destroy_and_destroy_elements(paquete_vacio, free);
+                        pthread_mutex_unlock(&mutex_socket_memoria);
+                        
+                        if(respuesta == RESPUESTA_OK){
+                            log_info(logger_scheduler, "Proceso %d desuspendido correctamente tras IO", pcb_recuperado->pid);
+                        } else {
+                            log_error(logger_scheduler, "Error al desuspender proceso %d", pcb_recuperado->pid);
+                        }
+                    }
+
+                    if (socket_cliente == socket_io_stdin) {
+                        char* texto_ingresado = (char*) list_get(paquete, 1);
+                        char* key_pid = string_itoa(pid_despierto);
+                        
+                        pthread_mutex_lock(&mutex_direcciones_io);
+                        uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
+                        pthread_mutex_unlock(&mutex_direcciones_io);
+                        
+                        free(key_pid);
+                        
+                        if (dir_fisica_ptr == NULL) {
+                            log_error(logger_scheduler, "CRÍTICO: No se encontró la dir_fisica de STDIN para PID %d", pid_despierto);
+                        } else {
+                            uint32_t dir_fisica = *dir_fisica_ptr; 
+                            free(dir_fisica_ptr); 
+
+                            uint32_t tamanio = strlen(texto_ingresado) + 1;
+
+                            log_info(logger_scheduler, "Guardando entrada de STDIN en Memoria para PID: %d", pid_despierto);
+
+                            t_paquete* peticion_escritura = crear_paquete();
+                            peticion_escritura->codigo_operacion = ESCRIBIR_MEMORIA;
+                            agregar_a_paquete(peticion_escritura, &pid_despierto, sizeof(uint32_t));
+                            agregar_a_paquete(peticion_escritura, &dir_fisica, sizeof(uint32_t));
+                            agregar_a_paquete(peticion_escritura, &tamanio, sizeof(uint32_t));
+                            agregar_a_paquete(peticion_escritura, texto_ingresado, tamanio);
+                            
+                            pthread_mutex_lock(&mutex_socket_memoria);
+                            enviar_paquete(peticion_escritura, socket_memoria);
+                            int resp_escritura = recibir_operacion(socket_memoria); 
+                            
+                            t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                            list_destroy_and_destroy_elements(paquete_vacio, free);
+
+                            if(resp_escritura == RESPUESTA_OK){
+                                // Éxito
+                            } else {
+                                log_error(logger_scheduler, "Error escribiendo en memoria el STDIN");
+                            }
+                            pthread_mutex_unlock(&mutex_socket_memoria);
+                            eliminar_paquete(peticion_escritura);
+                        }
+                    }
+                    
                     t_estado estado_anterior = pcb_recuperado->estado;
                     pcb_recuperado->estado = READY;
                     log_info(logger_scheduler, "## (%d) finalizó IO y pasa de %s a READY", 
@@ -151,17 +176,7 @@ void* atender_cliente_scheduler(void* arg) {
                     encolar_en_ready(pcb_recuperado);
 
                 } else {
-                    pcb_recuperado = desencolar_de_susp_block_por_pid(pid_despierto);
-
-                    if (pcb_recuperado != NULL) {
-                        t_estado estado_anterior = pcb_recuperado->estado;
-                        pcb_recuperado->estado = SUSP_READY;
-                        log_info(logger_scheduler, "## (%d) finalizó IO y pasa de %s a SUSP_READY", 
-                                 pcb_recuperado->pid, estado_a_string(estado_anterior));
-                        encolar_en_susp_ready(pcb_recuperado);
-                    } else {
-                        log_warning(logger_scheduler, "Llegó IO_FINISHED pero no se encontró el PID %d ni en BLOCK ni en SUSP_BLOCK.", pid_despierto);
-                    }
+                    log_warning(logger_scheduler, "Llegó IO_FINISHED pero no se encontró el PID %d ni en BLOCK ni en SUSP_BLOCK.", pid_despierto);
                 }
                 list_destroy_and_destroy_elements(paquete, free);
                 break;

@@ -27,9 +27,12 @@ void* cronometro_suspension(void* arg) {
         pthread_mutex_lock(&mutex_socket_memoria);
         enviar_paquete(paquete_susp, socket_memoria);
         int respuesta = recibir_operacion(socket_memoria); 
+        
+        t_list* paquete_vacio = recibir_paquete(socket_memoria);
+        list_destroy_and_destroy_elements(paquete_vacio, free);
+
         if (respuesta == RESPUESTA_OK) {
-            t_list* paquete_vacio = recibir_paquete(socket_memoria);
-            list_destroy_and_destroy_elements(paquete_vacio, free);
+            // OK
         }
         pthread_mutex_unlock(&mutex_socket_memoria);
         
@@ -73,9 +76,10 @@ void revisar_y_des_suspender_procesos() {
         enviar_paquete(paquete, socket_memoria);
         eliminar_paquete(paquete);
         int respuesta = recibir_operacion(socket_memoria);
+        t_list* paquete_vacio = recibir_paquete(socket_memoria);
+        list_destroy_and_destroy_elements(paquete_vacio, free);
         if(respuesta == RESPUESTA_OK){
-            t_list* paquete_vacio = recibir_paquete(socket_memoria);
-            list_destroy_and_destroy_elements(paquete_vacio, free);
+            // OK
         }
         pthread_mutex_unlock(&mutex_socket_memoria);
 
