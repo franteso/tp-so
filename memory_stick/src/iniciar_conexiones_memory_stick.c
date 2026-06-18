@@ -109,6 +109,7 @@ void* atender_cliente_memory_stick(void* arg) {
             close (socket_cliente);
             return NULL;
         }
+        log_info(logger_stick,"operacion pedida por la cpu, ID: %s",id_cpu);
         procesar_peticion_memoria(op_code, socket_cliente);
     }
 

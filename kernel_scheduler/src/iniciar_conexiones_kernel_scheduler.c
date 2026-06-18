@@ -86,10 +86,8 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             case IO_FINISHED: {
-                log_info(logger_scheduler,"antes de memcopy");
                 t_list* paquete = recibir_paquete(socket_cliente);
                 uint32_t pid_despierto;
-                log_info(logger_scheduler,"antes de memcopy");
                 memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
                 log_info(logger_scheduler,"pasa de memcopy");
 
