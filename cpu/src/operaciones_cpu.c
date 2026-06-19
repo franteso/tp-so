@@ -22,6 +22,25 @@ int ejecutar_proceso_en_cpu(int pid)
     return motivo_salida;
 }
 
+const char* motivo_a_string(int motivo) {
+    switch (motivo) {
+        case SYSCALL_SLEEP:         return "SYSCALL_SLEEP";
+        case SYSCALL_EXIT:          return "SYSCALL_EXIT";
+        case SYSCALL_INIT_PROC:     return "SYSCALL_INIT_PROC";
+        case SYSCALL_MEM_ALLOC:     return "SYSCALL_MEM_ALLOC";
+        case SYSCALL_MEM_FREE:      return "SYSCALL_MEM_FREE";
+        case SYSCALL_MUTEX_CREATE:  return "SYSCALL_MUTEX_CREATE";
+        case SYSCALL_MUTEX_LOCK:    return "SYSCALL_MUTEX_LOCK";
+        case SYSCALL_MUTEX_UNLOCK:  return "SYSCALL_MUTEX_UNLOCK";
+        case SYSCALL_STDIN:         return "SYSCALL_STDIN";
+        case SYSCALL_STDOUT:        return "SYSCALL_STDOUT";
+        case PROCESO_SEG_FAULT:     return "PROCESO_SEG_FAULT";
+        case INTERRUPCION_QUANTUM:  return "INTERRUPCION_QUANTUM";
+        case INTERRUPCION_DESALOJO: return "INTERRUPCION_DESALOJO";
+        default:                    return "DESCONOCIDO";
+    }
+}
+
 void devolver_proceso(int pid, int motivo)
 {
     t_paquete* actualizacion = crear_paquete();
@@ -48,7 +67,7 @@ void devolver_proceso(int pid, int motivo)
 
     enviar_paquete(paquete, socket_kernel);
     eliminar_paquete(paquete);
-    log_info(logger_cpu, "## PID: %d - Retornando a Kernel scheduler. Motivo: %d", pid, motivo);
+    log_info(logger_cpu, "## PID: %d - Retornando a Kernel scheduler. Motivo: %s", pid, motivo_a_string(motivo));
 }
 
 void inicializar_registros()
