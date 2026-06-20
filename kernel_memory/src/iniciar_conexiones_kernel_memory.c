@@ -154,6 +154,8 @@ void atender_scheduler(int socket) {
                 break;
             }
             case INICIAR_COMPACTACION: {
+                t_list* paquete_vacio = recibir_paquete(socket);
+                list_destroy_and_destroy_elements(paquete_vacio, free);
                 compactar(socket);
                 break;
             }
