@@ -102,38 +102,49 @@ void revisar_y_des_suspender_procesos() {
         pthread_mutex_unlock(&mutex_susp_ready);
         return;
     }
-
     log_info(logger_scheduler, "Mediano Plazo: Revisando cola SUSP_READY por espacio libre...");
     t_list* lista_susp = cola_susp_ready->elements;
+    
     for (int nivel_prioridad_actual = 0; nivel_prioridad_actual < cantidad_niveles_prioridad; nivel_prioridad_actual++) {
-    int i = 0;
-    while(i< list_size(lista_susp)){
-        t_pcb* pcb_tentativo = list_get(lista_susp, i);
-        
-        if (pcb_tentativo->prioridad != nivel_prioridad_actual) {
+        int i = 0;
+        while(i < list_size(lista_susp)){
+            t_pcb* pcb_tentativo = list_get(lista_susp, i);
+            
+            if (pcb_tentativo->prioridad != nivel_prioridad_actual) {
                 i++;
                 continue;
             }
+                
+            t_paquete* paquete_dessusp = crear_paquete();
+            paquete_dessusp->codigo_operacion = DESSUSPENDER_PROCESO;
+            agregar_a_paquete(paquete_dessusp, &(pcb_tentativo->pid), sizeof(uint32_t));
             
-        int respuesta = intentar_dessuspender_con_compactacion(pcb_tentativo->pid, -1);
+            pthread_mutex_lock(&mutex_socket_memoria);
+            enviar_paquete(paquete_dessusp, socket_memoria);
+            
+            int respuesta = recibir_operacion(socket_memoria);
+            t_list* paquete_vacio = recibir_paquete(socket_memoria); 
+            list_destroy_and_destroy_elements(paquete_vacio, free);
+            
+            pthread_mutex_unlock(&mutex_socket_memoria);
+            eliminar_paquete(paquete_dessusp);
+            // -----------------------------------------
 
-        if(respuesta == RESPUESTA_OK){
-            t_pcb* pcb_real = list_remove(lista_susp, i);
-            pthread_mutex_unlock(&mutex_susp_ready);
-            
-            // Procesar STDIN pendiente si hay uno guardado para este PID
-            procesar_stdin_pendiente(pcb_real);
-            
-            encolar_en_ready(pcb_real);
-            pthread_mutex_lock(&mutex_susp_ready);
-            nivel_prioridad_actual = -1;
-            break;
-        }else{
-            i++;
+            if(respuesta == RESPUESTA_OK){
+                t_pcb* pcb_real = list_remove(lista_susp, i);
+                pthread_mutex_unlock(&mutex_susp_ready);
+                
+                procesar_stdin_pendiente(pcb_real);
+                
+                encolar_en_ready(pcb_real);
+                pthread_mutex_lock(&mutex_susp_ready);
+                nivel_prioridad_actual = -1;
+                break;
+            } else {
+                i++;
+            }
         }
-    }
     }
     
     pthread_mutex_unlock(&mutex_susp_ready);
-
 }
