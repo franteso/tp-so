@@ -24,6 +24,72 @@ void devolver_proceso_a_cpu(t_pcb* pcb, int socket_cpu) {
     eliminar_paquete(paquete_dispatch);
 }
 
+int intentar_dessuspender_con_compactacion(uint32_t pid, int socket_excluido) {
+    t_paquete* paquete_dessusp = crear_paquete();
+    paquete_dessusp->codigo_operacion = DESSUSPENDER_PROCESO;
+    agregar_a_paquete(paquete_dessusp, &pid, sizeof(uint32_t));
+    
+    pthread_mutex_lock(&mutex_socket_memoria);
+    enviar_paquete(paquete_dessusp, socket_memoria);
+    eliminar_paquete(paquete_dessusp);
+    int respuesta = recibir_operacion(socket_memoria);
+    t_list* paquete_vacio = recibir_paquete(socket_memoria);
+    list_destroy_and_destroy_elements(paquete_vacio, free);
+    pthread_mutex_unlock(&mutex_socket_memoria);
+
+    if (respuesta == COMPACTACION_NECESARIA) {
+        log_warning(logger_scheduler, "Memoria fragmentada al desuspender PID %d. Iniciando compactación.", pid);
+        activar_pausa_compactacion();
+        interrumpir_cpus_por_compactacion(socket_excluido);
+
+        bool cpus_vacias = false;
+        while(!cpus_vacias){
+            pthread_mutex_lock(&mutex_cpus_ocupadas);
+            int limite = (socket_excluido >= 0) ? 1 : 0;
+            if (dictionary_size(cpus_ocupadas) <= limite) {
+                cpus_vacias = true;
+            }
+            pthread_mutex_unlock(&mutex_cpus_ocupadas);
+            
+            if (!cpus_vacias) {
+                usleep(10000); 
+            }
+        }
+        log_info(logger_scheduler, "Todas las CPUs desalojadas. Ordenando INICIAR_COMPACTACION a Memoria para PID %d.", pid);
+        
+        t_paquete* orden_compactar = crear_paquete();
+        orden_compactar->codigo_operacion = INICIAR_COMPACTACION;
+        
+        pthread_mutex_lock(&mutex_socket_memoria);
+        enviar_paquete(orden_compactar, socket_memoria);
+        int conf_compactacion = recibir_operacion(socket_memoria);
+        t_list* paq_comp = recibir_paquete(socket_memoria);
+        list_destroy_and_destroy_elements(paq_comp, free);
+        pthread_mutex_unlock(&mutex_socket_memoria);
+        eliminar_paquete(orden_compactar);
+        desactivar_pausa_compactacion();
+
+        if (conf_compactacion == RESPUESTA_OK) {
+            log_info(logger_scheduler, "Compactación exitosa. Reintentando desuspender PID %d", pid);
+            t_paquete* reintento = crear_paquete();
+            reintento->codigo_operacion = DESSUSPENDER_PROCESO;
+            agregar_a_paquete(reintento, &pid, sizeof(uint32_t));
+            
+            pthread_mutex_lock(&mutex_socket_memoria);
+            enviar_paquete(reintento, socket_memoria);
+            eliminar_paquete(reintento);
+            respuesta = recibir_operacion(socket_memoria);
+            t_list* paq_vacio2 = recibir_paquete(socket_memoria);
+            list_destroy_and_destroy_elements(paq_vacio2, free);
+            pthread_mutex_unlock(&mutex_socket_memoria);
+        } else {
+            log_error(logger_scheduler, "Fallo crítico en la compactación.");
+            return conf_compactacion; 
+        }
+    }
+    return respuesta;
+}
+
 void* atender_cliente_scheduler(void* arg) {
     int socket_cliente = *(int*)arg;
     free(arg); 
@@ -103,17 +169,7 @@ void* atender_cliente_scheduler(void* arg) {
 
                 if (pcb_recuperado != NULL) {
                     if (estaba_suspendido) {
-                        t_paquete* paquete_dessusp = crear_paquete();
-                        paquete_dessusp->codigo_operacion = DESSUSPENDER_PROCESO;
-                        agregar_a_paquete(paquete_dessusp, &(pcb_recuperado->pid), sizeof(uint32_t));
-                        
-                        pthread_mutex_lock(&mutex_socket_memoria);
-                        enviar_paquete(paquete_dessusp, socket_memoria);
-                        eliminar_paquete(paquete_dessusp);
-                        int respuesta = recibir_operacion(socket_memoria);
-                        t_list* paquete_vacio = recibir_paquete(socket_memoria);
-                        list_destroy_and_destroy_elements(paquete_vacio, free);
-                        pthread_mutex_unlock(&mutex_socket_memoria);
+                        int respuesta = intentar_dessuspender_con_compactacion(pcb_recuperado->pid, -1);
                         
                         if(respuesta != RESPUESTA_OK){
                             log_warning(logger_scheduler, "No se pudo desuspender PID %d (sin memoria). Queda en SUSP_READY esperando.", pcb_recuperado->pid);

@@ -1,6 +1,7 @@
 #include "mediano_plazo.h"
 #include "colas_estados.h"
 #include "scheduler_gestor.h" 
+#include "iniciar_conexiones_kernel_scheduler.h"
 #include "utils.h"
 #include <unistd.h>
 #include <stdlib.h>
@@ -114,20 +115,7 @@ void revisar_y_des_suspender_procesos() {
                 continue;
             }
             
-        t_paquete* paquete = crear_paquete();
-        paquete->codigo_operacion = DESSUSPENDER_PROCESO;
-        agregar_a_paquete(paquete, &(pcb_tentativo->pid), sizeof(uint32_t));
-        
-        pthread_mutex_lock(&mutex_socket_memoria);
-        enviar_paquete(paquete, socket_memoria);
-        eliminar_paquete(paquete);
-        int respuesta = recibir_operacion(socket_memoria);
-        t_list* paquete_vacio = recibir_paquete(socket_memoria);
-        list_destroy_and_destroy_elements(paquete_vacio, free);
-        if(respuesta == RESPUESTA_OK){
-            // OK
-        }
-        pthread_mutex_unlock(&mutex_socket_memoria);
+        int respuesta = intentar_dessuspender_con_compactacion(pcb_tentativo->pid, -1);
 
         if(respuesta == RESPUESTA_OK){
             t_pcb* pcb_real = list_remove(lista_susp, i);
