@@ -4,6 +4,11 @@
 #include "utils.h"
 #include <unistd.h>
 #include <stdlib.h>
+#include <commons/string.h>
+#include <string.h>
+
+t_dictionary* stdin_pendientes = NULL;
+pthread_mutex_t mutex_stdin_pendientes;
 
 void* cronometro_suspension(void* arg) {
     t_args_suspension* args = (t_args_suspension*) arg;
@@ -48,6 +53,47 @@ void* cronometro_suspension(void* arg) {
     return NULL;
 }
 
+static void procesar_stdin_pendiente(t_pcb* pcb) {
+    char* key_pid = string_itoa(pcb->pid);
+    
+    pthread_mutex_lock(&mutex_stdin_pendientes);
+    t_stdin_pendiente* pendiente = (t_stdin_pendiente*) dictionary_remove(stdin_pendientes, key_pid);
+    pthread_mutex_unlock(&mutex_stdin_pendientes);
+    
+    if (pendiente != NULL) {
+        uint32_t pid = pcb->pid;
+        uint32_t tamanio = strlen(pendiente->texto) + 1;
+        
+        log_info(logger_scheduler, "Escribiendo STDIN pendiente en Memoria para PID: %d", pid);
+        
+        t_paquete* peticion_escritura = crear_paquete();
+        peticion_escritura->codigo_operacion = ESCRIBIR_MEMORIA;
+        agregar_a_paquete(peticion_escritura, &pid, sizeof(uint32_t));
+        agregar_a_paquete(peticion_escritura, &(pendiente->dir_fisica), sizeof(uint32_t));
+        agregar_a_paquete(peticion_escritura, &tamanio, sizeof(uint32_t));
+        agregar_a_paquete(peticion_escritura, pendiente->texto, tamanio);
+        
+        pthread_mutex_lock(&mutex_socket_memoria);
+        enviar_paquete(peticion_escritura, socket_memoria);
+        int resp = recibir_operacion(socket_memoria);
+        t_list* paquete_vacio = recibir_paquete(socket_memoria);
+        list_destroy_and_destroy_elements(paquete_vacio, free);
+        pthread_mutex_unlock(&mutex_socket_memoria);
+        
+        if (resp == RESPUESTA_OK) {
+            log_info(logger_scheduler, "STDIN pendiente escrito correctamente para PID %d", pid);
+        } else {
+            log_error(logger_scheduler, "Error escribiendo STDIN pendiente para PID %d", pid);
+        }
+        
+        eliminar_paquete(peticion_escritura);
+        free(pendiente->texto);
+        free(pendiente);
+    }
+    
+    free(key_pid);
+}
+
 void revisar_y_des_suspender_procesos() {
     pthread_mutex_lock(&mutex_susp_ready);
 
@@ -86,6 +132,10 @@ void revisar_y_des_suspender_procesos() {
         if(respuesta == RESPUESTA_OK){
             t_pcb* pcb_real = list_remove(lista_susp, i);
             pthread_mutex_unlock(&mutex_susp_ready);
+            
+            // Procesar STDIN pendiente si hay uno guardado para este PID
+            procesar_stdin_pendiente(pcb_real);
+            
             encolar_en_ready(pcb_real);
             pthread_mutex_lock(&mutex_susp_ready);
             nivel_prioridad_actual = -1;
