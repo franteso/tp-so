@@ -59,7 +59,7 @@ void mandar_segmento_swap(t_proceso_memoria *proc, t_segmento *segmento, t_list 
         
         void* buffer = malloc(block_size);
         memset(buffer, 0, block_size);
-        if (a_copiar > 0) memcpy(buffer, (char*)segmento_data + offset_en_segmento, a_copiar);
+        if (a_copiar > 0 && segmento_data != NULL) memcpy(buffer, (char*)segmento_data + offset_en_segmento, a_copiar);
         
         agregar_a_paquete(paquete, buffer, block_size);
         enviar_paquete(paquete, socket_swap);

@@ -400,6 +400,14 @@ void* leer_de_memoria(t_dir_fisica* dir, int tamanio) {
             memcpy(buffer_final + bytes_procesados, list_get(resp, 0), a_leer);
             list_destroy_and_destroy_elements(resp, free);
         } else {
+            log_error(logger_cpu, "El stick se desconecto. Esperando a que el scheduler mate el programa.");
+            while (1) {
+                pthread_mutex_lock(&mutex_interrupcion);
+                int mot = motivo_interrupcion;
+                pthread_mutex_unlock(&mutex_interrupcion);
+                if (mot) break;
+                usleep(100000); // 100ms
+            }
             free(buffer_final);
             return NULL;
         }
@@ -453,7 +461,14 @@ int escribir_en_memoria(t_dir_fisica* dir, int tamanio, void* bytes_escribir) {
             list_destroy_and_destroy_elements(resp, free);
 
         } else {
-            log_error(logger_cpu, "Fallo al escribir en el Memory Stick FD: %d", socket_stick);
+            log_error(logger_cpu, "Fallo al escribir en el Memory Stick FD: %d. Esperando a que el scheduler mate el programa.", socket_stick);
+            while (1) {
+                pthread_mutex_lock(&mutex_interrupcion);
+                int mot = motivo_interrupcion;
+                pthread_mutex_unlock(&mutex_interrupcion);
+                if (mot) break;
+                usleep(100000); // 100ms
+            }
             return 0;
         }
 

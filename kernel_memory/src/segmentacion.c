@@ -262,8 +262,12 @@ int compactacion()
         segment->base = base_actual;
         pthread_mutex_unlock(&mutex_procesos);
         
-        mandar_segmento_stick(segment, (void *)datos_a_mover);
-        free(datos_a_mover);
+        if (datos_a_mover != NULL) {
+            mandar_segmento_stick(segment, (void *)datos_a_mover);
+            free(datos_a_mover);
+        } else {
+            log_error(logger_memory, "No se pudo leer el segmento %d para compactar. MStick desconectado.", segment->id);
+        }
         base_actual += segment->limite;
     }
     // pthread_mutex_unlock(&mutex_procesos); ya lo liberamos antes
