@@ -84,7 +84,7 @@ void op_leer_memoria(t_list *paquete, int socket_cliente)
     }
     else
     {
-        log_info(logger_memory, "PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
+        log_info(logger_memory, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
         char *bytes_leidos = leer_bytes_mstick(&dir_fisica, tamanio);
 
         if (bytes_leidos == NULL)
@@ -149,7 +149,7 @@ void op_escribir_memoria(t_list *paquete, int socket_cliente)
     }
     else
     {
-        log_info(logger_memory, "PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
+        log_info(logger_memory, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
         int resultado_escritura = escribir_bytes_mstick(&dir_fisica, tamanio, bytes_escribir);
 
         if (resultado_escritura == -1)
@@ -195,7 +195,7 @@ int agregar_memoria(int sizeM, int socket_cliente, char* ip, char* puerto)
     list_add_sorted(huecos_libres, nuevo_hueco, comparar_huecos_por_base_minimo);
     pthread_mutex_unlock(&mutex_segment);
 
-    log_info(logger_memory, "## Memory Stick of %d bytes Connected", sizeM);
+    log_info(logger_memory, "## Memory Stick de %d bytes Conectada", sizeM);
 
     t_paquete *resp = crear_paquete();
     resp->codigo_operacion = NOTIFICACION_MEMORIA;
@@ -238,6 +238,15 @@ void crear_segmento(t_list *contenido, int socket)
         log_info(logger_memory, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_segmento, tamanio_segmento);
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
+        enviar_paquete_scheduler(resp);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(contenido, free);
+    }
+    else if (resp == -1)
+    {
+        log_error(logger_memory, "PID: %d no encontrado al crear segmento", pid);
+        t_paquete *resp = crear_paquete();
+        resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
         enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
         list_destroy_and_destroy_elements(contenido, free);
@@ -367,6 +376,11 @@ void dessuspender_proceso(t_list *contenido, int socket_client)
     if (proc == NULL)
     {
         pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger_memory, "PID: %d no encontrado para des-suspender", pid);
+        t_paquete *resp = crear_paquete();
+        resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
+        enviar_paquete_scheduler(resp);
+        eliminar_paquete(resp);
         list_destroy_and_destroy_elements(contenido, free);
         return;
     }

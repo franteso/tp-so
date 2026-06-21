@@ -20,7 +20,7 @@ void op_crear_proceso(t_list *paquete, int socket_cliente)
     int pid = *(int *)list_get(paquete, 0);
     char *path = (char *)list_get(paquete, 1);
 
-    log_info(logger_memory, "## PID: %d - Proceso Creado. Path: %s", pid, path);
+    log_info(logger_memory, "## PID: %d - Proceso Creado", pid);
 
     char full_path[512];
     snprintf(full_path, sizeof(full_path), "%s/%s", scripts_basepath, path);
