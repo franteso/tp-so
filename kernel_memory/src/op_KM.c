@@ -437,7 +437,7 @@ void dessuspender_proceso(t_list *contenido, int socket_client)
         pthread_mutex_unlock(&mutex_procesos);
 
         t_paquete *resp = crear_paquete();
-        resp->codigo_operacion = COMPACTACION_NECESARIA;
+        resp->codigo_operacion = SIN_ESPACIO_MEMORIA;
         enviar_paquete_scheduler(resp);
         eliminar_paquete(resp);
 
