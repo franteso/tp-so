@@ -87,6 +87,17 @@ void op_leer_memoria(t_list *paquete, int socket_cliente)
         log_info(logger_memory, "PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
         char *bytes_leidos = leer_bytes_mstick(&dir_fisica, tamanio);
 
+        if (bytes_leidos == NULL)
+        {
+            log_error(logger_memory, "PID: %d - Fallo al leer de MStick (desconectado?)", pid);
+            t_paquete *resp = crear_paquete();
+            resp->codigo_operacion = PROCESO_SEG_FAULT;
+            enviar_paquete_scheduler(resp);
+            eliminar_paquete(resp);
+            list_destroy_and_destroy_elements(paquete, free);
+            return;
+        }
+
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
         agregar_a_paquete(resp, bytes_leidos, tamanio);
@@ -139,7 +150,18 @@ void op_escribir_memoria(t_list *paquete, int socket_cliente)
     else
     {
         log_info(logger_memory, "PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
-        escribir_bytes_mstick(&dir_fisica, tamanio, bytes_escribir);
+        int resultado_escritura = escribir_bytes_mstick(&dir_fisica, tamanio, bytes_escribir);
+
+        if (resultado_escritura == -1)
+        {
+            log_error(logger_memory, "PID: %d - Fallo al escribir en MStick (desconectado?)", pid);
+            t_paquete *resp = crear_paquete();
+            resp->codigo_operacion = PROCESO_SEG_FAULT;
+            enviar_paquete_scheduler(resp);
+            eliminar_paquete(resp);
+            list_destroy_and_destroy_elements(paquete, free);
+            return;
+        }
 
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = RESPUESTA_OK;
@@ -253,7 +275,6 @@ void suspender_proceso(t_list *contenido, int socket_client)
 
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria *proc = dictionary_get(procesos_activos, pid_str);
-    pthread_mutex_unlock(&mutex_procesos);
 
     if (proc != NULL)
     {
@@ -268,6 +289,7 @@ void suspender_proceso(t_list *contenido, int socket_client)
                 total_bloques_requeridos += (segmento->limite + block_size - 1) / block_size;
             }
         }
+        pthread_mutex_unlock(&mutex_procesos);
 
         t_list *bloques_reservados = list_create();
         pthread_mutex_lock(&mutex_swap);
@@ -320,6 +342,10 @@ void suspender_proceso(t_list *contenido, int socket_client)
             }
         }
         list_destroy(bloques_reservados);
+    }
+    else
+    {
+        pthread_mutex_unlock(&mutex_procesos);
     }
 
     t_paquete *resp = crear_paquete();
@@ -421,9 +447,10 @@ void dessuspender_proceso(t_list *contenido, int socket_client)
 
     // dessuspendemos
     list_destroy(asignados_temporalmente);
+    int cant_segmentos = list_size(segmentos);
     pthread_mutex_unlock(&mutex_procesos);
 
-    for (int i = 0; i < list_size(segmentos); i++)
+    for (int i = 0; i < cant_segmentos; i++)
     {
         t_segmento *segmento = list_get(segmentos, i);
         pedir_segmento_swap(proc, segmento);
@@ -447,6 +474,20 @@ void op_enviar_contexto(t_list *paquete, int socket)
 
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria* proc = dictionary_get(procesos_activos,pid_str);
+
+    if (proc == NULL)
+    {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger_memory, "## PID: %d - Proceso no encontrado al enviar contexto", pid);
+        t_paquete* respuesta = crear_paquete();
+        respuesta->codigo_operacion = RESPUESTA_CONTEXTO;
+        int cant_segmentos = 0;
+        agregar_a_paquete(respuesta, &cant_segmentos, sizeof(int));
+        enviar_paquete(respuesta, socket);
+        eliminar_paquete(respuesta);
+        list_destroy_and_destroy_elements(paquete, free);
+        return;
+    }
 
     t_paquete* respuesta = crear_paquete();
     respuesta->codigo_operacion=RESPUESTA_CONTEXTO;

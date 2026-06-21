@@ -281,7 +281,7 @@ int compactacion()
     pthread_mutex_unlock(&mutex_segment);
 
     list_destroy(todos_los_segmentos);
-    list_destroy(llaves_de_procesos);// BUG-12: Liberar strings de las keys
+    list_destroy_and_destroy_elements(llaves_de_procesos, free);
     return COMPACTACION_OK;
 }
 
