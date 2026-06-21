@@ -551,7 +551,7 @@ void* escuchar_eventos_memoria(void* arg) {
 
         if(cod_op == -1) {
             log_error(logger_scheduler, "Se perdió la conexión del canal de eventos con Kernel Memory.");
-            break;
+            exit(EXIT_FAILURE);
         }
 
         switch(cod_op) {

@@ -79,7 +79,7 @@ void* atender_kernel_memory(void* arg) {
         if (op_code == -1){
             log_warning(logger_stick, "Kernel Memory se desconecto. Cerrando conexion...");
             close(socket_memoria);
-            return NULL;
+            exit(EXIT_FAILURE);
         }
 
         procesar_peticion_memoria(op_code, socket_memoria);

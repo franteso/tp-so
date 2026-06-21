@@ -61,7 +61,7 @@ int main(int argc, char* argv[])
         if (operacion == -1) 
         {
             log_error(logger_io, "Kernel Scheduler desconectado. Cerrando.");
-            break;
+            exit(EXIT_FAILURE);
         }
 
         switch (operacion) 

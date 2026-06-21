@@ -101,8 +101,6 @@ void* atender_cliente_memoria(void* socket_client) {
             eliminar_paquete(paq_aviso);
 
             list_destroy_and_destroy_elements(paquete, free);
-            // No lanzamos atender_stick: las lecturas/escrituras al stick
-            // se hacen desde leer_bytes_mstick/escribir_bytes_mstick directamente.
             return NULL;
         }
         case HANDSHAKE_SWAP: {

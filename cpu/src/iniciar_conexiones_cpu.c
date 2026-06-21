@@ -17,7 +17,7 @@ void* listen_scheduler(void* socket_kernel)
         if (operacion == -1)
         {
             log_error(logger_cpu, "El Kernel se desconectó, cerrando cpu");
-            return NULL;
+            exit(EXIT_FAILURE);
         }
         switch (operacion)
         {
@@ -92,7 +92,7 @@ void* listen_memoria(void* arg) {
         int operacion = recibir_operacion(socket);
         if (operacion == -1) {
             log_error(logger_cpu, "El Kernel Memory se desconectó");
-            return NULL;
+            exit(EXIT_FAILURE);
         }
 
         switch (operacion) {
