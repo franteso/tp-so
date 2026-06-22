@@ -805,11 +805,19 @@ void interrumpir_cpus_por_compactacion(int socket_cpu_excluida) {
 
         // la cpu que pidio memoria ya esta bloqueada porque no habia
         if (socket_cpu_actual != socket_cpu_excluida) {
-            t_paquete* interrupcion = crear_paquete();
-            interrupcion->codigo_operacion = INTERRUPCION_COMPACTACION;
-            enviar_paquete(interrupcion, socket_cpu_actual);
-            eliminar_paquete(interrupcion);
-            log_info(logger_scheduler, "Enviada señal de desalojo por compactación a CPU socket: %d", socket_cpu_actual);
+            t_pcb* pcb_actual = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+            
+            if (pcb_actual != NULL) {
+                t_paquete* interrupcion = crear_paquete();
+                interrupcion->codigo_operacion = INTERRUPCION_COMPACTACION;
+                
+                // LE ADJUNTAMOS EL PID AL PAQUETE
+                agregar_a_paquete(interrupcion, &(pcb_actual->pid), sizeof(uint32_t));
+                
+                enviar_paquete(interrupcion, socket_cpu_actual);
+                eliminar_paquete(interrupcion);
+                log_info(logger_scheduler, "Enviada señal de desalojo por compactación a CPU socket: %d para PID %d", socket_cpu_actual, pcb_actual->pid);
+            }
         }
     }
     list_destroy(claves);

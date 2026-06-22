@@ -43,24 +43,57 @@ void* listen_scheduler(void* socket_kernel)
 
             case INTERRUPCION_QUANTUM:
             {   
-                                t_list* basurita = recibir_paquete(socket);
-                list_destroy_and_destroy_elements(basurita, free);
-                log_info(logger_cpu, "## Interrupción recibida"); 
+                t_list* paquete = recibir_paquete(socket);
+                uint32_t pid_interrumpido;
+                memcpy(&pid_interrumpido, list_get(paquete, 0), sizeof(uint32_t));
+                list_destroy_and_destroy_elements(paquete, free);
+
                 pthread_mutex_lock(&mutex_interrupcion);
-                hay_interrupcion = 1;
-                motivo_interrupcion = INTERRUPCION_QUANTUM;
+                if (pid_a_ejecutar == pid_interrumpido) {
+                    log_info(logger_cpu, "## Interrupción recibida por Fin de Quantum para PID %d", pid_interrumpido);
+                    hay_interrupcion = 1;
+                    motivo_interrupcion = INTERRUPCION_QUANTUM;
+                } else {
+                    log_warning(logger_cpu, "Interrupción fantasma (Quantum) descartada. Era para PID %d pero ejecutamos PID %d", pid_interrumpido, pid_a_ejecutar);
+                }
                 pthread_mutex_unlock(&mutex_interrupcion);
             }
             break;
 
             case INTERRUPCION_DESALOJO:
             {    
-                                t_list* basurita = recibir_paquete(socket);
-                list_destroy_and_destroy_elements(basurita, free);
-                log_info(logger_cpu, "## Interrupción recibida");
+                t_list* paquete = recibir_paquete(socket);
+                uint32_t pid_interrumpido;
+                memcpy(&pid_interrumpido, list_get(paquete, 0), sizeof(uint32_t));
+                list_destroy_and_destroy_elements(paquete, free);
+                
                 pthread_mutex_lock(&mutex_interrupcion);
-                hay_interrupcion = 1;
-                motivo_interrupcion = INTERRUPCION_DESALOJO;
+                if (pid_a_ejecutar == pid_interrumpido) {
+                    log_info(logger_cpu, "## Interrupción recibida por Desalojo para PID %d", pid_interrumpido);
+                    hay_interrupcion = 1;
+                    motivo_interrupcion = INTERRUPCION_DESALOJO;
+                } else {
+                    log_warning(logger_cpu, "Interrupción fantasma (Desalojo) descartada. Era para PID %d pero ejecutamos PID %d", pid_interrumpido, pid_a_ejecutar);
+                }
+                pthread_mutex_unlock(&mutex_interrupcion);
+            }
+            break;
+
+            case INTERRUPCION_COMPACTACION:
+            {
+                t_list* paquete = recibir_paquete(socket);
+                uint32_t pid_interrumpido;
+                memcpy(&pid_interrumpido, list_get(paquete, 0), sizeof(uint32_t));
+                list_destroy_and_destroy_elements(paquete, free);
+                
+                pthread_mutex_lock(&mutex_interrupcion);
+                if (pid_a_ejecutar == pid_interrumpido) {
+                    log_info(logger_cpu, "## Interrupción recibida por Compactación para PID %d", pid_interrumpido);
+                    hay_interrupcion = 1;
+                    motivo_interrupcion = INTERRUPCION_COMPACTACION;
+                } else {
+                    log_warning(logger_cpu, "Interrupción fantasma (Compactación) descartada. Era para PID %d pero ejecutamos PID %d", pid_interrumpido, pid_a_ejecutar);
+                }
                 pthread_mutex_unlock(&mutex_interrupcion);
             }
             break;

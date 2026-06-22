@@ -69,6 +69,10 @@ void* cronometro_quantum(void* arg) {
         
         t_paquete* interrupcion = crear_paquete();
         interrupcion->codigo_operacion = INTERRUPCION_QUANTUM;
+        
+        // --- NUEVO: LE ADJUNTAMOS EL PID AL PAQUETE ---
+        agregar_a_paquete(interrupcion, &pid_esperado, sizeof(uint32_t));
+        
         enviar_paquete(interrupcion, socket_cpu);
         eliminar_paquete(interrupcion);
         
@@ -140,6 +144,9 @@ void evaluar_desalojo(t_pcb* pcb_nuevo) {
 
         t_paquete* paquete = crear_paquete();
         paquete->codigo_operacion = INTERRUPCION_DESALOJO;
+        // se le adjunta el PID al paquete
+        agregar_a_paquete(paquete, &(pcb_a_desalojar_global->pid), sizeof(uint32_t));
+
         enviar_paquete(paquete, socket_cpu);
         eliminar_paquete(paquete);
     }

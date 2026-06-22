@@ -37,6 +37,7 @@ const char* motivo_a_string(int motivo) {
         case PROCESO_SEG_FAULT:     return "PROCESO_SEG_FAULT";
         case INTERRUPCION_QUANTUM:  return "INTERRUPCION_QUANTUM";
         case INTERRUPCION_DESALOJO: return "INTERRUPCION_DESALOJO";
+        case INTERRUPCION_COMPACTACION: return "INTERRUPCION_COMPACTACION";
         default:                    return "DESCONOCIDO";
     }
 }
