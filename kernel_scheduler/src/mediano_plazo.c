@@ -13,6 +13,9 @@
 t_dictionary* stdin_pendientes = NULL;
 pthread_mutex_t mutex_stdin_pendientes;
 
+extern t_dictionary* pids_en_limbo_io;
+extern pthread_mutex_t mutex_limbo;
+
 void* cronometro_suspension(void* arg) {
     t_args_suspension* args = (t_args_suspension*) arg;
     uint32_t pid = args->pid_a_vigilar;
@@ -49,6 +52,29 @@ void* cronometro_suspension(void* arg) {
         // si kernel_memory nos da el OK de que guardó todo, lo metemos en la cola SUSP_BLOCK
         if (respuesta == RESPUESTA_OK) {
             encolar_en_susp_block(pcb_a_suspender); 
+
+            // sacar del limbo al proceso
+            char* key_pid = string_itoa(pid);
+            pthread_mutex_lock(&mutex_limbo);
+            bool termino_io = dictionary_has_key(pids_en_limbo_io, key_pid);
+            if (termino_io) {
+                // Borramos la bandera porque ya nos hicimos cargo
+                void* data = dictionary_remove(pids_en_limbo_io, key_pid);
+                free(data);
+            }
+            pthread_mutex_unlock(&mutex_limbo);
+
+            if (termino_io) {
+                log_info(logger_scheduler, "Rescatando PID %d: I/O completada mientras iba a SWAP. Pasando a SUSP_READY", pid);
+                t_pcb* pcb_rescatado = desencolar_de_susp_block_por_pid(pid);
+                
+                if (pcb_rescatado != NULL) {
+                    encolar_en_susp_ready(pcb_rescatado);
+                    // Forzamos al mediano plazo a que evalúe si hay memoria para traerlo de vuelta
+                    revisar_y_des_suspender_procesos(); 
+                }
+            }
+            free(key_pid);
         } else {
              log_error(logger_scheduler, "Error crítico: Kernel Memory falló al suspender PID: %d", pid);
              t_paquete* paquete_fin = crear_paquete();

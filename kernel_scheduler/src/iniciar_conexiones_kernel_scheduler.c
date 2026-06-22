@@ -15,6 +15,9 @@
 t_dictionary* direcciones_io_pendientes = NULL;
 pthread_mutex_t mutex_direcciones_io;
 
+t_dictionary* pids_en_limbo_io = NULL;
+pthread_mutex_t mutex_limbo;
+
 void devolver_proceso_a_cpu(t_pcb* pcb, int socket_cpu) {
     t_paquete* paquete_dispatch = crear_paquete();
     paquete_dispatch->codigo_operacion = DESPACHAR_PROCESO;
@@ -100,6 +103,39 @@ void* atender_cliente_scheduler(void* arg) {
                         estaba_suspendido = true;
                     }
                 }
+
+               if (pcb_recuperado == NULL) {
+                    log_warning(logger_scheduler, "PID %d transicionando a SWAP (Memoria ocupada). Registrando bandera de I/O en el Limbo.", pid_despierto);
+                    
+                    char* key_pid = string_itoa(pid_despierto);
+                    
+                    pthread_mutex_lock(&mutex_limbo);
+                    dictionary_put(pids_en_limbo_io, key_pid, string_duplicate("OK"));
+                    pthread_mutex_unlock(&mutex_limbo);
+
+                    if (socket_cliente == socket_io_stdin) {
+                        char* texto_ingresado = (char*) list_get(paquete, 1);
+                        
+                        pthread_mutex_lock(&mutex_direcciones_io);
+                        uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
+                        pthread_mutex_unlock(&mutex_direcciones_io);
+                        
+                        if (dir_fisica_ptr != NULL) {
+                            t_stdin_pendiente* pendiente = malloc(sizeof(t_stdin_pendiente));
+                            pendiente->texto = strdup(texto_ingresado);
+                            pendiente->dir_fisica = *dir_fisica_ptr;
+                            free(dir_fisica_ptr);
+                            
+                            pthread_mutex_lock(&mutex_stdin_pendientes);
+                            dictionary_put(stdin_pendientes, key_pid, pendiente);
+                            pthread_mutex_unlock(&mutex_stdin_pendientes);
+                        }
+                    }
+                    free(key_pid);
+                    list_destroy_and_destroy_elements(paquete, free);
+                    
+                    break;
+                } 
 
                if (pcb_recuperado != NULL) {
                     if (estaba_suspendido) {
@@ -539,6 +575,9 @@ void inicializar_gestor(char* path_config)
 
     stdin_pendientes = dictionary_create();
     pthread_mutex_init(&mutex_stdin_pendientes, NULL);
+
+    pids_en_limbo_io = dictionary_create();
+    pthread_mutex_init(&mutex_limbo, NULL);
 }
 
 
