@@ -563,6 +563,8 @@ void* escuchar_eventos_memoria(void* arg) {
                 break;
 
             case DESCONEXION_MSTICK:
+                t_list* paquete_bsod = recibir_paquete(socket);
+                list_destroy_and_destroy_elements(paquete_bsod, free);
                 log_error(logger_scheduler, "¡BLUE SCREEN OF DEATH! Kernel Memory reporta Memory Stick desconectado.");
                 log_error(logger_scheduler, "Finalizando TODOS los procesos activos por BSOD...");
                 destruir_colas();
@@ -678,38 +680,27 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
             enviar_paquete(peticion_lectura, socket_memoria);
 
             int respuesta_memoria_op = recibir_operacion(socket_memoria);
-            
-            if (respuesta_memoria_op == RESPUESTA_OK) {
-                t_list* respuesta_memoria = recibir_paquete(socket_memoria);
-                pthread_mutex_unlock(&mutex_socket_memoria);
-                eliminar_paquete(peticion_lectura);
-                
-                char* contenido_real = string_duplicate(list_get(respuesta_memoria, 0));
-                list_destroy_and_destroy_elements(respuesta_memoria, free);
 
+            t_list* respuesta_paquete = recibir_paquete(socket_memoria);
+            pthread_mutex_unlock(&mutex_socket_memoria);
+            eliminar_paquete(peticion_lectura);
+
+            if (respuesta_memoria_op == RESPUESTA_OK) { 
+                char* contenido_real = string_duplicate(list_get(respuesta_paquete, 0));
                 agregar_a_paquete(paquete_io, contenido_real, strlen(contenido_real) + 1);
                 socket_destino = socket_io_stdout;
-                
                 free(contenido_real);
             } 
             else if (respuesta_memoria_op == PROCESO_SEG_FAULT) {
-                t_list* paquete_basura = recibir_paquete(socket_memoria); // Limpiamos el buffer
-                list_destroy_and_destroy_elements(paquete_basura, free);
-                pthread_mutex_unlock(&mutex_socket_memoria);
-                eliminar_paquete(peticion_lectura);
-                
-                log_error(logger_scheduler, "Error de Memoria al leer STDOUT para PID %d. Segmentation Fault.", pid);
-                
-                // Le mandamos un mensaje de error a la IO para destrabarla
+                log_error(logger_scheduler, "Error de Memoria al leer STDOUT para PID %d. Segmentation Fault.", pid);     
                 char* error_str = "ERROR_MEMORIA_SEG_FAULT";
                 agregar_a_paquete(paquete_io, error_str, strlen(error_str) + 1);
                 socket_destino = socket_io_stdout;
             } 
             else {
-                pthread_mutex_unlock(&mutex_socket_memoria);
-                eliminar_paquete(peticion_lectura);
                 log_error(logger_scheduler, "Respuesta inesperada de Kernel Memory en STDOUT: %d", respuesta_memoria_op);
             }
+            list_destroy_and_destroy_elements(respuesta_paquete, free);
         }
         
         if (socket_destino != -1) {
@@ -740,7 +731,7 @@ void procesar_fin_proceso(int socket_cpu, char* motivo) {
         pthread_mutex_lock(&mutex_socket_memoria);
         enviar_paquete(paquete_fin,socket_memoria);
         eliminar_paquete(paquete_fin);
-        int respuesta_km = recibir_operacion(socket_memoria); 
+        recibir_operacion(socket_memoria); 
         t_list* paquete_vacio = recibir_paquete(socket_memoria);
         list_destroy_and_destroy_elements(paquete_vacio, free);
         pthread_mutex_unlock(&mutex_socket_memoria);

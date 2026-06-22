@@ -3,6 +3,8 @@
 #include "scheduler_gestor.h" 
 #include "iniciar_conexiones_kernel_scheduler.h"
 #include "utils.h"
+#include "manejo_pcb.h"
+#include "recursos.h"
 #include <unistd.h>
 #include <stdlib.h>
 #include <commons/string.h>
@@ -49,6 +51,27 @@ void* cronometro_suspension(void* arg) {
             encolar_en_susp_block(pcb_a_suspender); 
         } else {
              log_error(logger_scheduler, "Error crítico: Kernel Memory falló al suspender PID: %d", pid);
+             t_paquete* paquete_fin = crear_paquete();
+            paquete_fin->codigo_operacion = FINALIZAR_PROCESO;
+            agregar_a_paquete(paquete_fin, &pid, sizeof(uint32_t));
+            
+            pthread_mutex_lock(&mutex_socket_memoria);
+            enviar_paquete(paquete_fin, socket_memoria);
+            recibir_operacion(socket_memoria); 
+            t_list* paq_vacio = recibir_paquete(socket_memoria);
+            list_destroy_and_destroy_elements(paq_vacio, free);
+            pthread_mutex_unlock(&mutex_socket_memoria);
+            eliminar_paquete(paquete_fin);
+
+            liberar_mutex_retenidos_por_pid(pid);
+
+            t_estado estado_anterior = pcb_a_suspender->estado;
+            pcb_a_suspender->estado = EXIT;
+            log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pid, estado_a_string(estado_anterior));
+            log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de OUT_OF_MEMORY", pid);
+ 
+            destruir_pcb(pcb_a_suspender);
+            revisar_y_des_suspender_procesos();
         }
     } 
     return NULL;
