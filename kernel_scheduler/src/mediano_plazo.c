@@ -177,7 +177,6 @@ void revisar_y_des_suspender_procesos() {
             
             pthread_mutex_unlock(&mutex_socket_memoria);
             eliminar_paquete(paquete_dessusp);
-            // -----------------------------------------
 
             if(respuesta == RESPUESTA_OK){
                 t_pcb* pcb_real = list_remove(lista_susp, i);

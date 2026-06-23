@@ -61,12 +61,11 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
         if (pcb_solicitante->prioridad < recurso->pcb_propietario->prioridad) {
             uint32_t prio_ant = recurso->pcb_propietario->prioridad;
             recurso->pcb_propietario->prioridad = pcb_solicitante->prioridad;
-            log_info(logger_scheduler, "## %d Cambio de prioridad: %d a %d", 
+            log_info(logger_scheduler, "## %d Cambio de prioridad: %d - %d", 
                      recurso->pcb_propietario->pid, prio_ant, recurso->pcb_propietario->prioridad);
             reubicar_en_ready(recurso->pcb_propietario, prio_ant);
         }
 
-        // Bloqueamos al solicitante
         t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu); 
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
