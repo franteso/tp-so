@@ -47,34 +47,20 @@ void op_fetch_instruccion(t_list *paquete, int socket_cliente)
 void op_leer_memoria(t_list *paquete, int socket_cliente)
 {
     int pid = *(int *)list_get(paquete, 0);
-    uint32_t dir_logica_cruda = *(uint32_t *)list_get(paquete, 1);
+    uint32_t dir_fisica_cruda = *(uint32_t *)list_get(paquete, 1);
     int tamanio = *(int *)list_get(paquete, 2);
 
-    char pid_str[10];
-    sprintf(pid_str, "%d", pid);
-
-    pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria *proc = dictionary_get(procesos_activos, pid_str);
-
-    if (proc == NULL)
-    {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger_memory, "Proceso %d no encontrado", pid);
-        t_paquete *resp = crear_paquete();
-        resp->codigo_operacion = PROCESO_SEG_FAULT;
-        enviar_paquete_scheduler(resp);
-        eliminar_paquete(resp);
-        list_destroy_and_destroy_elements(paquete, free);
-        return;
-    }
-
+    // La CPU ya tradujo DL → DF. Recibimos DF directamente.
     t_dir_fisica dir_fisica;
-    int resultado = mmu_traducir(dir_logica_cruda, tamanio, proc->contexto.tabla_segmentos, &dir_fisica);
-    pthread_mutex_unlock(&mutex_procesos);
+    dir_fisica.base = dir_fisica_cruda;
+    dir_fisica.offset = 0;
 
-    if (resultado == 0)
+    log_info(logger_memory, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_cruda, tamanio);
+    char *bytes_leidos = leer_bytes_mstick(&dir_fisica, tamanio);
+
+    if (bytes_leidos == NULL)
     {
-        log_error(logger_memory, "PID: %d - Segmentation Fault", pid);
+        log_error(logger_memory, "PID: %d - Fallo al leer de MStick (desconectado?)", pid);
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = PROCESO_SEG_FAULT;
         enviar_paquete_scheduler(resp);
@@ -82,64 +68,34 @@ void op_leer_memoria(t_list *paquete, int socket_cliente)
         list_destroy_and_destroy_elements(paquete, free);
         return;
     }
-    else
-    {
-        log_info(logger_memory, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
-        char *bytes_leidos = leer_bytes_mstick(&dir_fisica, tamanio);
 
-        if (bytes_leidos == NULL)
-        {
-            log_error(logger_memory, "PID: %d - Fallo al leer de MStick (desconectado?)", pid);
-            t_paquete *resp = crear_paquete();
-            resp->codigo_operacion = PROCESO_SEG_FAULT;
-            enviar_paquete_scheduler(resp);
-            eliminar_paquete(resp);
-            list_destroy_and_destroy_elements(paquete, free);
-            return;
-        }
-
-        t_paquete *resp = crear_paquete();
-        resp->codigo_operacion = RESPUESTA_OK;
-        agregar_a_paquete(resp, bytes_leidos, tamanio);
-        enviar_paquete_scheduler(resp);
-        eliminar_paquete(resp);
-        free(bytes_leidos);
-        list_destroy_and_destroy_elements(paquete, free);
-    }
+    t_paquete *resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    agregar_a_paquete(resp, bytes_leidos, tamanio);
+    enviar_paquete_scheduler(resp);
+    eliminar_paquete(resp);
+    free(bytes_leidos);
+    list_destroy_and_destroy_elements(paquete, free);
 }
 
 void op_escribir_memoria(t_list *paquete, int socket_cliente)
 {
     int pid = *(int *)list_get(paquete, 0);
-    uint32_t dir_logica_cruda = *(uint32_t *)list_get(paquete, 1);
+    uint32_t dir_fisica_cruda = *(uint32_t *)list_get(paquete, 1);
     int tamanio = *(int *)list_get(paquete, 2);
     char *bytes_escribir = (char *)list_get(paquete, 3);
 
-    char pid_str[10];
-    sprintf(pid_str, "%d", pid);
-
-    pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria *proc = dictionary_get(procesos_activos, pid_str);
-
-    if (proc == NULL)
-    {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger_memory, "Proceso %d no encontrado", pid);
-        t_paquete *resp = crear_paquete();
-        resp->codigo_operacion = PROCESO_SEG_FAULT;
-        enviar_paquete_scheduler(resp);
-        eliminar_paquete(resp);
-        list_destroy_and_destroy_elements(paquete, free);
-        return;
-    }
-
+    // La CPU ya tradujo DL → DF. Recibimos DF directamente.
     t_dir_fisica dir_fisica;
-    int resultado = mmu_traducir(dir_logica_cruda, tamanio, proc->contexto.tabla_segmentos, &dir_fisica);
-    pthread_mutex_unlock(&mutex_procesos);
+    dir_fisica.base = dir_fisica_cruda;
+    dir_fisica.offset = 0;
 
-    if (resultado == 0)
+    log_info(logger_memory, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_cruda, tamanio);
+    int resultado_escritura = escribir_bytes_mstick(&dir_fisica, tamanio, bytes_escribir);
+
+    if (resultado_escritura == -1)
     {
-        log_error(logger_memory, "PID: %d - Segmentation Fault", pid);
+        log_error(logger_memory, "PID: %d - Fallo al escribir en MStick (desconectado?)", pid);
         t_paquete *resp = crear_paquete();
         resp->codigo_operacion = PROCESO_SEG_FAULT;
         enviar_paquete_scheduler(resp);
@@ -147,28 +103,12 @@ void op_escribir_memoria(t_list *paquete, int socket_cliente)
         list_destroy_and_destroy_elements(paquete, free);
         return;
     }
-    else
-    {
-        log_info(logger_memory, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
-        int resultado_escritura = escribir_bytes_mstick(&dir_fisica, tamanio, bytes_escribir);
 
-        if (resultado_escritura == -1)
-        {
-            log_error(logger_memory, "PID: %d - Fallo al escribir en MStick (desconectado?)", pid);
-            t_paquete *resp = crear_paquete();
-            resp->codigo_operacion = PROCESO_SEG_FAULT;
-            enviar_paquete_scheduler(resp);
-            eliminar_paquete(resp);
-            list_destroy_and_destroy_elements(paquete, free);
-            return;
-        }
-
-        t_paquete *resp = crear_paquete();
-        resp->codigo_operacion = RESPUESTA_OK;
-        enviar_paquete_scheduler(resp);
-        eliminar_paquete(resp);
-        list_destroy_and_destroy_elements(paquete, free);
-    }
+    t_paquete *resp = crear_paquete();
+    resp->codigo_operacion = RESPUESTA_OK;
+    enviar_paquete_scheduler(resp);
+    eliminar_paquete(resp);
+    list_destroy_and_destroy_elements(paquete, free);
 }
 
 int agregar_memoria(int sizeM, int socket_cliente, char* ip, char* puerto)
