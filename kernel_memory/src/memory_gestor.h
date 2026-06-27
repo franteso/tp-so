@@ -45,6 +45,7 @@ typedef struct {
     int base; 
     char ip[16];
     char puerto[10];
+    pthread_mutex_t mutex_socket; 
 } t_mem_stick;
 
 typedef struct {

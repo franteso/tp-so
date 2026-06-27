@@ -15,6 +15,9 @@
 t_dictionary* direcciones_io_pendientes = NULL;
 pthread_mutex_t mutex_direcciones_io;
 
+t_dictionary* pids_en_limbo_io = NULL;
+pthread_mutex_t mutex_limbo;
+
 void devolver_proceso_a_cpu(t_pcb* pcb, int socket_cpu) {
     t_paquete* paquete_dispatch = crear_paquete();
     paquete_dispatch->codigo_operacion = DESPACHAR_PROCESO;
@@ -86,58 +89,144 @@ void* atender_cliente_scheduler(void* arg) {
                 break;
             }
             case IO_FINISHED: {
-               log_info(logger_scheduler,"antes de memcopy");
-               t_list* paquete = recibir_paquete(socket_cliente);
+                t_list* paquete = recibir_paquete(socket_cliente);
                 uint32_t pid_despierto;
-                log_info(logger_scheduler,"antes de memcopy");
                 memcpy(&pid_despierto, list_get(paquete, 0), sizeof(uint32_t));
-                log_info(logger_scheduler,"pasa de memcopy");
-                if (socket_cliente == socket_io_stdin) {
-                    char* texto_ingresado = (char*) list_get(paquete, 1);
+                log_info(logger_scheduler,"IO_FINISHED recibido para PID %d", pid_despierto);
+
+                t_pcb* pcb_recuperado = desencolar_de_block_por_pid(pid_despierto);
+                bool estaba_suspendido = false;
+
+                if (pcb_recuperado == NULL) {
+                    pcb_recuperado = desencolar_de_susp_block_por_pid(pid_despierto);
+                    if (pcb_recuperado != NULL) {
+                        estaba_suspendido = true;
+                    }
+                }
+
+               if (pcb_recuperado == NULL) {
+                    log_warning(logger_scheduler, "PID %d transicionando a SWAP (Memoria ocupada). Registrando bandera de I/O en el Limbo.", pid_despierto);
+                    
                     char* key_pid = string_itoa(pid_despierto);
                     
-                    pthread_mutex_lock(&mutex_direcciones_io);
-                    uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
-                    pthread_mutex_unlock(&mutex_direcciones_io);
-                    
-                    free(key_pid);
-                    
-            
-                    if (dir_fisica_ptr == NULL) {
-                        log_error(logger_scheduler, "CRÍTICO: No se encontró la dir_fisica de STDIN para PID %d", pid_despierto);
-                        list_destroy_and_destroy_elements(paquete, free);
-                        break; 
+                    pthread_mutex_lock(&mutex_limbo);
+                    dictionary_put(pids_en_limbo_io, key_pid, string_duplicate("OK"));
+                    pthread_mutex_unlock(&mutex_limbo);
+
+                    if (socket_cliente == socket_io_stdin) {
+                        char* texto_ingresado = (char*) list_get(paquete, 1);
+                        
+                        pthread_mutex_lock(&mutex_direcciones_io);
+                        uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
+                        pthread_mutex_unlock(&mutex_direcciones_io);
+                        
+                        if (dir_fisica_ptr != NULL) {
+                            t_stdin_pendiente* pendiente = malloc(sizeof(t_stdin_pendiente));
+                            pendiente->texto = strdup(texto_ingresado);
+                            pendiente->dir_fisica = *dir_fisica_ptr;
+                            free(dir_fisica_ptr);
+                            
+                            pthread_mutex_lock(&mutex_stdin_pendientes);
+                            dictionary_put(stdin_pendientes, key_pid, pendiente);
+                            pthread_mutex_unlock(&mutex_stdin_pendientes);
+                        }
                     }
+                    free(key_pid);
+                    list_destroy_and_destroy_elements(paquete, free);
                     
-                  
-                    uint32_t dir_fisica = *dir_fisica_ptr; 
-                    free(dir_fisica_ptr); 
+                    break;
+                } 
 
-                    uint32_t tamanio = strlen(texto_ingresado) + 1;
-
-                    log_info(logger_scheduler, "Guardando entrada de STDIN en Memoria para PID: %d", pid_despierto);
-
-                    t_paquete* peticion_escritura = crear_paquete();
-                    peticion_escritura->codigo_operacion = ESCRIBIR_MEMORIA;
-                    agregar_a_paquete(peticion_escritura, &pid_despierto, sizeof(uint32_t));
-                    agregar_a_paquete(peticion_escritura, &dir_fisica, sizeof(uint32_t));
-                    agregar_a_paquete(peticion_escritura, &tamanio, sizeof(uint32_t));
-                    agregar_a_paquete(peticion_escritura, texto_ingresado, tamanio);
-                    
-                    pthread_mutex_lock(&mutex_socket_memoria);
-                    enviar_paquete(peticion_escritura, socket_memoria);
-                    int resp_escritura = recibir_operacion(socket_memoria); 
-                    if(resp_escritura == RESPUESTA_OK){
+               if (pcb_recuperado != NULL) {
+                    if (estaba_suspendido) {
+                        t_paquete* paquete_dessusp = crear_paquete();
+                        paquete_dessusp->codigo_operacion = DESSUSPENDER_PROCESO;
+                        agregar_a_paquete(paquete_dessusp, &(pcb_recuperado->pid), sizeof(uint32_t));
+                        
+                        pthread_mutex_lock(&mutex_socket_memoria);
+                        enviar_paquete(paquete_dessusp, socket_memoria);
+                        int respuesta = recibir_operacion(socket_memoria);
                         t_list* paquete_vacio = recibir_paquete(socket_memoria);
                         list_destroy_and_destroy_elements(paquete_vacio, free);
+                        pthread_mutex_unlock(&mutex_socket_memoria);
+                        eliminar_paquete(paquete_dessusp);
+                       
+                        if(respuesta != RESPUESTA_OK){
+                            log_warning(logger_scheduler, "No se pudo desuspender PID %d (sin memoria). Queda en SUSP_READY esperando.", pcb_recuperado->pid);
+                            
+                            if (socket_cliente == socket_io_stdin) {
+                                char* texto_ingresado = (char*) list_get(paquete, 1);
+                                char* key_pid = string_itoa(pid_despierto);
+                                
+                                pthread_mutex_lock(&mutex_direcciones_io);
+                                uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
+                                pthread_mutex_unlock(&mutex_direcciones_io);
+                                
+                                if (dir_fisica_ptr != NULL) {
+                                    t_stdin_pendiente* pendiente = malloc(sizeof(t_stdin_pendiente));
+                                    pendiente->texto = strdup(texto_ingresado);
+                                    pendiente->dir_fisica = *dir_fisica_ptr;
+                                    free(dir_fisica_ptr);
+                                    
+                                    pthread_mutex_lock(&mutex_stdin_pendientes);
+                                    dictionary_put(stdin_pendientes, key_pid, pendiente);
+                                    pthread_mutex_unlock(&mutex_stdin_pendientes);
+                                }
+                                free(key_pid);
+                            }
+                            
+                            encolar_en_susp_ready(pcb_recuperado);
+                            list_destroy_and_destroy_elements(paquete, free);
+                            break; 
+                        }
+                        log_info(logger_scheduler, "Proceso %d desuspendido correctamente tras IO", pcb_recuperado->pid);
                     }
-                    pthread_mutex_unlock(&mutex_socket_memoria);
-                    eliminar_paquete(peticion_escritura);
-                }
-                
-                t_pcb* pcb_recuperado = desencolar_de_block_por_pid(pid_despierto);
 
-                if (pcb_recuperado != NULL) {
+                    // Dessuspension exitosa o no estaba suspendido: flujo normal
+                    if (socket_cliente == socket_io_stdin) {
+                        char* texto_ingresado = (char*) list_get(paquete, 1);
+                        char* key_pid = string_itoa(pid_despierto);
+                        
+                        pthread_mutex_lock(&mutex_direcciones_io);
+                        uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
+                        pthread_mutex_unlock(&mutex_direcciones_io);
+                        
+                        free(key_pid);
+                        
+                        if (dir_fisica_ptr == NULL) {
+                            log_error(logger_scheduler, "CRÍTICO: No se encontró la dir_fisica de STDIN para PID %d", pid_despierto);
+                        } else {
+                            uint32_t dir_fisica = *dir_fisica_ptr; 
+                            free(dir_fisica_ptr); 
+
+                            uint32_t tamanio = strlen(texto_ingresado) + 1;
+
+                            log_info(logger_scheduler, "Guardando entrada de STDIN en Memoria para PID: %d", pid_despierto);
+
+                            t_paquete* peticion_escritura = crear_paquete();
+                            peticion_escritura->codigo_operacion = ESCRIBIR_MEMORIA;
+                            agregar_a_paquete(peticion_escritura, &pid_despierto, sizeof(uint32_t));
+                            agregar_a_paquete(peticion_escritura, &dir_fisica, sizeof(uint32_t));
+                            agregar_a_paquete(peticion_escritura, &tamanio, sizeof(uint32_t));
+                            agregar_a_paquete(peticion_escritura, texto_ingresado, tamanio);
+                            
+                            pthread_mutex_lock(&mutex_socket_memoria);
+                            enviar_paquete(peticion_escritura, socket_memoria);
+                            int resp_escritura = recibir_operacion(socket_memoria); 
+                            
+                            t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                            list_destroy_and_destroy_elements(paquete_vacio, free);
+
+                            if(resp_escritura == RESPUESTA_OK){
+                                // Éxito
+                            } else {
+                                log_error(logger_scheduler, "Error escribiendo en memoria el STDIN");
+                            }
+                            pthread_mutex_unlock(&mutex_socket_memoria);
+                            eliminar_paquete(peticion_escritura);
+                        }
+                    }
+                    
                     t_estado estado_anterior = pcb_recuperado->estado;
                     pcb_recuperado->estado = READY;
                     log_info(logger_scheduler, "## (%d) finalizó IO y pasa de %s a READY", 
@@ -146,17 +235,7 @@ void* atender_cliente_scheduler(void* arg) {
                     encolar_en_ready(pcb_recuperado);
 
                 } else {
-                    pcb_recuperado = desencolar_de_susp_block_por_pid(pid_despierto);
-
-                    if (pcb_recuperado != NULL) {
-                        t_estado estado_anterior = pcb_recuperado->estado;
-                        pcb_recuperado->estado = SUSP_READY;
-                        log_info(logger_scheduler, "## (%d) finalizó IO y pasa de %s a SUSP_READY", 
-                                 pcb_recuperado->pid, estado_a_string(estado_anterior));
-                        encolar_en_susp_ready(pcb_recuperado);
-                    } else {
-                        log_warning(logger_scheduler, "Llegó IO_FINISHED pero no se encontró el PID %d ni en BLOCK ni en SUSP_BLOCK.", pid_despierto);
-                    }
+                    log_warning(logger_scheduler, "Llegó IO_FINISHED pero no se encontró el PID %d ni en BLOCK ni en SUSP_BLOCK.", pid_despierto);
                 }
                 list_destroy_and_destroy_elements(paquete, free);
                 break;
@@ -259,10 +338,8 @@ void* atender_cliente_scheduler(void* arg) {
                 pthread_mutex_lock(&mutex_socket_memoria);
                 enviar_paquete(peticion_memoria, socket_memoria);
                 int respuesta_memoria = recibir_operacion(socket_memoria);
-                if (respuesta_memoria == RESPUESTA_OK) {
-                    t_list* paquete_vacio = recibir_paquete(socket_memoria);
-                    list_destroy_and_destroy_elements(paquete_vacio, free);
-                }
+                t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                list_destroy_and_destroy_elements(paquete_vacio, free);
                 pthread_mutex_unlock(&mutex_socket_memoria);
                 eliminar_paquete(peticion_memoria);
 
@@ -273,11 +350,9 @@ void* atender_cliente_scheduler(void* arg) {
                     activar_pausa_compactacion();
                     interrumpir_cpus_por_compactacion(socket_cliente);
 
-                    // esperamos hasta que el tamanio de la lista sea 1, que es cuando solo esta la cpu bloqueada que pidio memoria 
                     bool cpus_vacias = false;
                     while(!cpus_vacias){
                         pthread_mutex_lock(&mutex_cpus_ocupadas);
-                        
                         if (dictionary_size(cpus_ocupadas) <= 1) {
                             cpus_vacias = true;
                         }
@@ -291,22 +366,46 @@ void* atender_cliente_scheduler(void* arg) {
                    
                     t_paquete* orden_compactar = crear_paquete();
                     orden_compactar->codigo_operacion = INICIAR_COMPACTACION;
-                    
                     pthread_mutex_lock(&mutex_socket_memoria);
                     enviar_paquete(orden_compactar, socket_memoria);
                     int conf_compactacion = recibir_operacion(socket_memoria);
+                    t_list* paquete_vacio2 = recibir_paquete(socket_memoria);
+                    list_destroy_and_destroy_elements(paquete_vacio2, free);
                     pthread_mutex_unlock(&mutex_socket_memoria);
+                    
                     eliminar_paquete(orden_compactar);
                     desactivar_pausa_compactacion();
 
-                    if (conf_compactacion == COMPACTACION_OK) {
-                        devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
+                    if (conf_compactacion == COMPACTACION_OK || conf_compactacion == RESPUESTA_OK) {
+                        
+                        log_info(logger_scheduler, "Compactación exitosa. Reintentando MEM_ALLOC para PID %d", pcb_ejecutando->pid);
+                        t_paquete* peticion_retry = crear_paquete();
+                        peticion_retry->codigo_operacion = CREAR_SEGMENTO;
+                        agregar_a_paquete(peticion_retry, &(pcb_ejecutando->pid), sizeof(uint32_t));
+                        agregar_a_paquete(peticion_retry, &id_segmento, sizeof(uint32_t));
+                        agregar_a_paquete(peticion_retry, &tamanio_pedido, sizeof(uint32_t));
+                        
+                        pthread_mutex_lock(&mutex_socket_memoria);
+                        enviar_paquete(peticion_retry, socket_memoria);
+                        
+                        int resp_retry = recibir_operacion(socket_memoria);
+                        t_list* basurita = recibir_paquete(socket_memoria);
+                        list_destroy_and_destroy_elements(basurita, free);
+                        
+                        pthread_mutex_unlock(&mutex_socket_memoria);
+                        eliminar_paquete(peticion_retry);
+            
+                        if (resp_retry == RESPUESTA_OK) {
+                            devolver_proceso_a_cpu(pcb_ejecutando, socket_cliente);
+                        } else {
+                            log_error(logger_scheduler, "Incluso tras compactar no hay memoria para PID %d.", pcb_ejecutando->pid);
+                            procesar_fin_proceso(socket_cliente, "OUT_OF_MEMORY");
+                        }
                     } else {
                         log_error(logger_scheduler, "Fallo crítico en la compactación. Abortando proceso.");
                         procesar_fin_proceso(socket_cliente, "OUT_OF_MEMORY");
                     }
                 } else {
-                    // no hay memoria 
                     log_error(logger_scheduler, "Out Of Memory para PID %d. Murió.", pcb_ejecutando->pid);
                     procesar_fin_proceso(socket_cliente, "OUT_OF_MEMORY");
                 }
@@ -345,18 +444,14 @@ void* atender_cliente_scheduler(void* arg) {
 
                     // esperar confirmación de la memoria 
                     int respuesta_km = recibir_operacion(socket_memoria);
+                    t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                    list_destroy_and_destroy_elements(paquete_vacio, free);
+                    pthread_mutex_unlock(&mutex_socket_memoria);
 
                     if (respuesta_km == RESPUESTA_OK) {
-                        t_list* paquete_vacio = recibir_paquete(socket_memoria);
-                        list_destroy_and_destroy_elements(paquete_vacio, free);
-
-                        pthread_mutex_unlock(&mutex_socket_memoria);
-
                         log_info(logger_scheduler, "Memoria liberada por MEM_FREE. Despertando Mediano Plazo...");
                         revisar_y_des_suspender_procesos();
-                    }else {
-                        // Si ocurre un fallo en Memoria, liberamos igual para no colgar el sistema
-                        pthread_mutex_unlock(&mutex_socket_memoria);
+                    } else {
                         log_error(logger_scheduler, "Error desde Kernel Memory al intentar hacer MEM_FREE");
                     }
                     
@@ -477,6 +572,12 @@ void inicializar_gestor(char* path_config)
 
     direcciones_io_pendientes = dictionary_create();
     pthread_mutex_init(&mutex_direcciones_io, NULL);
+
+    stdin_pendientes = dictionary_create();
+    pthread_mutex_init(&mutex_stdin_pendientes, NULL);
+
+    pids_en_limbo_io = dictionary_create();
+    pthread_mutex_init(&mutex_limbo, NULL);
 }
 
 
@@ -489,7 +590,7 @@ void* escuchar_eventos_memoria(void* arg) {
 
         if(cod_op == -1) {
             log_error(logger_scheduler, "Se perdió la conexión del canal de eventos con Kernel Memory.");
-            break;
+            exit(EXIT_FAILURE);
         }
 
         switch(cod_op) {
@@ -501,6 +602,8 @@ void* escuchar_eventos_memoria(void* arg) {
                 break;
 
             case DESCONEXION_MSTICK:
+                t_list* paquete_bsod = recibir_paquete(socket);
+                list_destroy_and_destroy_elements(paquete_bsod, free);
                 log_error(logger_scheduler, "¡BLUE SCREEN OF DEATH! Kernel Memory reporta Memory Stick desconectado.");
                 log_error(logger_scheduler, "Finalizando TODOS los procesos activos por BSOD...");
                 destruir_colas();
@@ -616,38 +719,27 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
             enviar_paquete(peticion_lectura, socket_memoria);
 
             int respuesta_memoria_op = recibir_operacion(socket_memoria);
-            
-            if (respuesta_memoria_op == RESPUESTA_OK) {
-                t_list* respuesta_memoria = recibir_paquete(socket_memoria);
-                pthread_mutex_unlock(&mutex_socket_memoria);
-                eliminar_paquete(peticion_lectura);
-                
-                char* contenido_real = string_duplicate(list_get(respuesta_memoria, 0));
-                list_destroy_and_destroy_elements(respuesta_memoria, free);
 
+            t_list* respuesta_paquete = recibir_paquete(socket_memoria);
+            pthread_mutex_unlock(&mutex_socket_memoria);
+            eliminar_paquete(peticion_lectura);
+
+            if (respuesta_memoria_op == RESPUESTA_OK) { 
+                char* contenido_real = string_duplicate(list_get(respuesta_paquete, 0));
                 agregar_a_paquete(paquete_io, contenido_real, strlen(contenido_real) + 1);
                 socket_destino = socket_io_stdout;
-                
                 free(contenido_real);
             } 
             else if (respuesta_memoria_op == PROCESO_SEG_FAULT) {
-                t_list* paquete_basura = recibir_paquete(socket_memoria); // Limpiamos el buffer
-                list_destroy_and_destroy_elements(paquete_basura, free);
-                pthread_mutex_unlock(&mutex_socket_memoria);
-                eliminar_paquete(peticion_lectura);
-                
-                log_error(logger_scheduler, "Error de Memoria al leer STDOUT para PID %d. Segmentation Fault.", pid);
-                
-                // Le mandamos un mensaje de error a la IO para destrabarla
+                log_error(logger_scheduler, "Error de Memoria al leer STDOUT para PID %d. Segmentation Fault.", pid);     
                 char* error_str = "ERROR_MEMORIA_SEG_FAULT";
                 agregar_a_paquete(paquete_io, error_str, strlen(error_str) + 1);
                 socket_destino = socket_io_stdout;
             } 
             else {
-                pthread_mutex_unlock(&mutex_socket_memoria);
-                eliminar_paquete(peticion_lectura);
                 log_error(logger_scheduler, "Respuesta inesperada de Kernel Memory en STDOUT: %d", respuesta_memoria_op);
             }
+            list_destroy_and_destroy_elements(respuesta_paquete, free);
         }
         
         if (socket_destino != -1) {
@@ -678,12 +770,9 @@ void procesar_fin_proceso(int socket_cpu, char* motivo) {
         pthread_mutex_lock(&mutex_socket_memoria);
         enviar_paquete(paquete_fin,socket_memoria);
         eliminar_paquete(paquete_fin);
-        int respuesta_km = recibir_operacion(socket_memoria); 
-        
-        if(respuesta_km == RESPUESTA_OK) {
-            t_list* paquete_vacio = recibir_paquete(socket_memoria);
-            list_destroy_and_destroy_elements(paquete_vacio, free);
-        }
+        recibir_operacion(socket_memoria); 
+        t_list* paquete_vacio = recibir_paquete(socket_memoria);
+        list_destroy_and_destroy_elements(paquete_vacio, free);
         pthread_mutex_unlock(&mutex_socket_memoria);
 
         t_estado estado_anterior = pcb_terminado->estado;
@@ -716,11 +805,19 @@ void interrumpir_cpus_por_compactacion(int socket_cpu_excluida) {
 
         // la cpu que pidio memoria ya esta bloqueada porque no habia
         if (socket_cpu_actual != socket_cpu_excluida) {
-            t_paquete* interrupcion = crear_paquete();
-            interrupcion->codigo_operacion = INTERRUPCION_COMPACTACION;
-            enviar_paquete(interrupcion, socket_cpu_actual);
-            eliminar_paquete(interrupcion);
-            log_info(logger_scheduler, "Enviada señal de desalojo por compactación a CPU socket: %d", socket_cpu_actual);
+            t_pcb* pcb_actual = (t_pcb*) dictionary_get(cpus_ocupadas, key);
+            
+            if (pcb_actual != NULL) {
+                t_paquete* interrupcion = crear_paquete();
+                interrupcion->codigo_operacion = INTERRUPCION_COMPACTACION;
+                
+                // LE ADJUNTAMOS EL PID AL PAQUETE
+                agregar_a_paquete(interrupcion, &(pcb_actual->pid), sizeof(uint32_t));
+                
+                enviar_paquete(interrupcion, socket_cpu_actual);
+                eliminar_paquete(interrupcion);
+                log_info(logger_scheduler, "Enviada señal de desalojo por compactación a CPU socket: %d para PID %d", socket_cpu_actual, pcb_actual->pid);
+            }
         }
     }
     list_destroy(claves);

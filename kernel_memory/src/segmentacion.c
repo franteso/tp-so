@@ -1,5 +1,6 @@
 #include "segmentacion.h"
 #include "com_stick_swap.h"
+
 static void destruir_bloques_swap_seg(void *elemento)
 {
     t_list *lista = (t_list *)elemento;
@@ -261,8 +262,12 @@ int compactacion()
         segment->base = base_actual;
         pthread_mutex_unlock(&mutex_procesos);
         
-        mandar_segmento_stick(segment, (void *)datos_a_mover);
-        free(datos_a_mover);
+        if (datos_a_mover != NULL) {
+            mandar_segmento_stick(segment, (void *)datos_a_mover);
+            free(datos_a_mover);
+        } else {
+            log_error(logger_memory, "No se pudo leer el segmento %d para compactar. MStick desconectado.", segment->id);
+        }
         base_actual += segment->limite;
     }
     // pthread_mutex_unlock(&mutex_procesos); ya lo liberamos antes
@@ -276,7 +281,7 @@ int compactacion()
     pthread_mutex_unlock(&mutex_segment);
 
     list_destroy(todos_los_segmentos);
-    list_destroy_and_destroy_elements(llaves_de_procesos, free); // BUG-12: Liberar strings de las keys
+    list_destroy(llaves_de_procesos);
     return COMPACTACION_OK;
 }
 
@@ -296,4 +301,11 @@ int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_list* tabla_segmentos
         }
     }
     return 0; // segmento no existe
+}
+
+
+void enviar_paquete_scheduler(t_paquete* paquete) {
+    pthread_mutex_lock(&mutex_socket_scheduler);
+    enviar_paquete(paquete, socket_scheduler);
+    pthread_mutex_unlock(&mutex_socket_scheduler);
 }

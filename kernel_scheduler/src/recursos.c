@@ -22,6 +22,11 @@ void crear_recurso(char* nombre_recurso) {
     pthread_mutex_init(&(nuevo_recurso->mutex_interno), NULL);
 
     pthread_mutex_lock(&mutex_tabla_recursos);
+    if (dictionary_has_key(tabla_recursos, nombre_recurso)) {
+        log_warning(logger_scheduler, "Se intentó crear el Mutex '%s' pero ya existía. Ignorando.", nombre_recurso);
+        pthread_mutex_unlock(&mutex_tabla_recursos);
+        return;
+    }
     dictionary_put(tabla_recursos, nombre_recurso, nuevo_recurso);
     pthread_mutex_unlock(&mutex_tabla_recursos);
     
@@ -29,44 +34,38 @@ void crear_recurso(char* nombre_recurso) {
 }
 
 void lock_recurso(char* nombre_recurso, int socket_cpu) {
-    pthread_mutex_lock(&mutex_tabla_recursos);
-    t_recurso* recurso = dictionary_get(tabla_recursos, nombre_recurso);
-    pthread_mutex_unlock(&mutex_tabla_recursos);
-
-    if (recurso == NULL) {
-        log_error(logger_scheduler, "El recurso '%s' no existe.", nombre_recurso);
-        return;
-    }
-
-    pthread_mutex_lock(&(recurso->mutex_interno));
-
     char* key = string_itoa(socket_cpu);
     pthread_mutex_lock(&mutex_cpus_ocupadas);
     t_pcb* pcb_solicitante = (t_pcb*) dictionary_get(cpus_ocupadas, key); 
     pthread_mutex_unlock(&mutex_cpus_ocupadas);
     free(key);
 
-    if (recurso->pcb_propietario == NULL) {
+    pthread_mutex_lock(&mutex_tabla_recursos);
+    t_recurso* recurso = dictionary_get(tabla_recursos, nombre_recurso);
+    pthread_mutex_unlock(&mutex_tabla_recursos);
 
+    if (recurso == NULL) {
+        log_error(logger_scheduler, "El recurso '%s' no existe. Abortando.", nombre_recurso);
+        procesar_fin_proceso(socket_cpu, "INVALID_RESOURCE");
+        return;
+    }
+
+    pthread_mutex_lock(&(recurso->mutex_interno));
+
+    if (recurso->pcb_propietario == NULL) {
         recurso->pcb_propietario = pcb_solicitante;
         log_info(logger_scheduler, "## (%d) Toma el Mutex %s", pcb_solicitante->pid, nombre_recurso);
-        // Le mandamos OK a la CPU para que pase a la siguiente instrucción
-        
         devolver_proceso_a_cpu(pcb_solicitante, socket_cpu);
 
     } else {
-        // EL RECURSO ESTÁ OCUPADO -> Verificamos Inversión de Prioridades
         if (pcb_solicitante->prioridad < recurso->pcb_propietario->prioridad) {
             uint32_t prio_ant = recurso->pcb_propietario->prioridad;
             recurso->pcb_propietario->prioridad = pcb_solicitante->prioridad;
-            
-            log_info(logger_scheduler, "## %d Cambio de prioridad: %d a %d", 
+            log_info(logger_scheduler, "## %d Cambio de prioridad: %d - %d", 
                      recurso->pcb_propietario->pid, prio_ant, recurso->pcb_propietario->prioridad);
-
             reubicar_en_ready(recurso->pcb_propietario, prio_ant);
         }
 
-        // Bloqueamos al solicitante
         t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu); 
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
@@ -81,23 +80,31 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
 }
 
 void unlock_recurso(char* nombre_recurso, int socket_cpu) {
-    // 1. Buscamos el recurso
-    pthread_mutex_lock(&mutex_tabla_recursos);
-    t_recurso* recurso = dictionary_get(tabla_recursos, nombre_recurso);
-    pthread_mutex_unlock(&mutex_tabla_recursos);
-
-    if (recurso == NULL) {
-        log_error(logger_scheduler, "El recurso '%s' no existe.", nombre_recurso);
-        return;
-    }
-
     char* key = string_itoa(socket_cpu);
     pthread_mutex_lock(&mutex_cpus_ocupadas);
     t_pcb* pcb_liberador = (t_pcb*) dictionary_get(cpus_ocupadas, key);
     pthread_mutex_unlock(&mutex_cpus_ocupadas);
     free(key);
 
-    // Restauramos la prioridad original si es que había heredado alguna
+    pthread_mutex_lock(&mutex_tabla_recursos);
+    t_recurso* recurso = dictionary_get(tabla_recursos, nombre_recurso);
+    pthread_mutex_unlock(&mutex_tabla_recursos);
+
+    if (recurso == NULL) {
+        log_error(logger_scheduler, "El recurso '%s' no existe.", nombre_recurso);
+        procesar_fin_proceso(socket_cpu, "INVALID_RESOURCE");
+        return;
+    }
+
+    pthread_mutex_lock(&(recurso->mutex_interno));
+
+    if (recurso->pcb_propietario == NULL || recurso->pcb_propietario->pid != pcb_liberador->pid) {
+        pthread_mutex_unlock(&(recurso->mutex_interno)); 
+        log_error(logger_scheduler, "PID %d intentó liberar Mutex '%s' que no posee. Abortando.", pcb_liberador->pid, nombre_recurso);
+        procesar_fin_proceso(socket_cpu, "ILLEGAL_OPERATION");
+        return;
+    }
+
     if (pcb_liberador != NULL && pcb_liberador->prioridad != pcb_liberador->prioridad_original) {
         uint32_t prio_ant = pcb_liberador->prioridad;
         pcb_liberador->prioridad = pcb_liberador->prioridad_original;
@@ -105,8 +112,6 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
         log_info(logger_scheduler, "## %d Cambio de prioridad: %d - %d", 
                  pcb_liberador->pid, prio_ant, pcb_liberador->prioridad);
     }
-
-    pthread_mutex_lock(&(recurso->mutex_interno));
     
     if (pcb_liberador != NULL) {
         log_info(logger_scheduler, "## (%d) Libera el Mutex %s", pcb_liberador->pid, nombre_recurso); 
@@ -116,7 +121,7 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
         recurso->pcb_propietario = NULL;
     } else {
         t_pcb* pcb_desbloqueado = (t_pcb*) queue_pop(recurso->cola_bloqueados);
-        recurso->pcb_propietario = pcb_desbloqueado; // El nuevo dueño
+        recurso->pcb_propietario = pcb_desbloqueado; 
         encolar_en_ready(pcb_desbloqueado); 
     }
 

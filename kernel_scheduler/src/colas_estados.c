@@ -77,8 +77,10 @@ void encolar_en_new(t_pcb* pcb) {
     queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mutex_cola_new);
     
-    log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
-             pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado)); 
+    if (estado_anterior != NEW) {
+        log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado %s", 
+                 pcb->pid, estado_a_string(estado_anterior), estado_a_string(pcb->estado)); 
+    }
     sem_post(&sem_procesos_new);
 }
 

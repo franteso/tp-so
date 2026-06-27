@@ -22,6 +22,26 @@ int ejecutar_proceso_en_cpu(int pid)
     return motivo_salida;
 }
 
+const char* motivo_a_string(int motivo) {
+    switch (motivo) {
+        case SYSCALL_SLEEP:         return "SYSCALL_SLEEP";
+        case SYSCALL_EXIT:          return "SYSCALL_EXIT";
+        case SYSCALL_INIT_PROC:     return "SYSCALL_INIT_PROC";
+        case SYSCALL_MEM_ALLOC:     return "SYSCALL_MEM_ALLOC";
+        case SYSCALL_MEM_FREE:      return "SYSCALL_MEM_FREE";
+        case SYSCALL_MUTEX_CREATE:  return "SYSCALL_MUTEX_CREATE";
+        case SYSCALL_MUTEX_LOCK:    return "SYSCALL_MUTEX_LOCK";
+        case SYSCALL_MUTEX_UNLOCK:  return "SYSCALL_MUTEX_UNLOCK";
+        case SYSCALL_STDIN:         return "SYSCALL_STDIN";
+        case SYSCALL_STDOUT:        return "SYSCALL_STDOUT";
+        case PROCESO_SEG_FAULT:     return "PROCESO_SEG_FAULT";
+        case INTERRUPCION_QUANTUM:  return "INTERRUPCION_QUANTUM";
+        case INTERRUPCION_DESALOJO: return "INTERRUPCION_DESALOJO";
+        case INTERRUPCION_COMPACTACION: return "INTERRUPCION_COMPACTACION";
+        default:                    return "DESCONOCIDO";
+    }
+}
+
 void devolver_proceso(int pid, int motivo)
 {
     t_paquete* actualizacion = crear_paquete();
@@ -48,7 +68,7 @@ void devolver_proceso(int pid, int motivo)
 
     enviar_paquete(paquete, socket_kernel);
     eliminar_paquete(paquete);
-    log_info(logger_cpu, "## PID: %d - Retornando a Kernel scheduler. Motivo: %d", pid, motivo);
+    log_info(logger_cpu, "## PID: %d - Retornando a Kernel scheduler. Motivo: %s", pid, motivo_a_string(motivo));
 }
 
 void inicializar_registros()
@@ -138,16 +158,15 @@ int decode_execute(char *linea_instruccion)
     }
     else if (strcmp(partes[0], "MOV_OUT") == 0)
     {   
-        log_info(logger_cpu,"antes de leer registro");
+
         uint32_t dir_logica = registros_cpu.DI;
         uint32_t valor_a_escribir = leer_registro(partes[1]);
         t_dir_fisica dir_fisica;
 
         int resp = mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica);
-        log_info(logger_cpu,"%d",resp);
         if (resp)
         {
-            log_info(logger_cpu,"antes de escribir");
+
             escribir_en_memoria(&dir_fisica, sizeof(uint32_t), &valor_a_escribir);
                     
             log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u",
@@ -236,24 +255,36 @@ int decode_execute(char *linea_instruccion)
                 }
                 else if (strcmp(partes[0], "STDOUT") == 0)
                 {
-                    motivo_salida = SYSCALL_STDOUT;
                     uint32_t dir_logica = leer_registro(partes[1]);
                     uint32_t tamanio = leer_registro(partes[2]);
-                    
-                    parametros_syscall[0] = string_itoa(dir_logica);
-                    parametros_syscall[1] = string_itoa(tamanio);
-                    cant_parametros = 2;
+                    t_dir_fisica dir_fisica;
+                    if (mmu_traducir(dir_logica, tamanio, &dir_fisica)) {
+                        uint32_t df = dir_fisica.base + dir_fisica.offset;
+                        motivo_salida = SYSCALL_STDOUT;
+                        parametros_syscall[0] = string_itoa(df);
+                        parametros_syscall[1] = string_itoa(tamanio);
+                        cant_parametros = 2;
+                    } else {
+                        log_error(logger_cpu, "## PID: %d - SEG_FAULT - Dir. Lógica: %d", pid_a_ejecutar, dir_logica);
+                        motivo_salida = PROCESO_SEG_FAULT;
+                    }
                     seguir = 0;
                 }
                 else if (strcmp(partes[0], "STDIN") == 0)
                 {
-                    motivo_salida = SYSCALL_STDIN;
                     uint32_t dir_logica = leer_registro(partes[1]);
                     uint32_t tamanio = leer_registro(partes[2]);
-                    
-                    parametros_syscall[0] = string_itoa(dir_logica);
-                    parametros_syscall[1] = string_itoa(tamanio);
-                    cant_parametros = 2;
+                    t_dir_fisica dir_fisica;
+                    if (mmu_traducir(dir_logica, tamanio, &dir_fisica)) {
+                        uint32_t df = dir_fisica.base + dir_fisica.offset;
+                        motivo_salida = SYSCALL_STDIN;
+                        parametros_syscall[0] = string_itoa(df);
+                        parametros_syscall[1] = string_itoa(tamanio);
+                        cant_parametros = 2;
+                    } else {
+                        log_error(logger_cpu, "## PID: %d - SEG_FAULT - Dir. Lógica: %d", pid_a_ejecutar, dir_logica);
+                        motivo_salida = PROCESO_SEG_FAULT;
+                    }
                     seguir = 0;
                 }
                 else if (strcmp(partes[0], "INIT_PROC") == 0)
@@ -382,8 +413,8 @@ void* leer_de_memoria(t_dir_fisica* dir, int tamanio) {
             memcpy(buffer_final + bytes_procesados, list_get(resp, 0), a_leer);
             list_destroy_and_destroy_elements(resp, free);
         } else {
-            free(buffer_final);
-            return NULL;
+            log_error(logger_cpu, "El stick se desconecto. Cerrando CPU.");
+            exit(EXIT_FAILURE);
         }
 
         tamanio_restante -= a_leer;
@@ -426,16 +457,17 @@ int escribir_en_memoria(t_dir_fisica* dir, int tamanio, void* bytes_escribir) {
         agregar_a_paquete(paq, &offset_en_stick, sizeof(int));
         agregar_a_paquete(paq, &a_escribir, sizeof(int));
         agregar_a_paquete(paq, (char*)bytes_escribir + bytes_procesados, a_escribir);
-        
+
         enviar_paquete(paq, socket_stick);
         eliminar_paquete(paq);
-
-        if (recibir_operacion(socket_stick) == RESPUESTA_OK) {
+        int resppppp = recibir_operacion(socket_stick);
+        if (resppppp == RESPUESTA_OK) {
             t_list* resp = recibir_paquete(socket_stick);
             list_destroy_and_destroy_elements(resp, free);
+
         } else {
-            log_error(logger_cpu, "Fallo al escribir en el Memory Stick FD: %d", socket_stick);
-            return 0;
+            log_error(logger_cpu, "Fallo al escribir en el Memory Stick FD: %d. Cerrando CPU.", socket_stick);
+            exit(EXIT_FAILURE);
         }
 
         tamanio_restante -= a_escribir;
@@ -447,12 +479,12 @@ int escribir_en_memoria(t_dir_fisica* dir, int tamanio, void* bytes_escribir) {
 
 int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_dir_fisica *dir_fisica)
     {
-                log_info(logger_cpu,"en la traduccion");
+
                 int id_segmento = dir_logica_cruda / segment_max_size;
                 int offset = dir_logica_cruda % segment_max_size;
                 for (int i = 0; i < list_size(tabla_segmentos); i++)
                 {
-                    log_info(logger_cpu,"segmentos en la mmu");
+ 
                     t_segmento *seg = list_get(tabla_segmentos, i);
                     if (seg->id == id_segmento)
                     {

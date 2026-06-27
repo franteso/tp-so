@@ -1,5 +1,29 @@
 #include "com_stick_swap.h"
 #include "segmentacion.h"
+#include "iniciar_conexiones_kernel_memory.h"
+
+static void manejar_desconexion_stick(int socket_stick) {
+    pthread_mutex_lock(&mutex_sticks);
+    for (int i = 0; i < list_size(sticks_conectados); i++) {
+        t_mem_stick* stick = (t_mem_stick*) list_get(sticks_conectados, i);
+        if (stick->socket == socket_stick) {
+            list_remove(sticks_conectados, i);
+            pthread_mutex_unlock(&mutex_sticks);
+
+            log_warning(logger_memory, "Memory Stick desconectado (FD: %d) - memoria corrupta", socket_stick);
+            t_paquete* paquete = crear_paquete();
+            paquete->codigo_operacion = DESCONEXION_MSTICK;
+            enviar_paquete_eventos_scheduler(paquete);
+            eliminar_paquete(paquete);
+
+            close(socket_stick);
+            pthread_mutex_destroy(&stick->mutex_socket);
+            free(stick);
+            return;
+        }
+    }
+    pthread_mutex_unlock(&mutex_sticks);
+}
 
 static void destruir_lista_bloques(void *elemento)
 {
@@ -35,7 +59,7 @@ void mandar_segmento_swap(t_proceso_memoria *proc, t_segmento *segmento, t_list 
         
         void* buffer = malloc(block_size);
         memset(buffer, 0, block_size);
-        if (a_copiar > 0) memcpy(buffer, (char*)segmento_data + offset_en_segmento, a_copiar);
+        if (a_copiar > 0 && segmento_data != NULL) memcpy(buffer, (char*)segmento_data + offset_en_segmento, a_copiar);
         
         agregar_a_paquete(paquete, buffer, block_size);
         enviar_paquete(paquete, socket_swap);
@@ -135,6 +159,7 @@ char *leer_bytes_mstick(t_dir_fisica *dir, int tamanio)
         int socket = -1;
         int offset_stick = 0;
         int a_leer = 0;
+        t_mem_stick *stick_encontrado = NULL;
 
         pthread_mutex_lock(&mutex_sticks);
         for (int i = 0; i < list_size(sticks_conectados); i++)
@@ -146,6 +171,7 @@ char *leer_bytes_mstick(t_dir_fisica *dir, int tamanio)
                 int espacio_disponible_en_stick = stick_act->tamanio - offset_stick;
                 a_leer = (espacio_disponible_en_stick >= tamanio_restante) ? tamanio_restante : espacio_disponible_en_stick;
                 socket = stick_act->socket;
+                stick_encontrado = stick_act;
                 found = true;
                 break;
             }
@@ -157,6 +183,8 @@ char *leer_bytes_mstick(t_dir_fisica *dir, int tamanio)
             free(buffer_final);
             return NULL;
         }
+
+        pthread_mutex_lock(&stick_encontrado->mutex_socket);
 
         t_paquete* paquete = crear_paquete();
         paquete->codigo_operacion = LEER_MEMORIA;
@@ -177,9 +205,16 @@ char *leer_bytes_mstick(t_dir_fisica *dir, int tamanio)
         else
         {
             log_error(logger_memory, "Fallo al leer del Memory Stick FD: %d", socket);
+            pthread_mutex_unlock(&stick_encontrado->mutex_socket);
+            if (op == -1) {
+                manejar_desconexion_stick(socket);
+            }
             free(buffer_final);
             return NULL;
         }
+
+        pthread_mutex_unlock(&stick_encontrado->mutex_socket);
+
         tamanio_restante -= a_leer;
         dir_actual += a_leer;
         bytes_procesados += a_leer;
@@ -199,6 +234,7 @@ int escribir_bytes_mstick(t_dir_fisica *dir, int tamanio, char *bytes_escribir)
         int socket = -1;
         int offset_stick = 0;
         int a_escribir = 0;
+        t_mem_stick *stick_encontrado = NULL;
 
         pthread_mutex_lock(&mutex_sticks);
         for (int i = 0; i < list_size(sticks_conectados); i++)
@@ -210,6 +246,7 @@ int escribir_bytes_mstick(t_dir_fisica *dir, int tamanio, char *bytes_escribir)
                 int espacio_disponible_en_stick = stick_act->tamanio - offset_stick;
                 a_escribir = (espacio_disponible_en_stick >= tamanio_restante) ? tamanio_restante : espacio_disponible_en_stick;
                 socket = stick_act->socket;
+                stick_encontrado = stick_act;
                 found = true;
                 break;
             }
@@ -220,6 +257,8 @@ int escribir_bytes_mstick(t_dir_fisica *dir, int tamanio, char *bytes_escribir)
             log_error(logger_memory, "Dirección física %d fuera de rango de sticks (Loop infinito evitado)", dir_actual);
             return -1;
         }
+
+        pthread_mutex_lock(&stick_encontrado->mutex_socket);
 
         t_paquete* paquete = crear_paquete();
         paquete->codigo_operacion = ESCRIBIR_MEMORIA;
@@ -239,8 +278,14 @@ int escribir_bytes_mstick(t_dir_fisica *dir, int tamanio, char *bytes_escribir)
         else
         {
             log_error(logger_memory, "Fallo al escribir en el Memory Stick FD: %d", socket);
+            pthread_mutex_unlock(&stick_encontrado->mutex_socket);
+            if (op == -1) {
+                manejar_desconexion_stick(socket);
+            }
             return -1;
         }
+
+        pthread_mutex_unlock(&stick_encontrado->mutex_socket);
 
         tamanio_restante -= a_escribir;
         dir_actual += a_escribir;

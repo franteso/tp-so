@@ -101,8 +101,7 @@ void* atender_cliente_memoria(void* socket_client) {
             eliminar_paquete(paq_aviso);
 
             list_destroy_and_destroy_elements(paquete, free);
-            atender_stick(socket_cliente);
-            break;
+            return NULL;
         }
         case HANDSHAKE_SWAP: {
             t_list* paquete = recibir_paquete(socket_cliente);
@@ -153,6 +152,8 @@ void atender_scheduler(int socket) {
                 break;
             }
             case INICIAR_COMPACTACION: {
+                t_list* paquete_vacio = recibir_paquete(socket);
+                list_destroy_and_destroy_elements(paquete_vacio, free);
                 compactar(socket);
                 break;
             }
@@ -209,39 +210,9 @@ void atender_cpu(int socket) {
     }
 }
 
-void atender_stick(int socket) {
-    while (1) {
-        int cod_op = recibir_operacion(socket);
-        if (cod_op == -1) {
-            bool findStick(void* mstick) {
-                t_mem_stick* stick = (t_mem_stick*) mstick;
-                return stick->socket == socket;
-            }
 
-            pthread_mutex_lock(&mutex_sticks);
-            t_mem_stick* stick = list_remove_by_condition(sticks_conectados, findStick);
-            pthread_mutex_unlock(&mutex_sticks);
 
-            if (stick != NULL) {
-                log_warning(logger_memory, "Memory Stick desconectado - memoria corrupta");
-                t_paquete* paquete = crear_paquete();
-                paquete->codigo_operacion = DESCONEXION_MSTICK;
-                enviar_paquete_eventos_scheduler(paquete);
-                eliminar_paquete(paquete);
-                free(stick);
-            }
-            break;
-        }
 
-        log_warning(logger_memory, "Operación inesperada del Memory Stick: %d", cod_op);
-    }
-}
-
-void enviar_paquete_scheduler(t_paquete* paquete) {
-    pthread_mutex_lock(&mutex_socket_scheduler);
-    enviar_paquete(paquete, socket_scheduler);
-    pthread_mutex_unlock(&mutex_socket_scheduler);
-}
 
 void enviar_paquete_eventos_scheduler(t_paquete* paquete) {
     if (socket_scheduler_notificaciones != -1) {
