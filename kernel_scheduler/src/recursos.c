@@ -129,7 +129,23 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
     if (queue_is_empty(recurso->cola_bloqueados)) {
         recurso->pcb_propietario = NULL;
     } else {
-        t_pcb* pcb_desbloqueado = (t_pcb*) queue_pop(recurso->cola_bloqueados);
+        t_pcb* pcb_desbloqueado = NULL;
+        t_list* lista_bloqueados = recurso->cola_bloqueados->elements;
+        
+        // Buscar primero uno que ya esté en RAM (BLOCK)
+        for(int i = 0; i < list_size(lista_bloqueados); i++) {
+            t_pcb* p = list_get(lista_bloqueados, i);
+            if (p->estado == BLOCK) {
+                pcb_desbloqueado = list_remove(lista_bloqueados, i);
+                break;
+            }
+        }
+        
+        // Si todos están en Swap, sacamos al primero de la fila
+        if (pcb_desbloqueado == NULL) {
+            pcb_desbloqueado = (t_pcb*) queue_pop(recurso->cola_bloqueados);
+        }
+
         recurso->pcb_propietario = pcb_desbloqueado; 
         
         if (pcb_desbloqueado->estado == SUSP_BLOCK) {
