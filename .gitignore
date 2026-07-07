@@ -15,6 +15,7 @@
 *.ko
 *.obj
 *.elf
+#scripts
 
 # Linker output
 *.ilk
