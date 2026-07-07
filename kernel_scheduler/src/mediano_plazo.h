@@ -14,10 +14,16 @@ typedef struct {
     uint32_t dir_fisica;
 } t_stdin_pendiente;
 
+typedef struct {
+    uint32_t pid_a_vigilar;
+    char* nombre_mutex;
+} t_args_suspension_mutex;
+
 extern t_dictionary* stdin_pendientes;
 extern pthread_mutex_t mutex_stdin_pendientes;
 
 void* cronometro_suspension(void* arg);
+void* cronometro_suspension_mutex(void* arg);
 void revisar_y_des_suspender_procesos();
 
 #endif

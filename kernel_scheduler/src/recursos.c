@@ -6,6 +6,7 @@
 #include "iniciar_conexiones_kernel_scheduler.h"
 #include <commons/string.h>
 #include <stdlib.h>
+#include "mediano_plazo.h"
 
 t_dictionary* tabla_recursos;
 pthread_mutex_t mutex_tabla_recursos;
@@ -74,6 +75,14 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
 
         queue_push(recurso->cola_bloqueados, pcb_bloqueado);
         registrar_cpu_libre(socket_cpu);
+
+        t_args_suspension_mutex* args_susp = malloc(sizeof(t_args_suspension_mutex));
+        args_susp->pid_a_vigilar = pcb_bloqueado->pid;
+        args_susp->nombre_mutex = string_duplicate(nombre_recurso);
+        
+        pthread_t hilo_suspension;
+        pthread_create(&hilo_suspension, NULL, cronometro_suspension_mutex, args_susp);
+        pthread_detach(hilo_suspension);
     }
 
     pthread_mutex_unlock(&(recurso->mutex_interno));
@@ -122,7 +131,13 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
     } else {
         t_pcb* pcb_desbloqueado = (t_pcb*) queue_pop(recurso->cola_bloqueados);
         recurso->pcb_propietario = pcb_desbloqueado; 
-        encolar_en_ready(pcb_desbloqueado); 
+        
+        if (pcb_desbloqueado->estado == SUSP_BLOCK) {
+            desencolar_de_susp_block_por_pid(pcb_desbloqueado->pid);
+            encolar_en_susp_ready(pcb_desbloqueado);
+        } else {
+            encolar_en_ready(pcb_desbloqueado); 
+        }
     }
 
     pthread_mutex_unlock(&(recurso->mutex_interno));

@@ -103,6 +103,80 @@ void* cronometro_suspension(void* arg) {
     return NULL;
 }
 
+void* cronometro_suspension_mutex(void* arg) {
+    t_args_suspension_mutex* args = (t_args_suspension_mutex*) arg;
+    uint32_t pid = args->pid_a_vigilar;
+    char* nombre_mutex = string_duplicate(args->nombre_mutex);
+    free(args);
+
+    usleep(suspension_timeout * 1000); 
+
+    pthread_mutex_lock(&mutex_tabla_recursos);
+    t_recurso* recurso = dictionary_get(tabla_recursos, nombre_mutex);
+    
+    if (recurso != NULL) {
+        pthread_mutex_lock(&(recurso->mutex_interno));
+        t_list* lista = recurso->cola_bloqueados->elements;
+        for (int i = 0; i < list_size(lista); i++) {
+            t_pcb* pcb = list_get(lista, i);
+            if (pcb->pid == pid && pcb->estado == BLOCK) {
+                log_info(logger_scheduler, "Tiempo de suspensión cumplido para PID: %d en Mutex '%s'", pid, nombre_mutex);
+
+                t_paquete* paquete_susp = crear_paquete();
+                paquete_susp->codigo_operacion = SUSPENDER_PROCESO;
+                agregar_a_paquete(paquete_susp, &pid, sizeof(uint32_t));
+                
+                pthread_mutex_lock(&mutex_socket_memoria);
+                enviar_paquete(paquete_susp, socket_memoria);
+                int respuesta = recibir_operacion(socket_memoria); 
+                t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                list_destroy_and_destroy_elements(paquete_vacio, free);
+                pthread_mutex_unlock(&mutex_socket_memoria);
+                eliminar_paquete(paquete_susp);
+
+                if (respuesta == RESPUESTA_OK) {
+                    pcb->estado = SUSP_BLOCK;
+                    pthread_mutex_lock(&mutex_susp_block);
+                    queue_push(cola_susp_block, pcb); 
+                    pthread_mutex_unlock(&mutex_susp_block);
+                    log_info(logger_scheduler, "## (%d) Pasa del estado BLOCK al estado SUSP_BLOCK esperando Mutex", pid);
+                } else {
+                    log_error(logger_scheduler, "Error crítico: Kernel Memory falló al suspender PID: %d por Mutex", pid);
+                    
+                    list_remove(lista, i);
+                    
+                    t_paquete* paquete_fin = crear_paquete();
+                    paquete_fin->codigo_operacion = FINALIZAR_PROCESO;
+                    agregar_a_paquete(paquete_fin, &pid, sizeof(uint32_t));
+                    
+                    pthread_mutex_lock(&mutex_socket_memoria);
+                    enviar_paquete(paquete_fin, socket_memoria);
+                    recibir_operacion(socket_memoria); 
+                    t_list* paq_vacio = recibir_paquete(socket_memoria);
+                    list_destroy_and_destroy_elements(paq_vacio, free);
+                    pthread_mutex_unlock(&mutex_socket_memoria);
+                    eliminar_paquete(paquete_fin);
+
+                    liberar_mutex_retenidos_por_pid(pid);
+
+                    t_estado estado_anterior = pcb->estado;
+                    pcb->estado = EXIT;
+                    log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pid, estado_a_string(estado_anterior));
+                    log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de OUT_OF_MEMORY", pid);
+         
+                    destruir_pcb(pcb);
+                    revisar_y_des_suspender_procesos();
+                }
+                break; 
+            }
+        }
+        pthread_mutex_unlock(&(recurso->mutex_interno));
+    }
+    pthread_mutex_unlock(&mutex_tabla_recursos);
+    free(nombre_mutex);
+    return NULL;
+}
+
 static void procesar_stdin_pendiente(t_pcb* pcb) {
     char* key_pid = string_itoa(pcb->pid);
     

@@ -13,6 +13,9 @@ typedef struct {
     pthread_mutex_t mutex_interno; 
 } t_recurso;
 
+extern t_dictionary* tabla_recursos;
+extern pthread_mutex_t mutex_tabla_recursos;
+
 void inicializar_gestor_recursos();
 
 
