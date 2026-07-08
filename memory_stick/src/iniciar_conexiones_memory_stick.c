@@ -40,7 +40,7 @@ void procesar_peticion_memoria(int op_code, int socket_cliente) {
             eliminar_paquete (respuesta_lectura);
 
             free (datos_leidos);
-            list_clean_and_destroy_elements (paquete, free);
+            list_destroy_and_destroy_elements (paquete, free);
             break;
         }
         case ESCRIBIR_MEMORIA:
@@ -58,7 +58,7 @@ void procesar_peticion_memoria(int op_code, int socket_cliente) {
             enviar_paquete (respuesta_escritura, socket_cliente);
             eliminar_paquete (respuesta_escritura);
 
-            list_clean_and_destroy_elements (paquete, free);
+            list_destroy_and_destroy_elements (paquete, free);
             break;
         }
         default:
@@ -78,7 +78,11 @@ void* atender_kernel_memory(void* arg) {
 
         if (op_code == -1){
             log_warning(logger_stick, "Kernel Memory se desconecto. Cerrando conexion...");
-            close(socket_memoria);
+            if (memoria_datos_stick != NULL) {
+            free(memoria_datos_stick);
+            }
+            config_destroy(config_stick);
+            log_destroy(logger_stick);
             exit(EXIT_FAILURE);
         }
 
