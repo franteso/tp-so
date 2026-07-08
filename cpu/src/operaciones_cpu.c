@@ -257,34 +257,26 @@ int decode_execute(char *linea_instruccion)
                 {
                     uint32_t dir_logica = leer_registro(partes[1]);
                     uint32_t tamanio = leer_registro(partes[2]);
-                    t_dir_fisica dir_fisica;
-                    if (mmu_traducir(dir_logica, tamanio, &dir_fisica)) {
-                        uint32_t df = dir_fisica.base + dir_fisica.offset;
-                        motivo_salida = SYSCALL_STDOUT;
-                        parametros_syscall[0] = string_itoa(df);
-                        parametros_syscall[1] = string_itoa(tamanio);
-                        cant_parametros = 2;
-                    } else {
-                        log_error(logger_cpu, "## PID: %d - SEG_FAULT - Dir. Lógica: %d", pid_a_ejecutar, dir_logica);
-                        motivo_salida = PROCESO_SEG_FAULT;
-                    }
+                    
+                    // NO traducimos acá. Mandamos la dirección lógica para que
+                    // Kernel Memory la traduzca en el momento justo (Late Binding).
+                    motivo_salida = SYSCALL_STDOUT;
+                    parametros_syscall[0] = string_itoa(dir_logica);
+                    parametros_syscall[1] = string_itoa(tamanio);
+                    cant_parametros = 2;
                     seguir = 0;
                 }
                 else if (strcmp(partes[0], "STDIN") == 0)
                 {
                     uint32_t dir_logica = leer_registro(partes[1]);
                     uint32_t tamanio = leer_registro(partes[2]);
-                    t_dir_fisica dir_fisica;
-                    if (mmu_traducir(dir_logica, tamanio, &dir_fisica)) {
-                        uint32_t df = dir_fisica.base + dir_fisica.offset;
-                        motivo_salida = SYSCALL_STDIN;
-                        parametros_syscall[0] = string_itoa(df);
-                        parametros_syscall[1] = string_itoa(tamanio);
-                        cant_parametros = 2;
-                    } else {
-                        log_error(logger_cpu, "## PID: %d - SEG_FAULT - Dir. Lógica: %d", pid_a_ejecutar, dir_logica);
-                        motivo_salida = PROCESO_SEG_FAULT;
-                    }
+                    
+                    // NO traducimos acá. Mandamos la dirección lógica para que
+                    // Kernel Memory la traduzca en el momento justo (Late Binding).
+                    motivo_salida = SYSCALL_STDIN;
+                    parametros_syscall[0] = string_itoa(dir_logica);
+                    parametros_syscall[1] = string_itoa(tamanio);
+                    cant_parametros = 2;
                     seguir = 0;
                 }
                 else if (strcmp(partes[0], "INIT_PROC") == 0)
