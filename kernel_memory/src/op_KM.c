@@ -133,6 +133,8 @@ int agregar_memoria(int sizeM, int socket_cliente, char* ip, char* puerto)
     nuevo_hueco->tamanio = sizeM;
     pthread_mutex_lock(&mutex_segment);
     list_add_sorted(huecos_libres, nuevo_hueco, comparar_huecos_por_base_minimo);
+    consolidar_huecos(huecos_libres);
+    
     pthread_mutex_unlock(&mutex_segment);
 
     log_info(logger_memory, "## Memory Stick de %d bytes Conectada", sizeM);
