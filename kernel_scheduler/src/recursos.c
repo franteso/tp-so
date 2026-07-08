@@ -79,6 +79,8 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
         t_args_suspension_mutex* args_susp = malloc(sizeof(t_args_suspension_mutex));
         args_susp->pid_a_vigilar = pcb_bloqueado->pid;
         args_susp->nombre_mutex = string_duplicate(nombre_recurso);
+        free(args_susp->nombre_mutex);
+        free(args_susp);
         
         pthread_t hilo_suspension;
         pthread_create(&hilo_suspension, NULL, cronometro_suspension_mutex, args_susp);
