@@ -599,6 +599,7 @@ void* escuchar_eventos_memoria(void* arg) {
                 int tamanio = *(int*) list_get(paquete,0);
                 log_info(logger_scheduler, "Notificación asíncrona recibida: La memoria principal ha cambiado su tamaño en %d",tamanio);
                 revisar_y_des_suspender_procesos();
+                list_destroy_and_destroy_elements(paquete, free);
                 break;
 
             case DESCONEXION_MSTICK:
