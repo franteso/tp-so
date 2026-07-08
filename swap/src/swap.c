@@ -37,8 +37,11 @@ int main(int argc, char* argv[]) {
         int op = recibir_operacion(socket_memoria);
         if(op ==-1)
         {
-            log_error(logger_swap,"operacion desconocida de kernell memory");
-            return EXIT_FAILURE;
+            log_info(logger_swap, "Kernel Memory se desconectó. Cerrando SWAP limpiamente...");
+            close(socket_memoria);
+            config_destroy(config_swap);
+            log_destroy(logger_swap);
+            return EXIT_SUCCESS; 
         }
         switch (op)
         {
