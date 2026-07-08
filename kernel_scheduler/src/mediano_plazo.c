@@ -106,8 +106,7 @@ void* cronometro_suspension(void* arg) {
 void* cronometro_suspension_mutex(void* arg) {
     t_args_suspension_mutex* args = (t_args_suspension_mutex*) arg;
     uint32_t pid = args->pid_a_vigilar;
-    char* nombre_mutex = string_duplicate(args->nombre_mutex);
-    free(args);
+    char* nombre_mutex = args->nombre_mutex;
 
     usleep(suspension_timeout * 1000); 
 
@@ -173,7 +172,8 @@ void* cronometro_suspension_mutex(void* arg) {
         pthread_mutex_unlock(&(recurso->mutex_interno));
     }
     pthread_mutex_unlock(&mutex_tabla_recursos);
-    free(nombre_mutex);
+    free(args->nombre_mutex);
+    free(args);
     return NULL;
 }
 
