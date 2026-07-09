@@ -258,26 +258,36 @@ int decode_execute(char *linea_instruccion)
                     uint32_t dir_logica = leer_registro(partes[1]);
                     uint32_t tamanio = leer_registro(partes[2]);
                     
-                    // NO traducimos acá. Mandamos la dirección lógica para que
-                    // Kernel Memory la traduzca en el momento justo (Late Binding).
-                    motivo_salida = SYSCALL_STDOUT;
-                    parametros_syscall[0] = string_itoa(dir_logica);
-                    parametros_syscall[1] = string_itoa(tamanio);
-                    cant_parametros = 2;
-                    seguir = 0;
+                    t_dir_fisica df_dummy;
+                    if (!mmu_traducir(dir_logica, tamanio, &df_dummy)) {
+                        motivo_salida = SEG_FAULT;
+                        cant_parametros = 0;
+                        seguir = 0;
+                    } else {
+                        motivo_salida = SYSCALL_STDOUT;
+                        parametros_syscall[0] = string_itoa(dir_logica);
+                        parametros_syscall[1] = string_itoa(tamanio);
+                        cant_parametros = 2;
+                        seguir = 0;
+                    }
                 }
                 else if (strcmp(partes[0], "STDIN") == 0)
                 {
                     uint32_t dir_logica = leer_registro(partes[1]);
                     uint32_t tamanio = leer_registro(partes[2]);
                     
-                    // NO traducimos acá. Mandamos la dirección lógica para que
-                    // Kernel Memory la traduzca en el momento justo (Late Binding).
-                    motivo_salida = SYSCALL_STDIN;
-                    parametros_syscall[0] = string_itoa(dir_logica);
-                    parametros_syscall[1] = string_itoa(tamanio);
-                    cant_parametros = 2;
-                    seguir = 0;
+                    t_dir_fisica df_dummy;
+                    if (!mmu_traducir(dir_logica, tamanio, &df_dummy)) {
+                        motivo_salida = SEG_FAULT;
+                        cant_parametros = 0;
+                        seguir = 0;
+                    } else {
+                        motivo_salida = SYSCALL_STDIN;
+                        parametros_syscall[0] = string_itoa(dir_logica);
+                        parametros_syscall[1] = string_itoa(tamanio);
+                        cant_parametros = 2;
+                        seguir = 0;
+                    }
                 }
                 else if (strcmp(partes[0], "INIT_PROC") == 0)
                 {
