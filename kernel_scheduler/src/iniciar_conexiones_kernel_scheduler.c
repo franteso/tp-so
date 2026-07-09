@@ -227,10 +227,7 @@ void* atender_cliente_scheduler(void* arg) {
                         }
                     }
                     
-                    t_estado estado_anterior = pcb_recuperado->estado;
-                    pcb_recuperado->estado = READY;
-                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa de %s a READY", 
-                             pcb_recuperado->pid, estado_a_string(estado_anterior));
+                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa a READY", pcb_recuperado->pid);
                     
                     encolar_en_ready(pcb_recuperado);
 
@@ -680,7 +677,6 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
         else if (motivo_io == IO_REQUEST_STDIN || motivo_io == SYSCALL_STDIN) {
             encolar_en_block_stdin(pcb_bloqueado);
             
-            // Extraemos los parámetros de la lista (vienen como strings desde la CPU)
             char* dir_fisica_str = (char*) list_get(paquete_cpu, 2);
             char* tamanio_str = (char*) list_get(paquete_cpu, 3);
             
@@ -690,7 +686,6 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
             agregar_a_paquete(paquete_io, &tamanio, sizeof(uint32_t));
             socket_destino = socket_io_stdin;
             
-            // Reservamos memoria para un uint32_t y le asignamos el valor convertido
             uint32_t* dir_fisica_ptr = malloc(sizeof(uint32_t));
             *dir_fisica_ptr = dir_fisica;
             
@@ -733,9 +728,32 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
             } 
             else if (respuesta_memoria_op == PROCESO_SEG_FAULT) {
                 log_error(logger_scheduler, "Error de Memoria al leer STDOUT para PID %d. Segmentation Fault.", pid);     
-                char* error_str = "ERROR_MEMORIA_SEG_FAULT";
-                agregar_a_paquete(paquete_io, error_str, strlen(error_str) + 1);
-                socket_destino = socket_io_stdout;
+   
+                t_pcb* pcb_a_eliminar = desencolar_de_block_por_pid(pid);
+                if (pcb_a_eliminar != NULL) {
+                    t_paquete* paquete_fin = crear_paquete();
+                    paquete_fin->codigo_operacion = FINALIZAR_PROCESO;
+                    agregar_a_paquete(paquete_fin, &(pcb_a_eliminar->pid), sizeof(uint32_t));
+
+                    pthread_mutex_lock(&mutex_socket_memoria);
+                    enviar_paquete(paquete_fin, socket_memoria);
+                    eliminar_paquete(paquete_fin);
+                    recibir_operacion(socket_memoria); 
+                    t_list* paquete_vacio = recibir_paquete(socket_memoria);
+                    list_destroy_and_destroy_elements(paquete_vacio, free);
+                    pthread_mutex_unlock(&mutex_socket_memoria);
+
+                    t_estado estado_anterior = pcb_a_eliminar->estado;
+                    pcb_a_eliminar->estado = EXIT;
+                    log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado EXIT", pcb_a_eliminar->pid, estado_a_string(estado_anterior));
+                    log_info(logger_scheduler, "## (%d) finalizó su ejecución con motivo de SEG_FAULT", pcb_a_eliminar->pid);
+
+                    liberar_mutex_retenidos_por_pid(pcb_a_eliminar->pid);
+                    destruir_pcb(pcb_a_eliminar);
+
+                    revisar_y_des_suspender_procesos();
+                }
+                socket_destino = -1;
             } 
             else {
                 log_error(logger_scheduler, "Respuesta inesperada de Kernel Memory en STDOUT: %d", respuesta_memoria_op);
