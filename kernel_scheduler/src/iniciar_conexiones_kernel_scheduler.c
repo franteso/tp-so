@@ -227,10 +227,7 @@ void* atender_cliente_scheduler(void* arg) {
                         }
                     }
                     
-                    t_estado estado_anterior = pcb_recuperado->estado;
-                    pcb_recuperado->estado = READY;
-                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa de %s a READY", 
-                             pcb_recuperado->pid, estado_a_string(estado_anterior));
+                    log_info(logger_scheduler, "## (%d) finalizó IO y pasa a READY", pcb_recuperado->pid);
                     
                     encolar_en_ready(pcb_recuperado);
 
