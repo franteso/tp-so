@@ -64,8 +64,14 @@ void devolver_proceso(int pid, int motivo)
         free(parametros_syscall[i]);
         parametros_syscall[i] = NULL;
     }
-    cant_parametros = 0;
 
+    for (int i = 0; i < 3; i++) {
+        if (parametros_syscall[i] != NULL) {
+            free(parametros_syscall[i]);
+            parametros_syscall[i] = NULL;
+        }
+    }
+    cant_parametros = 0;
     enviar_paquete(paquete, socket_kernel);
     eliminar_paquete(paquete);
     log_info(logger_cpu, "## PID: %d - Retornando a Kernel scheduler. Motivo: %s", pid, motivo_a_string(motivo));
@@ -260,7 +266,7 @@ int decode_execute(char *linea_instruccion)
                     
                     t_dir_fisica df_dummy;
                     if (!mmu_traducir(dir_logica, tamanio, &df_dummy)) {
-                        motivo_salida = SEG_FAULT;
+                        motivo_salida = PROCESO_SEG_FAULT;
                         cant_parametros = 0;
                         seguir = 0;
                     } else {
@@ -278,7 +284,7 @@ int decode_execute(char *linea_instruccion)
                     
                     t_dir_fisica df_dummy;
                     if (!mmu_traducir(dir_logica, tamanio, &df_dummy)) {
-                        motivo_salida = SEG_FAULT;
+                        motivo_salida = PROCESO_SEG_FAULT;
                         cant_parametros = 0;
                         seguir = 0;
                     } else {
