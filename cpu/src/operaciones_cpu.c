@@ -64,6 +64,12 @@ void devolver_proceso(int pid, int motivo)
         free(parametros_syscall[i]);
         parametros_syscall[i] = NULL;
     }
+    for (int i = 0; i < 3; i++) {
+        if (parametros_syscall[i] != NULL) {
+            free(parametros_syscall[i]);
+            parametros_syscall[i] = NULL;
+        }
+    }
     cant_parametros = 0;
 
     enviar_paquete(paquete, socket_kernel);

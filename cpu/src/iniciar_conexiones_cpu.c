@@ -10,6 +10,7 @@
 void* listen_scheduler(void* socket_kernel)
 {
     int socket = *(int*)socket_kernel;
+    free(socket_kernel);
     while (1)
     {
         int operacion = recibir_operacion(socket);
@@ -99,8 +100,12 @@ void* listen_scheduler(void* socket_kernel)
             }
             break;
 
-            default: log_error(logger_cpu, "Operación desconocida");
-            break;
+            default: {
+                log_error(logger_cpu, "Operación desconocida");
+                t_list* paquete_desconocido = recibir_paquete(socket);
+                list_destroy_and_destroy_elements(paquete_desconocido, free);
+                break;
+            }
         }
     }
 }
