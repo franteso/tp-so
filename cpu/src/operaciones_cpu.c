@@ -255,12 +255,12 @@ int decode_execute(char *linea_instruccion)
                 }
                 else if (strcmp(partes[0], "STDOUT") == 0)
                 {
-                    uint32_t dir_logica = leer_registro(partes[1]);
-                    uint32_t tamanio = leer_registro(partes[2]);
+                    uint32_t dir_logica = leer_registro(partes[2]);
+                    uint32_t tamanio = leer_registro(partes[3]);
                     
                     t_dir_fisica df_dummy;
                     if (!mmu_traducir(dir_logica, tamanio, &df_dummy)) {
-                        motivo_salida = SEG_FAULT;
+                        motivo_salida = PROCESO_SEG_FAULT;
                         cant_parametros = 0;
                         seguir = 0;
                     } else {
@@ -273,12 +273,12 @@ int decode_execute(char *linea_instruccion)
                 }
                 else if (strcmp(partes[0], "STDIN") == 0)
                 {
-                    uint32_t dir_logica = leer_registro(partes[1]);
-                    uint32_t tamanio = leer_registro(partes[2]);
+                    uint32_t dir_logica = leer_registro(partes[2]);
+                    uint32_t tamanio = leer_registro(partes[3]);
                     
                     t_dir_fisica df_dummy;
                     if (!mmu_traducir(dir_logica, tamanio, &df_dummy)) {
-                        motivo_salida = SEG_FAULT;
+                        motivo_salida = PROCESO_SEG_FAULT;
                         cant_parametros = 0;
                         seguir = 0;
                     } else {
