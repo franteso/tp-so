@@ -164,6 +164,8 @@ void unlock_recurso(char* nombre_recurso, int socket_cpu) {
 
     pthread_mutex_unlock(&(recurso->mutex_interno));
 
+    revisar_y_des_suspender_procesos();
+
     devolver_proceso_a_cpu(pcb_liberador, socket_cpu);
 }
 void destruir_recurso(void* elemento) {

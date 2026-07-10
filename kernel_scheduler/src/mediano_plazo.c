@@ -70,10 +70,9 @@ void* cronometro_suspension(void* arg) {
                 
                 if (pcb_rescatado != NULL) {
                     encolar_en_susp_ready(pcb_rescatado);
-                    // Forzamos al mediano plazo a que evalúe si hay memoria para traerlo de vuelta
-                    revisar_y_des_suspender_procesos(); 
                 }
             }
+            
             free(key_pid);
         } else {
              log_error(logger_scheduler, "Error crítico: Kernel Memory falló al suspender PID: %d", pid);
