@@ -26,6 +26,10 @@ void crear_recurso(char* nombre_recurso) {
     if (dictionary_has_key(tabla_recursos, nombre_recurso)) {
         log_warning(logger_scheduler, "Se intentó crear el Mutex '%s' pero ya existía. Ignorando.", nombre_recurso);
         pthread_mutex_unlock(&mutex_tabla_recursos);
+        // Liberar el recurso que se allocó pero no se va a usar
+        queue_destroy(nuevo_recurso->cola_bloqueados);
+        pthread_mutex_destroy(&nuevo_recurso->mutex_interno);
+        free(nuevo_recurso);
         return;
     }
     dictionary_put(tabla_recursos, nombre_recurso, nuevo_recurso);
@@ -79,7 +83,9 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
         t_args_suspension_mutex* args_susp = malloc(sizeof(t_args_suspension_mutex));
         args_susp->pid_a_vigilar = pcb_bloqueado->pid;
         args_susp->nombre_mutex = string_duplicate(nombre_recurso);
-        
+        // NO se liberan aquí: el hilo cronometro_suspension_mutex
+        // es el responsable de liberar args_susp->nombre_mutex y args_susp al terminar.
+
         pthread_t hilo_suspension;
         pthread_create(&hilo_suspension, NULL, cronometro_suspension_mutex, args_susp);
         pthread_detach(hilo_suspension);

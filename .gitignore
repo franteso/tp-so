@@ -3,6 +3,8 @@
 
 # CLion files
 .idea/
+#scripts
+compilar.sh
 
 # Log files
 *.log

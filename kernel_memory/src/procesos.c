@@ -66,7 +66,6 @@ void op_crear_proceso(t_list *paquete, int socket_cliente)
     enviar_paquete_scheduler(resp);
     eliminar_paquete(resp);
     list_destroy_and_destroy_elements(paquete, free);
-    log_info(logger_memory,"se mando confirmacion al scheduler");
 }
 
 void finalizar_proceso(t_list *contenido, int socket)

@@ -47,15 +47,42 @@ void op_fetch_instruccion(t_list *paquete, int socket_cliente)
 void op_leer_memoria(t_list *paquete, int socket_cliente)
 {
     int pid = *(int *)list_get(paquete, 0);
-    uint32_t dir_fisica_cruda = *(uint32_t *)list_get(paquete, 1);
+    uint32_t dir_logica = *(uint32_t *)list_get(paquete, 1);
     int tamanio = *(int *)list_get(paquete, 2);
 
-    // La CPU ya tradujo DL → DF. Recibimos DF directamente.
-    t_dir_fisica dir_fisica;
-    dir_fisica.base = dir_fisica_cruda;
-    dir_fisica.offset = 0;
+    char pid_str[10];
+    sprintf(pid_str, "%d", pid);
 
-    log_info(logger_memory, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_cruda, tamanio);
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria *proc = dictionary_get(procesos_activos, pid_str);
+
+    if (proc == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger_memory, "PID: %d no encontrado al leer", pid);
+        t_paquete *resp = crear_paquete();
+        resp->codigo_operacion = PROCESO_SEG_FAULT;
+        enviar_paquete_scheduler(resp);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(paquete, free);
+        return;
+    }
+
+    // TRADUCCIÓN TARDÍA (Late Binding): usamos la tabla de segmentos ACTUALIZADA
+    t_dir_fisica dir_fisica;
+    int traduccion_ok = mmu_traducir(dir_logica, tamanio, proc->contexto.tabla_segmentos, &dir_fisica);
+    pthread_mutex_unlock(&mutex_procesos);
+
+    if (!traduccion_ok) {
+        log_error(logger_memory, "## PID: %d - SEG_FAULT en lectura. Dir Lógica: %d", pid, dir_logica);
+        t_paquete *resp = crear_paquete();
+        resp->codigo_operacion = PROCESO_SEG_FAULT;
+        enviar_paquete_scheduler(resp);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(paquete, free);
+        return;
+    }
+
+    log_info(logger_memory, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
     char *bytes_leidos = leer_bytes_mstick(&dir_fisica, tamanio);
 
     if (bytes_leidos == NULL)
@@ -81,16 +108,43 @@ void op_leer_memoria(t_list *paquete, int socket_cliente)
 void op_escribir_memoria(t_list *paquete, int socket_cliente)
 {
     int pid = *(int *)list_get(paquete, 0);
-    uint32_t dir_fisica_cruda = *(uint32_t *)list_get(paquete, 1);
+    uint32_t dir_logica = *(uint32_t *)list_get(paquete, 1);
     int tamanio = *(int *)list_get(paquete, 2);
     char *bytes_escribir = (char *)list_get(paquete, 3);
 
-    // La CPU ya tradujo DL → DF. Recibimos DF directamente.
-    t_dir_fisica dir_fisica;
-    dir_fisica.base = dir_fisica_cruda;
-    dir_fisica.offset = 0;
+    char pid_str[10];
+    sprintf(pid_str, "%d", pid);
 
-    log_info(logger_memory, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_cruda, tamanio);
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria *proc = dictionary_get(procesos_activos, pid_str);
+
+    if (proc == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger_memory, "PID: %d no encontrado al escribir", pid);
+        t_paquete *resp = crear_paquete();
+        resp->codigo_operacion = PROCESO_SEG_FAULT;
+        enviar_paquete_scheduler(resp);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(paquete, free);
+        return;
+    }
+
+    // TRADUCCIÓN TARDÍA (Late Binding): usamos la tabla de segmentos ACTUALIZADA
+    t_dir_fisica dir_fisica;
+    int traduccion_ok = mmu_traducir(dir_logica, tamanio, proc->contexto.tabla_segmentos, &dir_fisica);
+    pthread_mutex_unlock(&mutex_procesos);
+
+    if (!traduccion_ok) {
+        log_error(logger_memory, "## PID: %d - SEG_FAULT en escritura. Dir Lógica: %d", pid, dir_logica);
+        t_paquete *resp = crear_paquete();
+        resp->codigo_operacion = PROCESO_SEG_FAULT;
+        enviar_paquete_scheduler(resp);
+        eliminar_paquete(resp);
+        list_destroy_and_destroy_elements(paquete, free);
+        return;
+    }
+
+    log_info(logger_memory, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica.base + dir_fisica.offset, tamanio);
     int resultado_escritura = escribir_bytes_mstick(&dir_fisica, tamanio, bytes_escribir);
 
     if (resultado_escritura == -1)
@@ -133,6 +187,8 @@ int agregar_memoria(int sizeM, int socket_cliente, char* ip, char* puerto)
     nuevo_hueco->tamanio = sizeM;
     pthread_mutex_lock(&mutex_segment);
     list_add_sorted(huecos_libres, nuevo_hueco, comparar_huecos_por_base_minimo);
+    consolidar_huecos(huecos_libres);
+    
     pthread_mutex_unlock(&mutex_segment);
 
     log_info(logger_memory, "## Memory Stick de %d bytes Conectada", sizeM);

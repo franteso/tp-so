@@ -43,16 +43,16 @@ void iniciar_servidor_modulo(char* puerto, t_log* logger, char* modulo,
     log_info(logger, "%s listo escuchando en el puerto %s", modulo, puerto);
 
     while (1) {
-        int* socket_cliente = malloc(sizeof(int));
-        *socket_cliente = esperar_cliente(server_fd);
-
-        if (*socket_cliente != -1) {
+        int temp_socket = esperar_cliente(server_fd);
+        if (temp_socket != -1) {
             log_info(logger, "¡Se detectó una nueva conexión!");
+            int* socket_cliente = malloc(sizeof(int)); 
+            *socket_cliente = temp_socket;
+            
             pthread_t hilo_cliente;
             pthread_create(&hilo_cliente, NULL, funcion_atender_cliente, socket_cliente);
             pthread_detach(hilo_cliente);
         } else {
-            free(socket_cliente);
             log_error(logger, "Error al aceptar una nueva conexión");
         }
     }
