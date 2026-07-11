@@ -32,7 +32,11 @@ void procesar_peticion_memoria(int op_code, int socket_cliente) {
             void* datos_leidos = malloc(tamanio_recibido);
 
             memcpy (datos_leidos, memoria_datos_stick + offset_recibido, tamanio_recibido);
-            log_info(logger_stick, "## Lectura de %d bytes del kernell memory", tamanio_recibido);
+
+            uint32_t valor_leido_log = 0;
+            memcpy(&valor_leido_log, datos_leidos, tamanio_recibido <= 4 ? tamanio_recibido : 4);
+            log_info(logger_stick, "## LECTURA - Offset: %d - Tamaño: %d bytes - Valor: %u", offset_recibido, tamanio_recibido, valor_leido_log);
+
             t_paquete* respuesta_lectura = crear_paquete();
             respuesta_lectura -> codigo_operacion = RESPUESTA_OK;
             agregar_a_paquete (respuesta_lectura, datos_leidos, tamanio_recibido);
@@ -52,7 +56,11 @@ void procesar_peticion_memoria(int op_code, int socket_cliente) {
             usleep(memory_delay * 1000);
 
             memcpy (memoria_datos_stick + offset_recibido, datos_a_escribir, tamanio_recibido);
-            log_info(logger_stick, "## Escritura de %d bytes, del kernell memory", tamanio_recibido);
+
+            uint32_t valor_escrito_log = 0;
+            memcpy(&valor_escrito_log, datos_a_escribir, tamanio_recibido <= 4 ? tamanio_recibido : 4);
+            log_info(logger_stick, "## ESCRITURA - Offset: %d - Tamaño: %d bytes - Valor: %u", offset_recibido, tamanio_recibido, valor_escrito_log);
+
             t_paquete* respuesta_escritura = crear_paquete();
             respuesta_escritura -> codigo_operacion = RESPUESTA_OK;
             enviar_paquete (respuesta_escritura, socket_cliente);
