@@ -507,3 +507,17 @@ int mmu_traducir(uint32_t dir_logica_cruda, int tamanio, t_dir_fisica *dir_fisic
                 }
                 return 0;
             }
+            int obtener_tamanio_registro(char *registro)
+{
+    // Los registros AX, BX, CX y DX son de 1 byte (8 bits)
+    if (strcmp(registro, "AX") == 0 || strcmp(registro, "BX") == 0 ||
+        strcmp(registro, "CX") == 0 || strcmp(registro, "DX") == 0)
+    {
+        return 1;
+    }
+    // EAX, EBX, ECX, EDX, SI, y DI son de 4 bytes (32 bits)
+    else
+    {
+        return 4;
+    }
+}
