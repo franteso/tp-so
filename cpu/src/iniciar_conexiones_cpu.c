@@ -10,7 +10,6 @@
 void* listen_scheduler(void* socket_kernel)
 {
     int socket = *(int*)socket_kernel;
-    free(socket_kernel);
     while (1)
     {
         int operacion = recibir_operacion(socket);
