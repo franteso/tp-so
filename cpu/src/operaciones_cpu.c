@@ -139,16 +139,17 @@ int decode_execute(char *linea_instruccion)
             pcmarc = 1;
         }
     }
-  else if (strcmp(partes[0], "MOV_IN") == 0)
+    else if (strcmp(partes[0], "MOV_IN") == 0)
     {
         uint32_t dir_logica = registros_cpu.SI;
         t_dir_fisica dir_fisica;
-        if (mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica))
+        int tamanio_reg = obtener_tamanio_registro(partes[1]);
+        if (mmu_traducir(dir_logica, tamanio_reg, &dir_fisica))
         {
-            void* ptr_valor = leer_de_memoria(&dir_fisica, sizeof(uint32_t));
+            void* ptr_valor = leer_de_memoria(&dir_fisica, tamanio_reg);
             uint32_t valor = 0;
             if (ptr_valor != NULL) {
-                valor = *(uint32_t*)ptr_valor;
+                memcpy(&valor, ptr_valor, tamanio_reg);
                 free(ptr_valor);
             }
             escribir_registro(partes[1], valor);
@@ -164,23 +165,22 @@ int decode_execute(char *linea_instruccion)
     }
     else if (strcmp(partes[0], "MOV_OUT") == 0)
     {   
-
         uint32_t dir_logica = registros_cpu.DI;
         uint32_t valor_a_escribir = leer_registro(partes[1]);
         t_dir_fisica dir_fisica;
+        int tamanio_reg = obtener_tamanio_registro(partes[1]);
 
-        int resp = mmu_traducir(dir_logica, sizeof(uint32_t), &dir_fisica);
+        int resp = mmu_traducir(dir_logica, tamanio_reg, &dir_fisica);
         if (resp)
         {
-
-            escribir_en_memoria(&dir_fisica, sizeof(uint32_t), &valor_a_escribir);
+            escribir_en_memoria(&dir_fisica, tamanio_reg, &valor_a_escribir);
                     
             log_info(logger_cpu, "## PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u",
                      pid_a_ejecutar, dir_fisica.base + dir_fisica.offset, valor_a_escribir);
         }
         else
         {
-            log_error(logger_cpu, "## PID: %d - SEG_FAULT - Dir. Lógica: %d", pid_a_ejecutar, dir_logica);
+            log_error(logger_cpu, "## PID: %d - SEG_FAULT en MOV_OUT", pid_a_ejecutar);
             motivo_salida = PROCESO_SEG_FAULT;
             seguir = 0;
         }
