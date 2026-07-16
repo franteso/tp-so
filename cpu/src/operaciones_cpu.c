@@ -261,8 +261,8 @@ int decode_execute(char *linea_instruccion)
                 }
                 else if (strcmp(partes[0], "STDOUT") == 0)
                 {
-                    uint32_t dir_logica = leer_registro(partes[2]);
-                    uint32_t tamanio = leer_registro(partes[3]);
+                    uint32_t dir_logica = leer_registro(partes[1]);
+                    uint32_t tamanio = leer_registro(partes[2]);
                     
                     t_dir_fisica df_dummy;
                     if (!mmu_traducir(dir_logica, tamanio, &df_dummy)) {
@@ -279,8 +279,8 @@ int decode_execute(char *linea_instruccion)
                 }
                 else if (strcmp(partes[0], "STDIN") == 0)
                 {
-                    uint32_t dir_logica = leer_registro(partes[2]);
-                    uint32_t tamanio = leer_registro(partes[3]);
+                    uint32_t dir_logica = leer_registro(partes[1]);
+                    uint32_t tamanio = leer_registro(partes[2]);
                     
                     t_dir_fisica df_dummy;
                     if (!mmu_traducir(dir_logica, tamanio, &df_dummy)) {
