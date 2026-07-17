@@ -649,6 +649,7 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
 
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
+        pcb_bloqueado->id_bloqueo++;
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK",
         pcb_bloqueado->pid, estado_a_string(estado_anterior));
 
@@ -765,6 +766,7 @@ void procesar_bloqueo_io(int socket_cpu, op_code motivo_io) {
             enviar_paquete(paquete_io, socket_destino);
             t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
             args_susp->pid_a_vigilar = pid;
+            args_susp->id_bloqueo = pcb_bloqueado->id_bloqueo;
             pthread_t hilo_susp;
             pthread_create(&hilo_susp, NULL, cronometro_suspension, args_susp);
             pthread_detach(hilo_susp);

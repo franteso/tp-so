@@ -7,6 +7,7 @@
 
 typedef struct {
     uint32_t pid_a_vigilar;
+    uint32_t id_bloqueo;
 } t_args_suspension;
 
 typedef struct {
@@ -17,6 +18,7 @@ typedef struct {
 typedef struct {
     uint32_t pid_a_vigilar;
     char* nombre_mutex;
+    uint32_t id_bloqueo;
 } t_args_suspension_mutex;
 
 extern t_dictionary* stdin_pendientes;

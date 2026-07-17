@@ -236,6 +236,25 @@ static t_pcb* buscar_y_remover_por_pid(t_queue* cola, pthread_mutex_t* mutex, ui
 }
 
 
+static t_pcb* buscar_y_remover_por_pid_y_bloqueo(t_queue* cola, pthread_mutex_t* mutex, uint32_t pid, uint32_t id_bloqueo) {
+    t_pcb* pcb_encontrado = NULL;
+
+    pthread_mutex_lock(mutex);
+    
+    t_list* lista = cola->elements;
+    int tamanio = list_size(lista);
+    
+    for (int i = 0; i < tamanio; i++) {
+        t_pcb* pcb = (t_pcb*) list_get(lista, i);   
+        if (pcb->pid == pid && pcb->id_bloqueo == id_bloqueo) {
+            pcb_encontrado = (t_pcb*) list_remove(lista, i);
+            break;
+        }
+    }
+    pthread_mutex_unlock(mutex);
+    return pcb_encontrado;
+}
+
 t_pcb* desencolar_de_block_por_pid(uint32_t pid) {
     t_pcb* pcb_recuperado = NULL;
 
@@ -246,6 +265,20 @@ t_pcb* desencolar_de_block_por_pid(uint32_t pid) {
     if (pcb_recuperado != NULL) return pcb_recuperado;
 
     pcb_recuperado = buscar_y_remover_por_pid(cola_block_stdout, &mutex_block_stdout, pid);
+    
+    return pcb_recuperado; 
+}
+
+t_pcb* desencolar_de_block_por_pid_y_bloqueo(uint32_t pid, uint32_t id_bloqueo) {
+    t_pcb* pcb_recuperado = NULL;
+
+    pcb_recuperado = buscar_y_remover_por_pid_y_bloqueo(cola_block_sleep, &mutex_block_sleep, pid, id_bloqueo);
+    if (pcb_recuperado != NULL) return pcb_recuperado; 
+
+    pcb_recuperado = buscar_y_remover_por_pid_y_bloqueo(cola_block_stdin, &mutex_block_stdin, pid, id_bloqueo);
+    if (pcb_recuperado != NULL) return pcb_recuperado;
+
+    pcb_recuperado = buscar_y_remover_por_pid_y_bloqueo(cola_block_stdout, &mutex_block_stdout, pid, id_bloqueo);
     
     return pcb_recuperado; 
 }

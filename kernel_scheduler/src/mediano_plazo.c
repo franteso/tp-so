@@ -24,7 +24,7 @@ void* cronometro_suspension(void* arg) {
     usleep(suspension_timeout * 1000); 
 
     // verificamos si el proceso sigue bloqueado en el I/O
-    t_pcb* pcb_a_suspender = desencolar_de_block_por_pid(pid);
+     t_pcb* pcb_a_suspender = desencolar_de_block_por_pid_y_bloqueo(pid, args->id_bloqueo);
 
     if (pcb_a_suspender != NULL) {
         log_info(logger_scheduler, "Tiempo de suspensión cumplido para PID: %d", pid);
@@ -118,7 +118,7 @@ void* cronometro_suspension_mutex(void* arg) {
         t_list* lista = recurso->cola_bloqueados->elements;
         for (int i = 0; i < list_size(lista); i++) {
             t_pcb* pcb = list_get(lista, i);
-            if (pcb->pid == pid && pcb->estado == BLOCK) {
+            if (pcb->pid == pid && pcb->estado == BLOCK && pcb->id_bloqueo == args->id_bloqueo) {
                 log_info(logger_scheduler, "Tiempo de suspensión cumplido para PID: %d en Mutex '%s'", pid, nombre_mutex);
 
                 t_paquete* paquete_susp = crear_paquete();

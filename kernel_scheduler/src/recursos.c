@@ -74,6 +74,7 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
         t_pcb* pcb_bloqueado = obtener_pcb_por_socket(socket_cpu); 
         t_estado estado_anterior = pcb_bloqueado->estado;
         pcb_bloqueado->estado = BLOCK;
+        pcb_bloqueado->id_bloqueo++;
         log_info(logger_scheduler, "## (%d) Pasa del estado %s al estado BLOCK (Bloqueado por Mutex: %s)", 
                  pcb_bloqueado->pid, estado_a_string(estado_anterior), nombre_recurso);
 
@@ -82,6 +83,7 @@ void lock_recurso(char* nombre_recurso, int socket_cpu) {
 
         t_args_suspension_mutex* args_susp = malloc(sizeof(t_args_suspension_mutex));
         args_susp->pid_a_vigilar = pcb_bloqueado->pid;
+        args_susp->id_bloqueo = pcb_bloqueado->id_bloqueo;
         args_susp->nombre_mutex = string_duplicate(nombre_recurso);
         // NO se liberan aquí: el hilo cronometro_suspension_mutex
         // es el responsable de liberar args_susp->nombre_mutex y args_susp al terminar.
