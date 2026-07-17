@@ -30,12 +30,12 @@ void* listen_scheduler(void* socket_kernel)
                 t_paquete* msg_context = crear_paquete();
                 msg_context->codigo_operacion=PEDIR_CONTEXTO;
                 agregar_a_paquete(msg_context,&pid_a_ejecutar,sizeof(int));
-                enviar_paquete(msg_context,socket_memoria);
-                eliminar_paquete(msg_context);
                 if (tabla_segmentos != NULL)
                     list_clean_and_destroy_elements(tabla_segmentos, free);
                 else
                     tabla_segmentos = list_create();
+                enviar_paquete(msg_context,socket_memoria);
+                eliminar_paquete(msg_context);
                 sem_wait(&sem_respuesta_contexto);
                 list_destroy_and_destroy_elements(paquete, free);
                 sem_post(&hay_trabajo);

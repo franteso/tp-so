@@ -107,8 +107,11 @@ int decode_execute(char *linea_instruccion)
     int seguir = 1;
     int pcmarc = 0;
     cant_parametros = 0;
-    char **partes = string_split(linea_instruccion, " ");
-    log_info(logger_cpu, "## PID: %d - Ejecutando: %s", pid_a_ejecutar, linea_instruccion);
+     char* copy_inst = strdup(linea_instruccion);
+    string_trim(&copy_inst);
+    char **partes = string_split(copy_inst, " ");
+    log_info(logger_cpu, "## PID: %d - Ejecutando: %s", pid_a_ejecutar, copy_inst);
+    free(copy_inst);
 
     ////////instrucciones de usuario/////////////
     if (strcmp(partes[0], "SET") == 0)

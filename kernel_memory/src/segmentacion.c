@@ -177,7 +177,7 @@ int asignar_segmento(int pid, int tamanio, int id, char *algoritmo)
     {
         log_warning(logger_memory, "No hay espacio para segmento de %d bytes", tamanio);
         int tamanio_memoria = calcular_tamanio();
-        if (tamanio_memoria > tamanio)
+        if (tamanio_memoria >= tamanio)
         {
             return COMPACTACION_NECESARIA;
         }
