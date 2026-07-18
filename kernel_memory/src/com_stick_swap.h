@@ -10,4 +10,5 @@ void mandar_segmento_stick(t_segmento* segmento,void* data);
 void iniciar_conexion_swap(t_list* contenido, int socket);
 char* leer_bytes_mstick(t_dir_fisica* dir_fisica, int tamanio);
 int escribir_bytes_mstick(t_dir_fisica* dir_fisica, int tamanio, char* bytes_escribir);
+void manejar_desconexion_stick(int socket_stick);
 #endif

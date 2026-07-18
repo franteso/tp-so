@@ -137,52 +137,38 @@ void* atender_cliente_scheduler(void* arg) {
                     break;
                 } 
 
-               if (pcb_recuperado != NULL) {
+                if (pcb_recuperado != NULL) {
                     if (estaba_suspendido) {
-                        t_paquete* paquete_dessusp = crear_paquete();
-                        paquete_dessusp->codigo_operacion = DESSUSPENDER_PROCESO;
-                        agregar_a_paquete(paquete_dessusp, &(pcb_recuperado->pid), sizeof(uint32_t));
-                        
-                        pthread_mutex_lock(&mutex_socket_memoria);
-                        enviar_paquete(paquete_dessusp, socket_memoria);
-                        int respuesta = recibir_operacion(socket_memoria);
-                        t_list* paquete_vacio = recibir_paquete(socket_memoria);
-                        list_destroy_and_destroy_elements(paquete_vacio, free);
-                        pthread_mutex_unlock(&mutex_socket_memoria);
-                        eliminar_paquete(paquete_dessusp);
-                       
-                        if(respuesta != RESPUESTA_OK){
-                            log_warning(logger_scheduler, "No se pudo desuspender PID %d (sin memoria). Queda en SUSP_READY esperando.", pcb_recuperado->pid);
+                        // Dessuspension diferida para respetar el orden de prioridades (PMP)
+                        if (socket_cliente == socket_io_stdin) {
+                            char* texto_ingresado = (char*) list_get(paquete, 1);
+                            char* key_pid = string_itoa(pid_despierto);
                             
-                            if (socket_cliente == socket_io_stdin) {
-                                char* texto_ingresado = (char*) list_get(paquete, 1);
-                                char* key_pid = string_itoa(pid_despierto);
+                            pthread_mutex_lock(&mutex_direcciones_io);
+                            uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
+                            pthread_mutex_unlock(&mutex_direcciones_io);
+                            
+                            if (dir_fisica_ptr != NULL) {
+                                t_stdin_pendiente* pendiente = malloc(sizeof(t_stdin_pendiente));
+                                pendiente->texto = strdup(texto_ingresado);
+                                pendiente->dir_fisica = *dir_fisica_ptr;
+                                free(dir_fisica_ptr);
                                 
-                                pthread_mutex_lock(&mutex_direcciones_io);
-                                uint32_t* dir_fisica_ptr = (uint32_t*) dictionary_remove(direcciones_io_pendientes, key_pid);
-                                pthread_mutex_unlock(&mutex_direcciones_io);
-                                
-                                if (dir_fisica_ptr != NULL) {
-                                    t_stdin_pendiente* pendiente = malloc(sizeof(t_stdin_pendiente));
-                                    pendiente->texto = strdup(texto_ingresado);
-                                    pendiente->dir_fisica = *dir_fisica_ptr;
-                                    free(dir_fisica_ptr);
-                                    
-                                    pthread_mutex_lock(&mutex_stdin_pendientes);
-                                    dictionary_put(stdin_pendientes, key_pid, pendiente);
-                                    pthread_mutex_unlock(&mutex_stdin_pendientes);
-                                }
-                                free(key_pid);
+                                pthread_mutex_lock(&mutex_stdin_pendientes);
+                                dictionary_put(stdin_pendientes, key_pid, pendiente);
+                                pthread_mutex_unlock(&mutex_stdin_pendientes);
                             }
-                            
-                            encolar_en_susp_ready(pcb_recuperado);
-                            list_destroy_and_destroy_elements(paquete, free);
-                            break; 
+                            free(key_pid);
                         }
-                        log_info(logger_scheduler, "Proceso %d desuspendido correctamente tras IO", pcb_recuperado->pid);
+                        
+                        log_info(logger_scheduler, "## (%d) finalizó IO y pasa a SUSP_READY", pcb_recuperado->pid);
+                        encolar_en_susp_ready(pcb_recuperado);
+                        revisar_y_des_suspender_procesos();
+                        list_destroy_and_destroy_elements(paquete, free);
+                        break; 
                     }
 
-                    // Dessuspension exitosa o no estaba suspendido: flujo normal
+                    // No estaba suspendido: flujo normal
                     if (socket_cliente == socket_io_stdin) {
                         char* texto_ingresado = (char*) list_get(paquete, 1);
                         char* key_pid = string_itoa(pid_despierto);
