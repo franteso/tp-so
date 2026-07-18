@@ -163,7 +163,6 @@ void* atender_cliente_scheduler(void* arg) {
                         
                         log_info(logger_scheduler, "## (%d) finalizó IO y pasa a SUSP_READY", pcb_recuperado->pid);
                         encolar_en_susp_ready(pcb_recuperado);
-                        revisar_y_des_suspender_procesos();
                         list_destroy_and_destroy_elements(paquete, free);
                         break; 
                     }
