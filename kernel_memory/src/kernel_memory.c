@@ -1,6 +1,8 @@
 #include "utils.h"
 #include "iniciar_conexiones_kernel_memory.h"
 #include "memory_gestor.h"
+#include "com_stick_swap.h"
+#include <sys/socket.h>
 
 t_log *logger_memory;
 t_config *memory_config;
@@ -40,6 +42,30 @@ bool *swap_bloques_libres;
 int total_bloques_swap;
 pthread_mutex_t mutex_swap;
 
+void* hilo_monitor_sticks(void* arg) {
+    while (1) {
+        sleep(1);
+
+        pthread_mutex_lock(&mutex_sticks);
+        for (int i = 0; i < list_size(sticks_conectados); i++) {
+            t_mem_stick* stick = (t_mem_stick*) list_get(sticks_conectados, i);
+            char c;
+            int res = recv(stick->socket, &c, 1, MSG_PEEK | MSG_DONTWAIT);
+            // res == 0 significa que el peer cerró la conexión
+            if (res == 0) {
+                int socket_muerto = stick->socket;
+                pthread_mutex_unlock(&mutex_sticks);
+                manejar_desconexion_stick(socket_muerto);
+                // Salimos del for porque la lista se modificó
+                goto siguiente_ronda;
+            }
+        }
+        pthread_mutex_unlock(&mutex_sticks);
+        siguiente_ronda:;
+    }
+    return NULL;
+}
+
 int main(int argc, char *argv[])
 {
     logger_memory = log_create("memory.log", "MEMORY", 1, LOG_LEVEL_INFO);
@@ -72,6 +98,12 @@ int main(int argc, char *argv[])
     }
     char *path_config = argv[1];
     inicializar_gestor(path_config);
+
+    // Hilo monitor que revisa cada 1 segundo si algún Memory Stick se desconectó
+    pthread_t hilo_monitor;
+    pthread_create(&hilo_monitor, NULL, hilo_monitor_sticks, NULL);
+    pthread_detach(hilo_monitor);
+
     iniciar_servidor_modulo(puerto_escucha, logger_memory, "Kernel Memory", atender_cliente_memoria);
 
     return 0;

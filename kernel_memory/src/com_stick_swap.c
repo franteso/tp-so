@@ -2,7 +2,7 @@
 #include "segmentacion.h"
 #include "iniciar_conexiones_kernel_memory.h"
 
-static void manejar_desconexion_stick(int socket_stick) {
+void manejar_desconexion_stick(int socket_stick) {
     pthread_mutex_lock(&mutex_sticks);
     for (int i = 0; i < list_size(sticks_conectados); i++) {
         t_mem_stick* stick = (t_mem_stick*) list_get(sticks_conectados, i);

@@ -122,7 +122,7 @@ void atender_scheduler(int socket) {
         int cod_op = recibir_operacion(socket);
         if (cod_op == -1) {
             log_warning(logger_memory, "Kernel Scheduler desconectado");
-            break;
+            exit(EXIT_FAILURE);
         }
 
         switch (cod_op) {
