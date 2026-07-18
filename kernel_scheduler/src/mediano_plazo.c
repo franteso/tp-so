@@ -19,17 +19,17 @@ extern pthread_mutex_t mutex_limbo;
 void* cronometro_suspension(void* arg) {
     t_args_suspension* args = (t_args_suspension*) arg;
     uint32_t pid = args->pid_a_vigilar;
+    uint32_t id_bloqueo = args->id_bloqueo;
     free(args);
 
     usleep(suspension_timeout * 1000); 
 
-    // verificamos si el proceso sigue bloqueado en el I/O
-     t_pcb* pcb_a_suspender = desencolar_de_block_por_pid_y_bloqueo(pid, args->id_bloqueo);
+
+     t_pcb* pcb_a_suspender = desencolar_de_block_por_pid_y_bloqueo(pid, id_bloqueo);
 
     if (pcb_a_suspender != NULL) {
         log_info(logger_scheduler, "Tiempo de suspensión cumplido para PID: %d", pid);
 
-        // le avisamos al kernel_memory que lo mande a swap
         t_paquete* paquete_susp = crear_paquete();
         paquete_susp->codigo_operacion = SUSPENDER_PROCESO;
         agregar_a_paquete(paquete_susp, &pid, sizeof(uint32_t));
@@ -49,16 +49,14 @@ void* cronometro_suspension(void* arg) {
         
         eliminar_paquete(paquete_susp);
 
-        // si kernel_memory nos da el OK de que guardó todo, lo metemos en la cola SUSP_BLOCK
+
         if (respuesta == RESPUESTA_OK) {
             encolar_en_susp_block(pcb_a_suspender); 
 
-            // sacar del limbo al proceso
             char* key_pid = string_itoa(pid);
             pthread_mutex_lock(&mutex_limbo);
             bool termino_io = dictionary_has_key(pids_en_limbo_io, key_pid);
             if (termino_io) {
-                // Borramos la bandera porque ya nos hicimos cargo
                 void* data = dictionary_remove(pids_en_limbo_io, key_pid);
                 free(data);
             }
