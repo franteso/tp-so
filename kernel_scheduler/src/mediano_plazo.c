@@ -19,12 +19,13 @@ extern pthread_mutex_t mutex_limbo;
 void* cronometro_suspension(void* arg) {
     t_args_suspension* args = (t_args_suspension*) arg;
     uint32_t pid = args->pid_a_vigilar;
+    uint32_t id_bloqueo = args->id_bloqueo;
     free(args);
 
     usleep(suspension_timeout * 1000); 
 
     // verificamos si el proceso sigue bloqueado en el I/O
-     t_pcb* pcb_a_suspender = desencolar_de_block_por_pid_y_bloqueo(pid, args->id_bloqueo);
+    t_pcb* pcb_a_suspender = desencolar_de_block_por_pid_y_bloqueo(pid, id_bloqueo);
 
     if (pcb_a_suspender != NULL) {
         log_info(logger_scheduler, "Tiempo de suspensión cumplido para PID: %d", pid);
